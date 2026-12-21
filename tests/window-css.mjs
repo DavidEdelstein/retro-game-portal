@@ -64,16 +64,17 @@ const checks = [
   ['remove re-renders leaderboard when it exists',
     js.includes("if (windows.get('leaderboard')) renderLeaderboard();")],
   // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
-  ['six per-theme tracks with their tempos',
-    ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {']
+  ['ten per-theme tracks with their tempos',
+    ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {',
+     'space: {', 'dungeon: {', 'ocean: {', 'ink: {']
       .every(k => js.includes(k)) &&
-    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88', 'bpm: 90']
+    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88', 'bpm: 90', 'bpm: 86']
       .every(b => js.includes(b))],
   ['non-vaporwave tempos stay in the ambient 84-100 range',
     (() => {
       const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
       const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
-      return bpms.length === 6 && bpms.slice(1).every(b => b >= 84 && b <= 100);
+      return bpms.length === 10 && bpms.slice(1).every(b => b >= 84 && b <= 100);
     })()],
   ['no square-wave voices anywhere in the music tracks',
     !js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz')).includes('square')],
@@ -84,7 +85,8 @@ const checks = [
   ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
-    ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'", "style: 'retrokeys'"]
+    ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'", "style: 'retrokeys'",
+     "style: 'orbit'", "style: 'quest'", "style: 'tide'", "style: 'ink'"]
       .every(st => js.includes(st))],
   ['arps are filtered and drums sit low in the mix',
     js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
@@ -105,12 +107,15 @@ const checks = [
   ['music button label and pressed state are explicit',
     js.includes("'♪ Off'") && js.includes("'♪ On'") &&
     html.includes('id="music-btn" title="Turn music on" aria-pressed="false"')],
-  // Theme lab: five themes, instant switch, persisted, default vaporwave.
-  ['six themes defined with names and vibes',
-    ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro']
+  // Theme lab: ten themes, instant switch, persisted, default vaporwave.
+  ['ten themes defined with names and vibes, no candy pop yet',
+    ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro',
+     'space', 'dungeon', 'ocean', 'ink']
       .every(id => js.includes(`id: '${id}'`)) &&
-    ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck', 'Retro Desktop']
-      .every(name => js.includes(`name: '${name}'`))],
+    ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck', 'Retro Desktop',
+     'Space Station', 'Dungeon', 'Deep Ocean', 'Monochrome Ink']
+      .every(name => js.includes(`name: '${name}'`)) &&
+    !js.includes("id: 'candy'")],
   ['default theme is vaporwave',
     js.includes("const DEFAULT_THEME = 'vaporwave';")],
   ['theme choice persists in the store',
@@ -129,17 +134,17 @@ const checks = [
     js.includes("card.setAttribute('aria-pressed', String(t.id === active));") &&
     js.includes('theme-cycle')],
   ['each non-default theme has CSS overrides and a preview swatch',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       css.includes(`html[data-theme="${id}"]`) && css.includes(`.sw-${id}`)) &&
     css.includes('.sw-vaporwave')],
   ['every theme restyles desktop, windows, taskbar, and board',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       css.includes(`html[data-theme="${id}"] #desktop`) &&
       css.includes(`html[data-theme="${id}"] .window {`) &&
       css.includes(`html[data-theme="${id}"] #taskbar`) &&
       css.includes(`html[data-theme="${id}"] .board {`))],
   ['every theme keeps a hero RUN button',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       css.includes(`html[data-theme="${id}"] .debug-row button[data-act="run"]`))],
   ['cyberdeck has clipped corners and HUD brackets',
     css.includes('html[data-theme="cyberdeck"] .window::before') &&
@@ -183,7 +188,7 @@ const checks = [
   ['tagline sits on a dark pill backdrop',
     /#portal-title \.tagline \{[^}]*background: rgba\(12, 2, 36, \.78\);[^}]*border-radius: 999px;/s.test(css)],
   ['every theme tints the tagline pill, none removes it',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] #portal-title \\.tagline \\{[^}]*background: rgba`).test(css))],
   // Icon fit: desktop wraps to a second column, phone scrolls, both
   // stopping above the taskbar so no icon hides behind it.
@@ -227,7 +232,7 @@ const checks = [
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
   ['every theme styles lamps and the New puzzle hero',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       css.includes(`html[data-theme="${id}"] .lamp.on`) &&
       css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
     css.includes('.lamp.hinted') && css.includes('.lamp.flipped .orb')],
@@ -287,7 +292,7 @@ const checks = [
     css.includes('.rover .cell { min-height: 0; }')],
   ['phone sticky surfaces solid in every theme',
     css.includes('--sticky-bg: #ffe9f8;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       css.includes(`html[data-theme="${id}"] .rover, html[data-theme="${id}"] .lights { --sticky-bg:`)) &&
     css.includes('background: var(--sticky-bg);')],
   ['phone RUN stays hero in sticky bar, all actions one row',
@@ -296,11 +301,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for sleek density',
-    html.includes('styles.css?v=20261221-sleek-density') &&
-    html.includes('app.js?v=20261221-sleek-density') &&
-    js.includes('rover.js?v=20261221-sleek-density') &&
-    js.includes('lightsout.js?v=20261221-sleek-density')],
+  ['asset version bumped for more themes',
+    html.includes('styles.css?v=20261221-more-themes') &&
+    html.includes('app.js?v=20261221-more-themes') &&
+    js.includes('rover.js?v=20261221-more-themes') &&
+    js.includes('lightsout.js?v=20261221-more-themes')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -316,10 +321,12 @@ const checks = [
     css.includes('.lamp.flipped .orb') && css.includes('@keyframes orb-flip')],
   ['orb colors per theme via variables',
     css.includes('--orb-core: #fff8dc;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] \\{[^}]*--orb-mid:`).test(css)) &&
     css.includes('--orb-mid: #00d5ff;') && css.includes('--orb-mid: #3ddc84;') &&
-    css.includes('--orb-mid: #ffd83d;') && css.includes('--orb-mid: #00e5ff;')],
+    css.includes('--orb-mid: #ffd83d;') && css.includes('--orb-mid: #00e5ff;') &&
+    css.includes('--orb-mid: #ffb03a;') && css.includes('--orb-mid: #2ad6b8;') &&
+    css.includes('--orb-mid: #e8e8e8;')],
   ['desktop icon, title bar, and start menu use CSS orb',
     html.includes('icon-art icon-art-orb') &&
     (html.match(/orb orb-mini/g) || []).length >= 2 &&
@@ -351,7 +358,28 @@ const checks = [
     css.includes('background: linear-gradient(90deg, #000080, #1084d0);') &&
     css.includes('linear-gradient(160deg, #00a8a8 0%, #008080 46%') &&
     css.includes('.sw-retro') && js.includes('Soft retro synth keys · 90 BPM') &&
-    html.includes("'retro']")],
+    html.includes("'retro',")],
+  ['space station: hull seams, rivets, starfield, orange accent',
+    css.includes('html[data-theme="space"] #desktop::before') &&
+    css.includes('radial-gradient(circle 3px at 24px 24px') &&
+    css.includes('.sw-space') && js.includes('Deep synth pads · 86 BPM') &&
+    html.includes("'space'")],
+  ['dungeon: stone courses, torchlight, parchment coach',
+    css.includes('html[data-theme="dungeon"] #desktop::before') &&
+    css.includes('repeating-linear-gradient(0deg, rgba(0,0,0,.42) 0 2px, transparent 2px 54px)') &&
+    css.includes('.sw-dungeon') && js.includes('Warm plucked ambient · 88 BPM') &&
+    html.includes("'dungeon'")],
+  ['deep ocean: bubbles, light rays, teal/coral',
+    css.includes('html[data-theme="ocean"] #desktop::before') &&
+    css.includes('radial-gradient(circle 7px at 16% 78%') &&
+    css.includes('.sw-ocean') && js.includes('Slow watery pads + arp · 84 BPM') &&
+    html.includes("'ocean'")],
+  ['monochrome ink: grayscale, red only for run/bump/close/new',
+    css.includes('html[data-theme="ink"] .window {') &&
+    /html\[data-theme="ink"\] \.debug-row button\[data-act="run"\] \{[^}]*#f03a50/s.test(css) &&
+    css.includes('html[data-theme="ink"] .chip.bump') &&
+    css.includes('.sw-ink') && js.includes('Sparse minimal notes · 84 BPM') &&
+    html.includes("'ink'")],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

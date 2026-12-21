@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-sleek-density';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-sleek-density';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-more-themes';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-more-themes';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -49,6 +49,18 @@ const THEMES = [
   { id: 'retro', name: 'Retro Desktop',
     vibe: 'Fun retro OS: gray beveled windows, navy title bars, teal wallpaper, retrowave accents.',
     music: 'Soft retro synth keys · 90 BPM' },
+  { id: 'space', name: 'Space Station',
+    vibe: 'Dark hull panels, rivets and seams, orange accents, starfield viewport.',
+    music: 'Deep synth pads · 86 BPM' },
+  { id: 'dungeon', name: 'Dungeon',
+    vibe: 'Dark stone, torchlight amber glow, parchment panels, a touch of fantasy serif.',
+    music: 'Warm plucked ambient · 88 BPM' },
+  { id: 'ocean', name: 'Deep Ocean',
+    vibe: 'Blue glass, bubbles and light rays, teal and coral accents.',
+    music: 'Slow watery pads + arp · 84 BPM' },
+  { id: 'ink', name: 'Monochrome Ink',
+    vibe: 'Black, white, and gray. Minimal, strong contrast, one red accent.',
+    music: 'Sparse minimal notes · 84 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -135,7 +147,7 @@ function beep(kind) {
   else tone(660, .06, 'triangle', .03);
 }
 
-// Per-theme synthesized tracks: one engine, five track definitions.
+// Per-theme synthesized tracks: one engine, ten track definitions.
 // Each track sets tempo, chords (bass root, pad notes, arp/lead line),
 // voice character, delay space, and a step-pattern style. No audio
 // files; everything is oscillators plus one generated noise buffer.
@@ -217,6 +229,58 @@ const TRACKS = {
       { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
       { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
       { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
+    ],
+  },
+  space: { // deep synth pads: slow orbit, sub root, sparse high notes
+    bpm: 86, style: 'orbit',
+    delay: { wet: 0.3, feedback: 0.52, filter: 1500 },
+    pad: { type: 'triangle', filter: 620, gain: 0.052, attack: 1.8, detune: 8, send: 0.55 },
+    arp: { type: 'sine', filter: 1600, gain: 0.022, attack: 0.04, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 300, gain: 0.16 },
+    chords: [
+      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [76, 79, 83, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [72, 76, 79, 76, 72, 69, 65, 60] },
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [79, 83, 84, 83, 79, 76, 72, 67] },
+      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [74, 71, 67, 71, 74, 79, 74, 71] },
+    ],
+  },
+  dungeon: { // warm plucked ambient: medieval-ish, torchlit, gentle
+    bpm: 88, style: 'quest',
+    delay: { wet: 0.2, feedback: 0.38, filter: 1900 },
+    pad: { type: 'triangle', filter: 900, gain: 0.042, attack: 1.1, detune: 6, send: 0.4 },
+    arp: { type: 'triangle', filter: 2000, gain: 0.03, attack: 0.006, send: 0.65, shimmer: false },
+    bass: { type: 'triangle', filter: 520, gain: 0.13 },
+    chords: [
+      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 67], arp: [69, 72, 76, 72, 69, 65, 62, 65] },
+      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 76, 72, 76, 79, 76, 72, 69] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 69, 65, 60, 65, 69] },
+      { name: 'Cadd9', bass: 36, pad: [52, 55, 62, 64], arp: [72, 67, 64, 67, 72, 76, 72, 67] },
+    ],
+  },
+  ocean: { // slow watery pads + arp: bubbles rising, long space
+    bpm: 84, style: 'tide',
+    delay: { wet: 0.32, feedback: 0.55, filter: 1700 },
+    pad: { type: 'triangle', filter: 780, gain: 0.05, attack: 2.0, detune: 9, send: 0.6 },
+    arp: { type: 'sine', filter: 1800, gain: 0.024, attack: 0.03, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 360, gain: 0.14 },
+    chords: [
+      { name: 'Cmaj9', bass: 36, pad: [52, 59, 62, 64], arp: [72, 76, 79, 83, 79, 76, 74, 72] },
+      { name: 'Em9',   bass: 40, pad: [52, 55, 59, 66], arp: [71, 74, 79, 83, 79, 74, 71, 67] },
+      { name: 'Fmaj9', bass: 41, pad: [53, 57, 60, 67], arp: [72, 76, 79, 84, 79, 76, 72, 69] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [74, 79, 83, 79, 74, 71, 67, 62] },
+    ],
+  },
+  ink: { // sparse minimal: piano-like sine notes, lots of silence
+    bpm: 84, style: 'ink',
+    delay: { wet: 0.24, feedback: 0.44, filter: 2000 },
+    pad: { type: 'sine', filter: 900, gain: 0.026, attack: 1.6, detune: 4, send: 0.45 },
+    arp: { type: 'sine', filter: 2400, gain: 0.034, attack: 0.004, send: 0.7, shimmer: true },
+    bass: { type: 'sine', filter: 420, gain: 0.1 },
+    chords: [
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 79, 76, 83, 79, 76, 72, 67] },
+      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 74, 71, 79, 74, 71, 67, 62] },
     ],
   },
 };
@@ -404,6 +468,33 @@ function startMusic(themeId = currentTheme()) {
       if (s === 0 || s === 8) kick(t, 0.15);
       if (s === 4 || s === 12) snare(t, 0.035);
       if (s % 4 === 2) hat(t, 0.016, 0.06);
+    } else if (def.style === 'orbit') { // Space Station: deep pads, sparse orbit notes
+      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.01); }
+      if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.2);
+      if (s === 0) bassNote(chord.bass, t, 1.8);
+      if (s === 10) bassNote(chord.bass + 7, t, 0.8);
+      if (s === 0) kick(t, 0.12);
+      if (s === 12) hat(t, 0.01, 0.12);
+    } else if (def.style === 'quest') { // Dungeon: warm plucked line over pads
+      if (s === 0) padChord(chord, t);
+      if ([0, 3, 6, 8, 11, 14].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 0.7);
+      if (s === 0) bassNote(chord.bass, t, 0.9);
+      if (s === 8) bassNote(chord.bass, t, 0.7);
+      if (s === 11) bassNote(chord.bass + 7, t, 0.4);
+      if (s === 0 || s === 8) kick(t, 0.13);
+      if (s === 4 || s === 12) snare(t, 0.028);
+      if (s % 4 === 2) hat(t, 0.012, 0.06);
+    } else if (def.style === 'tide') { // Deep Ocean: slow watery arp, bubble notes
+      if (s === 0) padChord(chord, t);
+      if ([0, 5, 8, 13].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.4);
+      if ([3, 11].includes(s)) arpNote(chord.arp[(s + step) % 8] + 12, t, 0.8);
+      if (s === 0) bassNote(chord.bass, t, 1.9);
+      if (s === 0) kick(t, 0.11);
+      if (s === 8) hat(t, 0.01, 0.14);
+    } else if (def.style === 'ink') { // Monochrome Ink: sparse notes, silence between
+      if (s === 0) padChord(chord, t);
+      if ([0, 7].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.6);
+      if (s === 0) bassNote(chord.bass, t, 1.4);
     } else { // Cyberdeck: deep ambient pulse, long space
       if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.016); }
       if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.0);

@@ -52,7 +52,7 @@ ready for GitHub Pages as-is.
    Lights Out per-lane breakdowns.
 6. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
-   instantly, no reload. Six looks, each with its own desktop scene:
+   instantly, no reload. Ten looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
    (deep slate city grid, glass panels, diagonal light streaks),
    **Exapunks Terminal** (charcoal code panels, phosphor-green glyph
@@ -61,7 +61,12 @@ ready for GitHub Pages as-is.
    (modern hacker deck: black glass, a faint portal ring with HUD ticks,
    clipped corners, hot-accent Run button), and **Retro Desktop**
    (fun retro OS: gray beveled windows and taskbar, navy title bars,
-   teal wallpaper with retrowave pink/cyan accents). The choice is remembered on
+   teal wallpaper with retrowave pink/cyan accents), **Space Station**
+   (dark hull panels, rivets and seams, orange accents, starfield
+   viewport), **Dungeon** (dark stone, torchlight amber glow, parchment
+   panels), **Deep Ocean** (blue glass, bubbles and light rays, teal
+   and coral), and **Monochrome Ink** (black, white, and gray, one red
+   accent). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
    Music matches the theme and switches live when the theme changes.
 7. Music is off until you tap **♪ Off** in the taskbar tray. Each
@@ -71,7 +76,10 @@ ready for GitHub Pages as-is.
    Vaporwave dreamy pads/arp (96 BPM), Sleek chill synthwave glide
    (92 BPM), Terminal ambient industrial pad (84 BPM), Arcade warm
    synth-funk groove (98 BPM), Cyberdeck deep ambient pulse (88 BPM),
-   Retro Desktop soft retro synth keys (90 BPM).
+   Retro Desktop soft retro synth keys (90 BPM), Space Station deep
+   synth pads (86 BPM), Dungeon warm plucked ambient (88 BPM), Deep
+   Ocean slow watery pads/arp (84 BPM), Monochrome Ink sparse minimal
+   notes (84 BPM).
    Tap again to stop it; the choice is remembered.
 
 ### Rover Commands instruction ladder
@@ -91,7 +99,7 @@ what ships next.
 
 ```
 index.html        desktop, icons, windows, taskbar
-styles.css        five switchable themes (vaporwave default), phone-first
+styles.css        ten switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
