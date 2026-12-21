@@ -293,7 +293,7 @@ const checks = [
   // stopping above the taskbar so no icon hides behind it.
   ['desktop icons wrap into columns within a capped height',
     css.includes('grid-auto-flow: column;') &&
-    css.includes('grid-template-rows: repeat(auto-fill, 78px);') &&
+    css.includes('grid-template-rows: repeat(auto-fill, 92px);') &&
     css.includes('height: calc(100% - 24px);')],
   ['phone icon grid scrolls above the taskbar',
     css.includes('max-height: calc(100% - 104px); overflow-y: auto;')],
@@ -350,13 +350,14 @@ const checks = [
     html.indexOf('icon-group-utilities') < html.indexOf('data-open="leaderboard"') &&
     !css.includes('.icon-group { border')],
   ['desktop each icon area wraps to its next column, gap between areas',
-    css.includes('flex-direction: row; align-items: stretch; gap: 34px;') &&
-    /\.icon-group \{[^}]*grid-auto-flow: column;[^}]*grid-template-rows: repeat\(auto-fill, 78px\);/s.test(css) &&
+    css.includes('flex-direction: row; align-items: stretch; gap: 76px;') &&
+    /\.icon-group \{[^}]*grid-auto-flow: column;[^}]*grid-template-rows: repeat\(auto-fill, 92px\);[^}]*gap: 12px;/s.test(css) &&
     css.includes('overflow-x: auto; overflow-y: hidden;')],
   ['phone games 2x2 above utilities 3-wide, clear gap, scrolls',
-    css.includes('flex-direction: column; align-items: center; gap: 20px;') &&
+    css.includes('flex-direction: column; align-items: center; gap: 44px;') &&
     css.includes('.icon-group-games {\n  grid-template-columns: repeat(2, minmax(0, 88px));') &&
-    css.includes('.icon-group-utilities {\n  grid-template-columns: repeat(3, minmax(0, 88px));')],
+    css.includes('.icon-group-utilities {\n  grid-template-columns: repeat(3, minmax(0, 88px));') &&
+    css.includes('.icon > span:last-child { max-width: 100%; text-align: center; overflow-wrap: break-word; }')],
   ['saved dragged layout untouched by grouping; reset returns to groups',
     css.includes('#icons.freeform .icon-group { display: block; width: auto; height: auto; }') &&
     js.includes('function applySavedIconPos()') &&
@@ -467,10 +468,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-icon-groups') &&
-    html.includes('app.js?v=20261221-icon-groups') &&
-    js.includes('rover.js?v=20261221-icon-groups') &&
-    js.includes('lightsout.js?v=20261221-icon-groups')],
+    html.includes('styles.css?v=20261221-icon-spacing') &&
+    html.includes('app.js?v=20261221-icon-spacing') &&
+    js.includes('rover.js?v=20261221-icon-spacing') &&
+    js.includes('lightsout.js?v=20261221-icon-spacing')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -631,7 +632,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-icon-groups')],
+    js.includes('runner.js?v=20261221-icon-spacing')],
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&
