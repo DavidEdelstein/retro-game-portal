@@ -1,10 +1,10 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-backup-window';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-backup-window';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-backup-window';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-simple-backup';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-simple-backup';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-simple-backup';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-backup-window';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-simple-backup';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -918,7 +918,9 @@ function growWindowForPlayers() {
   const body = win && win.querySelector('.window-body');
   if (!body) return;
   const titleH = win.querySelector('.titlebar').offsetHeight;
-  growWindowToHeight(win, titleH + body.scrollHeight + 4);
+  // Extra breathing room keeps the last card's border and button
+  // shadows from being clipped or visually swallowed at the bottom.
+  growWindowToHeight(win, titleH + body.scrollHeight + 16);
 }
 
 function clearInlineGeometry(win) {
@@ -1133,7 +1135,7 @@ function openWindow(id) {
   if (id === 'players') renderPlayers();
   // Backup is a utility window, not a game: no who's-playing picker.
   // Render on open from closed; refocusing preserves a pasted code,
-  // import mode, and status already in the window.
+  // restore choice, and status already in the window.
   if (id === 'backup' && wasHidden) renderBackup();
   else if (id === 'backup') updateBackupSummary();
   if (id === 'themes') renderThemes();
@@ -1721,22 +1723,24 @@ function importBackupText(text, mode, statusEl) {
   const when = parsed.backup && parsed.backup.exportedAt
     ? ` from ${String(parsed.backup.exportedAt).slice(0, 10)}` : '';
   const action = mode === 'replace'
-    ? 'REPLACE everything on this device with it? Current players, stars, and bests here will be overwritten.'
-    : 'Merge it in? Stars and bests keep whichever is higher; nobody loses progress.';
+    ? 'Replace everything on this device with this backup? What is here now will be overwritten.'
+    : 'Merge this backup in? For each player, the higher stars and bests win — nobody loses progress.';
   if (!window.confirm(
       `Backup${when}: ${players} player${players === 1 ? '' : 's'}, ★ ${stars} total.\n\n${action}`)) {
-    statusEl.textContent = 'Import cancelled — nothing changed.';
+    statusEl.textContent = 'Restore cancelled — nothing changed.';
     return;
   }
   store = mode === 'replace' ? parsed.store : mergeStores(store, parsed.store);
   refreshAfterImport();
   const el = document.querySelector('.backup-status');
   if (el) el.textContent =
-    `Imported (${mode}): ${store.profiles.length} players on this device now.`;
+    `Restored (${mode}): ${store.profiles.length} players on this device now.`;
   beep('win');
 }
 function wireBackupCard(root) {
   const status = root.querySelector('.backup-status');
+  const restoreMode = () =>
+    root.querySelector('input[name="backup-mode"]:checked')?.value || 'merge';
   root.querySelector('.backup-download').onclick = () => {
     const blob = new Blob([JSON.stringify(makeBackup(store), null, 2)],
       { type: 'application/json' });
@@ -1771,12 +1775,10 @@ function wireBackupCard(root) {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';
     if (!file) return;
-    const mode = root.querySelector('.backup-mode').value;
-    importBackupText(await file.text(), mode, status);
+    importBackupText(await file.text(), restoreMode(), status);
   });
   root.querySelector('.backup-import-code').onclick = () => {
-    const mode = root.querySelector('.backup-mode').value;
-    importBackupText(root.querySelector('.backup-code').value, mode, status);
+    importBackupText(root.querySelector('.backup-code').value, restoreMode(), status);
   };
 }
 
@@ -1792,37 +1794,58 @@ function renderBackup() {
   const root = document.getElementById('backup-root');
   if (!root) return;
   root.innerHTML = `
-    <section class="rule-card backup-safety" aria-label="How progress saving works">
-      <h4><span class="rule-card-icon" aria-hidden="true">💾</span>Your progress</h4>
-      <p class="backup-summary">${backupSummaryText()}</p>
-      <div class="info-row"><span class="info-key">Where it lives</span><span>Players, stars, and bests are saved in this browser on this device.</span></div>
-      <div class="info-row"><span class="info-key">Updates</span><span>Reloads and new versions keep your progress.</span></div>
-      <div class="info-row"><span class="info-key">What erases it</span><span>Clearing this site's data in the browser. Back up first.</span></div>
-      <div class="info-row"><span class="info-key">Other devices</span><span>Each phone or computer keeps its own progress for now. A backup file or code moves it.</span></div>
-    </section>
-    <section class="rule-card backup-card" aria-label="Back up or restore progress">
-      <h4><span class="rule-card-icon" aria-hidden="true">⬇</span>Back up or restore</h4>
-      <p class="rule-card-lede">Download a backup file, copy a backup code, or import one from another device.</p>
-      <div class="backup-actions">
-        <button type="button" class="primary backup-download">⬇ Download backup file</button>
-        <button type="button" class="backup-copy">Copy backup code</button>
+    <div class="backup-simple">
+      <div class="backup-current">
+        <p class="backup-summary">${backupSummaryText()}</p>
+        <p class="backup-current-note">Saved in this browser on this device. Updates keep it; clearing site data can erase it.</p>
       </div>
-      <label class="backup-mode-row">Importing:
-        <select class="backup-mode" aria-label="Import mode">
-          <option value="merge">Merge — keep the higher stars/bests</option>
-          <option value="replace">Replace everything on this device</option>
-        </select>
-      </label>
-      <div class="backup-actions">
-        <button type="button" class="backup-import-file">Import backup file…</button>
-        <button type="button" class="backup-import-code">Import pasted code</button>
+
+      <section class="rule-card backup-section" aria-labelledby="backup-save-title">
+        <h4 id="backup-save-title"><span class="rule-card-icon" aria-hidden="true">⬇</span>Save a copy</h4>
+        <p class="backup-section-copy">Keep the file somewhere safe. If this device loses progress, Restore below brings it back.</p>
+        <button type="button" class="primary backup-download backup-big-button">⬇ Download backup file</button>
+      </section>
+
+      <section class="rule-card backup-section" aria-labelledby="backup-restore-title">
+        <h4 id="backup-restore-title"><span class="rule-card-icon" aria-hidden="true">↩</span>Restore</h4>
+        <ol class="backup-steps">
+          <li><span>1</span><p>Tap <b>Choose backup file</b>.</p></li>
+          <li><span>2</span><p>Pick the backup file you saved.</p></li>
+          <li><span>3</span><p>Check the player and star counts, then confirm.</p></li>
+        </ol>
+        <fieldset class="backup-mode-choices">
+          <legend>When restoring</legend>
+          <label class="backup-mode-choice">
+            <input type="radio" name="backup-mode" value="merge" checked>
+            <span><b>Merge <span class="backup-recommended">Recommended</span></b>
+            <small>Keep the higher stars and bests. Nobody loses progress.</small></span>
+          </label>
+          <label class="backup-mode-choice">
+            <input type="radio" name="backup-mode" value="replace">
+            <span><b>Replace everything</b>
+            <small>Use only the backup. What is on this device now is overwritten.</small></span>
+          </label>
+        </fieldset>
+        <button type="button" class="backup-import-file backup-big-button">Choose backup file…</button>
         <input type="file" class="backup-file" accept=".json,application/json,text/plain" hidden>
-      </div>
-      <textarea class="backup-code" rows="3" spellcheck="false"
-        placeholder="Backup code appears here when you copy one — or paste a code here to import it."
-        aria-label="Backup code"></textarea>
+      </section>
+
+      <details class="backup-other-ways">
+        <summary>Other ways <span>backup code</span></summary>
+        <div class="backup-other-body">
+          <p>Use a code instead of a file — for example, paste it into a note to yourself.</p>
+          <button type="button" class="backup-copy backup-secondary-button">Copy backup code</button>
+          <label class="backup-code-label" for="backup-code-box">Backup code</label>
+          <textarea id="backup-code-box" class="backup-code" rows="3" spellcheck="false"
+            placeholder="A copied code appears here. To restore, paste a code here."
+            aria-label="Backup code"></textarea>
+          <button type="button" class="backup-import-code backup-secondary-button">Restore pasted code</button>
+          <p class="backup-other-note">Restoring a code uses the Merge / Replace choice above.</p>
+        </div>
+      </details>
+
       <p class="backup-status" role="status"></p>
-    </section>`;
+    </div>`;
   wireBackupCard(root);
 }
 

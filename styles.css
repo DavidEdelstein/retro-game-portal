@@ -562,16 +562,119 @@ html[data-theme="ink"] .rule-card-icon, html[data-theme="ink"] .tip-num {
 }
 /* Backup window + update toast (persistence safety, Dec 21).
    Backup is its own desktop program; Who's Playing only points here. */
-.backup-safety { margin-bottom: 10px; }
+/* Two plain jobs only: save a copy, or restore one. The backup code
+   is an advanced alternative tucked into a collapsed disclosure. */
+.backup-simple { display: grid; gap: 12px; }
+.backup-current { display: grid; gap: 5px; }
 .backup-summary {
-  margin: 0 0 8px; padding: 7px 9px; border-radius: 8px;
+  margin: 0; padding: 9px 11px; border-radius: 8px;
   background: var(--face); border: 1.5px solid var(--accent);
+  font-size: 15px; font-weight: 900;
+}
+.backup-current-note {
+  margin: 0 !important; padding: 0 2px;
+  font-size: 12.5px; line-height: 1.4; font-weight: 650; opacity: .88;
+}
+.backup-section { margin: 0; padding: 13px; }
+.backup-section h4 { font-size: 17px; margin-bottom: 8px; }
+.backup-section-copy { margin: 0 0 12px !important; font-size: 14px; }
+.backup-big-button {
+  width: 100%; min-height: 52px; padding: 10px 14px;
+  font-size: 15.5px; font-weight: 900;
+}
+.backup-import-file {
+  background: linear-gradient(180deg, #7dffb0, #00b88f); color: #06301f;
+  border: 2px solid; border-color: #eafff2 #045c3e #045c3e #eafff2;
+  border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(20,0,60,.35), 0 0 12px rgba(0,229,176,.35);
+}
+.backup-steps {
+  list-style: none; display: grid; gap: 8px;
+  margin: 0 0 13px; padding: 0;
+}
+.backup-steps li {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr);
+  gap: 9px; align-items: center;
+}
+.backup-steps li > span {
+  width: 27px; height: 27px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-weight: 900;
+  text-shadow: 0 1px 2px rgba(20,0,60,.65);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 rgba(20,0,60,.3);
+}
+.backup-steps p { margin: 0 !important; font-size: 14px; }
+.backup-mode-choices {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; margin: 0 0 12px; padding: 0; border: 0;
+}
+.backup-mode-choices legend {
+  grid-column: 1 / -1; padding: 0; margin-bottom: 1px;
+  font-size: 13px; font-weight: 900;
+}
+.backup-mode-choice {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr);
+  gap: 7px; align-items: start; min-height: 64px;
+  padding: 10px; cursor: pointer;
+  background: var(--face); color: var(--ink);
+  border: 1.5px solid var(--accent); border-radius: 9px;
+}
+.backup-mode-choice:has(input:checked) {
+  border-width: 2.5px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.backup-mode-choice input {
+  width: 19px; height: 19px; margin: 1px 0 0;
+  accent-color: var(--accent-2);
+}
+.backup-mode-choice b, .backup-mode-choice small { display: block; }
+.backup-mode-choice b { font-size: 14px; line-height: 1.25; }
+.backup-mode-choice small {
+  margin-top: 4px; font-size: 12.5px; line-height: 1.35; font-weight: 650;
+}
+.backup-recommended {
+  display: inline-block; vertical-align: 1px; margin-left: 3px;
+  padding: 1px 6px; border-radius: 999px;
+  background: var(--accent); color: #fff;
+  font-size: 10.5px; font-weight: 900; letter-spacing: .02em;
+  text-shadow: 0 1px 1px rgba(20,0,60,.55);
+}
+.backup-other-ways {
+  background: var(--face); color: var(--ink);
+  border: 1.5px dashed var(--accent); border-radius: 9px;
+  overflow: hidden;
+}
+.backup-other-ways summary {
+  min-height: 46px; padding: 11px 12px; cursor: pointer;
+  font-weight: 900; list-style-position: inside;
+}
+.backup-other-ways summary span { font-weight: 700; opacity: .78; }
+.backup-other-ways summary:focus-visible {
+  outline: 3px solid var(--yellow); outline-offset: -3px;
+}
+.backup-other-body {
+  display: grid; gap: 9px; padding: 0 12px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.backup-other-body > p { margin: 10px 0 0 !important; font-size: 13px; }
+.backup-secondary-button {
+  width: 100%; min-height: 46px; padding: 8px 12px;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 8px;
   font-weight: 900;
 }
-.backup-card { margin-top: 0; }
-.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.backup-actions button { min-height: 44px; }
-.backup-pointer { align-items: center; margin-top: 14px; }
+.backup-code-label { font-size: 12.5px; font-weight: 900; }
+.backup-code {
+  width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace;
+  border: 1.5px solid var(--accent); border-radius: 8px; padding: 8px;
+  background: var(--paper); color: var(--ink); resize: vertical;
+}
+.backup-other-note { margin: 0 !important; font-size: 12.5px; opacity: .85; }
+.backup-status { margin: 0 !important; font-weight: 800; min-height: 1.2em; }
+.backup-pointer {
+  position: relative; z-index: 0; align-items: center;
+  margin: 0; clear: both;
+}
 .backup-pointer span:nth-child(2) { flex: 1; min-width: 0; }
 .backup-open {
   flex: none; min-height: 40px; padding: 6px 10px;
@@ -581,21 +684,12 @@ html[data-theme="ink"] .rule-card-icon, html[data-theme="ink"] .tip-num {
   box-shadow: 0 3px 0 rgba(20,0,60,.35);
 }
 @media (max-width: 759px) {
-  .backup-actions button { flex: 1 1 100%; }
+  .backup-section { padding: 12px; }
+  .backup-mode-choices { grid-template-columns: 1fr; }
+  .backup-mode-choice { min-height: 0; }
   .backup-pointer { flex-wrap: wrap; }
   .backup-open { flex: 1 1 100%; min-height: 44px; }
 }
-.backup-mode-row {
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  font-weight: 800; margin: 8px 0;
-}
-.backup-mode { min-height: 40px; max-width: 100%; font: inherit; }
-.backup-code {
-  width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace;
-  border: 1.5px solid var(--accent); border-radius: 8px; padding: 8px;
-  background: var(--face); color: var(--ink); resize: vertical;
-}
-.backup-status { margin: 7px 0 0; font-weight: 800; min-height: 1.2em; }
 .update-toast {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--taskbar-h) + 10px); z-index: 1002;
@@ -610,7 +704,14 @@ html[data-theme="ink"] .rule-card-icon, html[data-theme="ink"] .tip-num {
 html[data-theme="pixel"] .update-toast,
 html[data-theme="terminal"] .update-toast { border-radius: 0; }
 html[data-theme="retro"] .update-toast { border-radius: 2px; }
-.player-list { display: grid; gap: 8px; margin-bottom: 14px; }
+/* Who's Playing is one spaced stack. Explicit grid gaps keep the
+   Add player button's glow/shadow from visually swallowing the
+   backup pointer's border below it, on phone and desktop alike. */
+#players-root {
+  display: grid; align-content: start; gap: 16px;
+}
+#players-root > p { margin: 0; }
+.player-list { display: grid; gap: 8px; margin: 0; }
 .player-row { display: flex; gap: 8px; align-items: stretch; }
 .player-row .player-btn { flex: 1; min-width: 0; }
 .player-remove {
@@ -649,16 +750,26 @@ html[data-theme="retro"] .update-toast { border-radius: 2px; }
   box-shadow: 0 0 10px rgba(255,46,154,.45), 0 2px 0 rgba(20,0,60,.4);
   text-shadow: 0 1px 2px rgba(20,0,60,.7);
 }
-.add-player { display: flex; gap: 8px; }
+.add-player {
+  position: relative; z-index: 1;
+  display: flex; gap: 8px; align-items: stretch; margin: 0;
+}
 .add-player input {
-  flex: 1; font: inherit; font-size: 15px; padding: 8px;
+  flex: 1 1 auto; font: inherit; font-size: 15px; padding: 8px;
   border: 2px solid #8b3fa8; border-radius: 6px; min-width: 0; background: #e8fbff; color: #1d0a45; font-weight: 700;
 }
 .add-player button {
+  flex: none;
   background: linear-gradient(180deg, #7dffb0, #00b88f); color: #06301f;
-  font-weight: 900; padding: 7px 13px; min-height: 44px; font-size: 14px;
+  font-weight: 900; padding: 7px 13px; min-height: 46px; font-size: 14px;
   border: 2px solid; border-color: #eafff2 #045c3e #045c3e #eafff2; border-radius: 8px;
-  box-shadow: 0 3px 0 rgba(20,0,60,.35), 0 0 12px rgba(0,229,176,.5);
+  /* Compact shadow only: a wide glow here overlapped the card below. */
+  box-shadow: 0 3px 0 rgba(20,0,60,.35);
+}
+@media (max-width: 759px) {
+  #players-root { gap: 18px; }
+  .add-player { gap: 7px; }
+  .add-player button { padding-inline: 11px; }
 }
 
 /* ---- Who's playing: title-bar chip, open picker, guest prompt ----
@@ -4611,9 +4722,33 @@ html[data-theme="pixel"] #win-backup { --accent: #2ee66b; --accent-2: #22d3ee; }
 html[data-theme="pixel"] .backup-summary,
 html[data-theme="terminal"] .backup-summary,
 html[data-theme="pixel"] .backup-open,
-html[data-theme="terminal"] .backup-open { border-radius: 0; }
+html[data-theme="terminal"] .backup-open,
+html[data-theme="pixel"] .backup-mode-choice,
+html[data-theme="terminal"] .backup-mode-choice,
+html[data-theme="pixel"] .backup-other-ways,
+html[data-theme="terminal"] .backup-other-ways,
+html[data-theme="pixel"] .backup-big-button,
+html[data-theme="terminal"] .backup-big-button,
+html[data-theme="pixel"] .backup-secondary-button,
+html[data-theme="terminal"] .backup-secondary-button,
+html[data-theme="pixel"] .backup-code,
+html[data-theme="terminal"] .backup-code { border-radius: 0; }
+html[data-theme="pixel"] .backup-steps li > span,
+html[data-theme="terminal"] .backup-steps li > span,
+html[data-theme="pixel"] .backup-recommended,
+html[data-theme="terminal"] .backup-recommended { border-radius: 0; }
 html[data-theme="retro"] .backup-summary,
-html[data-theme="retro"] .backup-open { border-radius: 2px; }
-html[data-theme="ink"] .backup-open {
+html[data-theme="retro"] .backup-open,
+html[data-theme="retro"] .backup-mode-choice,
+html[data-theme="retro"] .backup-other-ways,
+html[data-theme="retro"] .backup-big-button,
+html[data-theme="retro"] .backup-secondary-button,
+html[data-theme="retro"] .backup-code { border-radius: 2px; }
+html[data-theme="ink"] .backup-open,
+html[data-theme="ink"] .backup-import-file {
   background: #f2f2f2; color: #111; border-color: #fff #5a5a5a #5a5a5a #fff;
+}
+html[data-theme="ink"] .backup-steps li > span,
+html[data-theme="ink"] .backup-recommended {
+  background: #f2f2f2; color: #111; text-shadow: none;
 }

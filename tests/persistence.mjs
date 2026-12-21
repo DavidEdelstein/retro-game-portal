@@ -120,11 +120,24 @@ const checks = [
     merged.theme === 'retro' && merged.iconPosPhone.lights.x === 5],
   ['app loads through migration and saves it back',
     app.includes('migrateStore(parsed)') && app.includes('freshStore()')],
-  ['backup UI: download, copy code, import file/code, merge/replace',
-    app.includes('backup-download') && app.includes('backup-copy') &&
-    app.includes('backup-import-file') && app.includes('backup-import-code') &&
-    app.includes('Merge — keep the higher stars/bests') &&
-    app.includes('Replace everything on this device') &&
+  ['backup UI: two plain sections, code demoted to Other ways',
+    app.includes('>Save a copy</h4>') && app.includes('>Restore</h4>') &&
+    app.includes('Download backup file') &&
+    app.includes('Keep the file somewhere safe. If this device loses progress, Restore below brings it back.') &&
+    app.includes('Choose backup file…') &&
+    app.includes('Check the player and star counts, then confirm.') &&
+    app.includes('<details class="backup-other-ways">') &&
+    !app.includes('<details class="backup-other-ways" open') &&
+    app.includes('Other ways <span>backup code</span>') &&
+    app.includes('backup-copy') && app.includes('backup-import-code') &&
+    app.indexOf('backup-other-ways') > app.indexOf('backup-import-file') &&
+    !app.includes('Back up or restore') &&
+    !app.includes('Download a backup file, copy a backup code, or import one')],
+  ['restore defaults to Merge, both choices explained in one line',
+    app.includes('value="merge" checked') &&
+    app.includes('Keep the higher stars and bests. Nobody loses progress.') &&
+    app.includes('Use only the backup. What is on this device now is overwritten.') &&
+    app.includes("input[name=\"backup-mode\"]:checked") &&
     app.includes('window.confirm')],
   ['Backup is its own desktop icon, Start entry, and window',
     html.includes('class="icon" data-open="backup"') &&
@@ -144,9 +157,17 @@ const checks = [
         players.includes('backup-pointer') &&
         players.includes("openWindow('backup')");
     })()],
-  ['Backup window explains progress safety in plain language',
-    app.includes('Where it lives') && app.includes('What erases it') &&
-    app.includes('Other devices') && app.includes('backup-summary')],
+  ['Backup window: current summary up top, one plain safety line',
+    app.includes('backup-summary') &&
+    app.indexOf('backup-summary') < app.indexOf('Save a copy') &&
+    app.includes('Saved in this browser on this device. Updates keep it; clearing site data can erase it.') &&
+    !app.includes('Where it lives') && !app.includes('Other devices')],
+  ['Who\'s Playing stack has real gaps; no glow overlap',
+    css.includes('#players-root {\n  display: grid; align-content: start; gap: 16px;') &&
+    css.includes('#players-root { gap: 18px; }') &&
+    css.includes('.backup-pointer {\n  position: relative; z-index: 0;') &&
+    !css.includes('0 0 12px rgba(0,229,176,.5)') &&
+    app.includes('body.scrollHeight + 16')],
   ['update toast offers reload and flushes save first',
     app.includes('New version ready.') && app.includes('showUpdateToast') &&
     app.includes('controllerchange') && app.includes('updatefound') &&
@@ -159,8 +180,10 @@ const checks = [
   ['plain-language progress note in README window',
     html.includes('clearing site data erases') ||
     html.includes("Clearing this site's data")],
-  ['backup + toast styles exist',
-    css.includes('.backup-card') && css.includes('.update-toast')],
+  ['simple backup + toast styles exist',
+    css.includes('.backup-simple') && css.includes('.backup-section') &&
+    css.includes('.backup-steps') && css.includes('.backup-mode-choice') &&
+    css.includes('.backup-other-ways') && css.includes('.update-toast')],
 ];
 
 let failed = 0;

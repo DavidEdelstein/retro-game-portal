@@ -68,6 +68,18 @@ const checks = [
      'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] #win-backup`)) &&
     css.includes('.backup-pointer') && css.includes('.backup-summary')],
+  ['Backup window is two big sections; code is collapsed Other ways',
+    js.includes('Save a copy') && js.includes('>Restore</h4>') &&
+    js.includes('<details class="backup-other-ways">') &&
+    !js.includes('<details class="backup-other-ways" open') &&
+    css.includes('.backup-simple { display: grid; gap: 12px; }') &&
+    css.includes('.backup-big-button') &&
+    css.includes('.backup-mode-choices { grid-template-columns: 1fr; }')],
+  ['Who\'s Playing add row cannot overlap backup pointer',
+    css.includes('#players-root {\n  display: grid; align-content: start; gap: 16px;') &&
+    css.includes('#players-root { gap: 18px; }') &&
+    css.includes('.add-player {\n  position: relative; z-index: 1;') &&
+    css.includes('Compact shadow only: a wide glow here overlapped the card below.')],
   ['reload lands on clean desktop: boot auto-opens nothing',
     (() => {
       const boot = js.slice(js.indexOf('// ---------- Boot ----------'));
@@ -414,10 +426,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-backup-window') &&
-    html.includes('app.js?v=20261221-backup-window') &&
-    js.includes('rover.js?v=20261221-backup-window') &&
-    js.includes('lightsout.js?v=20261221-backup-window')],
+    html.includes('styles.css?v=20261221-simple-backup') &&
+    html.includes('app.js?v=20261221-simple-backup') &&
+    js.includes('rover.js?v=20261221-simple-backup') &&
+    js.includes('lightsout.js?v=20261221-simple-backup')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -578,7 +590,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-backup-window')],
+    js.includes('runner.js?v=20261221-simple-backup')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
