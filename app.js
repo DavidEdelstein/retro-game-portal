@@ -1,10 +1,11 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-simple-backup';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-simple-backup';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-simple-backup';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-dungeon';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-dungeon';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-dungeon';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-dungeon';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-simple-backup';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-dungeon';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -40,11 +41,11 @@ function gameStars(profile, game) {
 }
 function totalStars(profile) {
   return gameStars(profile, 'rover') + gameStars(profile, 'lights') +
-    gameStars(profile, 'runner');
+    gameStars(profile, 'runner') + gameStars(profile, 'dungeon');
 }
 
 // ---------- Installable PWA (offline after first load) ----------
-// The service worker precaches the app shell and all three games.
+// The service worker precaches the app shell and all four games.
 // HTML is network-first there, so updates are never stuck behind a
 // stale cached index; versioned assets are cache-first.
 let deferredInstallPrompt = null;
@@ -812,7 +813,7 @@ function updateMusicBtn() {
 document.getElementById('music-btn').addEventListener('click', () => openWindow('music'));
 
 // ---------- Window manager ----------
-const GAME_IDS = ['rover', 'lights', 'runner'];
+const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
@@ -872,7 +873,7 @@ function fitWindowToContent(win) {
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
   const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
-    win.id === 'win-runner') ? 700 : naturalH;
+    win.id === 'win-runner' || win.id === 'win-dungeon') ? 700 : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -1143,6 +1144,7 @@ function openWindow(id) {
   if (id === 'rover') ensureRoverMounted();
   if (id === 'lights') ensureLightsMounted();
   if (id === 'runner') ensureRunnerMounted();
+  if (id === 'dungeon') ensureDungeonMounted();
   placeWindow(win);
   if (id === 'players') growWindowForPlayers();
   focusWindow(id);
@@ -1177,7 +1179,7 @@ function renderTaskButtons() {
     b.dataset.windowId = id;
     b.className = 'task-btn' +
       (minimized ? ' minimized' : win.classList.contains('focused') ? ' active' : '');
-    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner',
+    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner', dungeon: '⚔️ Dungeon',
       leaderboard: '🏆 Board', players: '👥 Players', backup: '💾 Backup', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
     b.title = minimized ? `Restore ${win.dataset.title} (minimized)` : win.dataset.title;
@@ -1661,8 +1663,8 @@ function addPlayer(name) {
     id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
     name,
     color: COLORS[store.profiles.length % COLORS.length],
-    stars: { rover: {}, lights: {}, runner: {} },
-    bests: { rover: {}, lights: {}, runner: {} }
+    stars: { rover: {}, lights: {}, runner: {}, dungeon: {} },
+    bests: { rover: {}, lights: {}, runner: {}, dungeon: {} }
   };
   store.profiles.push(profile);
   return profile;
@@ -1679,6 +1681,7 @@ function syncPlayerUI() {
   if (roverApi) roverApi.refresh();
   if (lightsApi) lightsApi.refresh();
   if (runnerApi) runnerApi.refresh();
+  if (dungeonApi) dungeonApi.refresh();
   const playersWin = windows.get('players');
   if (playersWin && !playersWin.hidden) renderPlayers();
   updateBackupSummary();
@@ -1934,7 +1937,7 @@ function boardFolder(id, icon, title, subtitle, tableHtml) {
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
-    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, and Runner.</p>';
+    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, Runner, and Dungeon Crawler.</p>';
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
@@ -1950,9 +1953,9 @@ function renderLeaderboard() {
     return `Tied: ${shown}${rest} ★ ${topStars}`;
   };
   let html = '<h3>🏆 Family total stars</h3><div class="board-scroll">' +
-    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th></tr>';
+    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Dungeon ★</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>★ ${gameStars(p, 'dungeon')}</td></tr>`;
   });
   html += '</table></div><p class="muted board-hint">Open a game folder for its full chart.</p>';
 
@@ -1996,6 +1999,19 @@ function renderLeaderboard() {
   html += boardFolder('runner', '🏃', 'Runner — best stars and distance per mechanic and lane',
     `${leader('runner')} · ${MECHANICS.length * RUNNER_LANES.length} boards`, runnerTable);
 
+  let dungeonTable = '<table class="board-table"><tr><th>Floor</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  FLOORS.forEach(fl => {
+    dungeonTable += `<tr><td>${fl.name}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).dungeon || {})[fl.id] || 0;
+      const best = (((p.bests || {}).dungeon) || {})[fl.id]?.best;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">best ${best.moves} moves · ${best.gold || 0} gold</span>` : ''}</td>`;
+    }).join('') + '</tr>';
+  });
+  dungeonTable += '</table>';
+  html += boardFolder('dungeon', '⚔️', 'Dungeon Crawler — stars per floor',
+    `${leader('dungeon')} · ${FLOORS.length} floors`, dungeonTable);
+
   html += `<h3 class="info-section-title">How stars work</h3>
     <div class="rule-cards">
       <section class="rule-card" aria-label="Rover Commands stars">
@@ -2016,6 +2032,12 @@ function renderLeaderboard() {
         <div class="star-row"><span class="star-mark">★★</span><span>Chill 250m · Normal 350m · Turbo 450m</span></div>
         <div class="star-row"><span class="star-mark">★★★</span><span>Chill 500m · Normal 700m · Turbo 900m</span></div>
         <p class="rule-card-note">Same distances in Flip, Jump, and Hold.</p>
+      </section>
+      <section class="rule-card" aria-label="Dungeon Crawler stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>Dungeon Crawler</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Within par + 4 moves</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Perfect: perfect par, every gold coin, no damage</span></div>
       </section>
     </div>
     <div class="rule-notes">
@@ -2150,9 +2172,47 @@ function ensureRunnerMounted() {
     beep
   });
 }
+// ---------- Dungeon Crawler ----------
+let dungeonMounted = false;
+let dungeonApi = null;
+function ensureDungeonMounted() {
+  const root = document.getElementById('dungeon-root');
+  if (dungeonMounted && root.childElementCount) { dungeonApi.refresh(); return; }
+  dungeonMounted = true;
+  dungeonApi = mountDungeon(root, {
+    playerKey,
+    getStars(floorId) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).dungeon || {})[floorId] || 0) : 0;
+    },
+    // Beat-your-best record per floor: { best, last }, each
+    // { moves, gold, damage, stars }. Guest records live in the module.
+    getBest(floorId) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).dungeon) || {})[floorId] || null) : null;
+    },
+    saveResult(floorId, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.dungeon) p.stars.dungeon = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.dungeon) p.bests.dungeon = {};
+      if (result.stars > (p.stars.dungeon[floorId] || 0))
+        p.stars.dungeon[floorId] = result.stars;
+      const record = p.bests.dungeon[floorId] || {};
+      record.last = result;
+      if (!record.best || isBetter(result, record.best)) record.best = result;
+      p.bests.dungeon[floorId] = record;
+      save();
+    },
+    beep
+  });
+}
 ensureRoverMounted();
 ensureLightsMounted();
 ensureRunnerMounted();
+ensureDungeonMounted();
 
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default

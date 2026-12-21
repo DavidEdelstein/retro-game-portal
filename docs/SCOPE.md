@@ -42,6 +42,9 @@ standings. Music on, mute in the corner, always.
 3. **One-Button Runner** (arcade side dish) — Flip and Hold mechanics,
    Chill/Normal/Turbo. Final spacing/physics tuning pass at build time
    (bracket known from POC tryouts: impossible-dense ↔ sparse-easy).
+4. **Dungeon Crawler** (turn-based tactics, built Dec 21) — tap-to-move,
+   telegraphed enemies, key/door/gold, sword/shield/potion choices,
+   six floors, solver-verified par/perfect-par.
 
 Parked: Slingshot Towers (only with precarious structures, weak points,
 collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
@@ -52,6 +55,8 @@ collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
   par with no bumps = 3.
 - Lights Out: solve = 1 star; solve near par moves = 2; par, no hints = 3.
 - Runner: score thresholds per lane = 1/2/3 stars; best score is the board.
+- Dungeon: escape = 1 star; within par + 4 moves = 2; perfect (perfect
+  par, every gold coin, no damage) = 3.
 - Stars unlock nothing punitive — next level always open. Stars are for
   chasing, not gating. (Revisit if a kid asks for locked levels.)
 
@@ -107,3 +112,7 @@ par, counted Hint, Tips panel, stars per lane feeding the family total.
 Runner ported Dec 21: Flip/Jump/Hold mechanics × Chill/Normal/Turbo
 lanes, distance-based fair spawning derived from capped top speed,
 distance star thresholds, bests per mechanic and lane.
+Dungeon Crawler built Dec 21: six floors, skeleton chase + slime patrol,
+red danger telegraphs, sword (one-hit skeletons), shield (blocks one
+hit), potion heal-now-or-save choice, undo, beat-your-best per floor,
+leaderboard folder. Deeper loot/choices backlogged.

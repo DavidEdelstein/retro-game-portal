@@ -72,7 +72,8 @@ for (const bad of ['', 'not json', '{"profiles":"nope"}', 'GP1.@@@']) {
 const checks = [
   ['migration stamps schema version', migrated.schemaVersion === SCHEMA_VERSION],
   ['migration initializes missing game slices',
-    mp.stars.lights && mp.stars.runner && mp.bests.lights && mp.bests.runner],
+    mp.stars.lights && mp.stars.runner && mp.bests.lights && mp.bests.runner &&
+    mp.stars.dungeon && mp.bests.dungeon],
   ['migration preserves existing stars/bests',
     mp.stars.rover['first-drive'] === 3 &&
     mp.bests.rover['first-drive'].best.chips === 4],

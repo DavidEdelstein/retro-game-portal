@@ -10,7 +10,7 @@
 // this module directly.
 
 export const SCHEMA_VERSION = 2;
-export const KNOWN_GAMES = ['rover', 'lights', 'runner'];
+export const KNOWN_GAMES = ['rover', 'lights', 'runner', 'dungeon'];
 export const BACKUP_KIND = 'game-portal-backup';
 const CODE_PREFIX = 'GP1.';
 const MAX_BACKUP_BYTES = 1024 * 1024;
@@ -160,6 +160,10 @@ function betterRecord(a, b) {
       a.stars !== b.stars) return a.stars > b.stars ? a : b;
   if (typeof a.moves === 'number' && typeof b.moves === 'number' &&
       a.moves !== b.moves) return a.moves < b.moves ? a : b;
+  if (typeof a.gold === 'number' && typeof b.gold === 'number' &&
+      a.gold !== b.gold) return a.gold > b.gold ? a : b;
+  if (typeof a.damage === 'number' && typeof b.damage === 'number' &&
+      a.damage !== b.damage) return a.damage < b.damage ? a : b;
   if (typeof a.chips === 'number' && typeof b.chips === 'number' &&
       a.chips !== b.chips) return a.chips < b.chips ? a : b;
   if (typeof a.bumps === 'number' && typeof b.bumps === 'number' &&

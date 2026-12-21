@@ -9,6 +9,7 @@ const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), 'utf8');
 const rover = readFileSync(new URL('../games/rover.js', import.meta.url), 'utf8');
 const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
+const dungeon = readFileSync(new URL('../games/dungeon.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
@@ -43,13 +44,13 @@ const checks = [
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
   ['games keep larger desired height up to 700',
-    js.includes("win.id === 'win-runner') ? 700 : naturalH;")],
+    js.includes("win.id === 'win-runner' || win.id === 'win-dungeon') ? 700 : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-dungeon', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
   ['Backup icon/window/Start/taskbar use generic window behavior',
@@ -62,7 +63,7 @@ const checks = [
     css.includes('#win-backup { --accent:') &&
     css.includes('#win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
   ['Backup is a utility: no player gate, themed in all eleven looks',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner'];") &&
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];") &&
     !js.includes("'backup', 'rover'") &&
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
      'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
@@ -351,7 +352,7 @@ const checks = [
   ['lights stars save per lane, guest earns none, totals include lights',
     js.includes('p.stars.lights[laneId] = result.stars;') &&
     js.includes('guest play earns no saved stars or bests') &&
-    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'runner');")],
+    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'runner') + gameStars(profile, 'dungeon');")],
   ['leaderboard breaks down Rover and Lights Out',
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
@@ -426,10 +427,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-simple-backup') &&
-    html.includes('app.js?v=20261221-simple-backup') &&
-    js.includes('rover.js?v=20261221-simple-backup') &&
-    js.includes('lightsout.js?v=20261221-simple-backup')],
+    html.includes('styles.css?v=20261221-dungeon') &&
+    html.includes('app.js?v=20261221-dungeon') &&
+    js.includes('rover.js?v=20261221-dungeon') &&
+    js.includes('lightsout.js?v=20261221-dungeon')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -590,7 +591,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-simple-backup')],
+    js.includes('runner.js?v=20261221-dungeon')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -605,7 +606,7 @@ const checks = [
   // Who's playing (David Dec 21): picker on every game open from
   // closed, title-bar chip mid-session, guest prompt never blocks.
   ['who\'s playing picker asks on game open from closed only',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner'];") &&
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];") &&
     js.includes('const wasHidden = win.hidden;') &&
     js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);') &&
     js.includes('Dismissal is') && js.includes('per window-open only')],
@@ -808,6 +809,33 @@ const checks = [
     runner.includes('Reach ${lane().stars[2]}m') &&
     rover.includes('class="rule-card game-note-card"') &&
     !lights.includes('solve = ★') && !runner.includes('= ★ ·')],
+  ['dungeon window, icon, Start, taskbar wired as a game',
+    html.includes('id="win-dungeon" data-title="Dungeon Crawler"') &&
+    html.includes('id="dungeon-root"') &&
+    html.includes('class="icon" data-open="dungeon"') &&
+    html.includes('data-open="dungeon">⚔️ Dungeon Crawler</button>') &&
+    js.includes("dungeon: '⚔️ Dungeon'") &&
+    js.includes("if (id === 'dungeon') ensureDungeonMounted();") &&
+    js.indexOf("if (id === 'dungeon') ensureDungeonMounted();") < placeAt],
+  ['dungeon stars save per floor, guest earns none, totals include dungeon',
+    js.includes('p.stars.dungeon[floorId] = result.stars;') &&
+    js.includes("gameStars(profile, 'dungeon')") &&
+    js.includes("boardFolder('dungeon'") &&
+    js.includes('Dungeon Crawler stars')],
+  ['dungeon loot choices and telegraphs in module and copy',
+    dungeon.includes('pendingPotion') &&
+    dungeon.includes("choice: 'heal'") && dungeon.includes("choice: 'save'") &&
+    dungeon.includes('Heal now') && dungeon.includes('Save for later') &&
+    dungeon.includes('dangerSquares') &&
+    dungeon.includes('Shield blocked the hit') &&
+    dungeon.includes('export function solveFloor')],
+  ['dungeon phone sticky board and actions, all themes restyle',
+    css.includes('.dungeon .board-wrap {') &&
+    css.includes('.dungeon .dungeon-actions {') &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
+     'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+      css.includes(`html[data-theme="${id}"] #win-dungeon`))],
+
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

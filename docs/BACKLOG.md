@@ -15,7 +15,11 @@ unlocks), graduated hints, retro-desktop portal presentation.
 - One-Button Runner (Flip/Jump/Hold) — PORTED Dec 21, 2026: all three mechanics × Chill/Normal/Turbo, distance-based fair spawning, stars/bests/leaderboard.
 - Slingshot Towers — side dish at best, needs precarious structures.
 - Code Breaker — CUT (pure guesswork).
-- Dungeon crawler (efficiency, telegraphed enemies) — POC built, parked unplayed.
+- Dungeon Crawler — BUILT Dec 21, 2026 as fourth portal game: six floors,
+  telegraphed enemies (skeleton chase, slime patrol), sword/shield/potion
+  heal-or-save choices, solver-verified par/perfect-par, stars/leaderboard.
+  Deeper loot/choices for later: ranged weapons, armor tiers, branching
+  rewards, more monster kinds, generated floors.
 
 ## Turn-based strategy (Civilization-like, simplified)
 1. Tiny Kingdom — small grid map, expand one tile per turn, gather wood/food/gold,
@@ -56,6 +60,11 @@ unlocks), graduated hints, retro-desktop portal presentation.
 24. Rhythm Tap — music timing, the runner's cousin with beat instead of speed.
 
 ## Suggested tryout order after v1 shell
-Dungeon crawler (already built) → Tiny Kingdom → Telegraphed Tactics →
+Tiny Kingdom → Telegraphed Tactics →
 Card Battler → Sokoban → Picross. Rationale: strategy depth first (David's
 interest), each POC cheap, each teaches a different mechanic family.
+## Military tactics (David, 2026-12-21)
+Same telegraphed-tactics engine as Dungeon Crawler, military theme: squad units, cover, line of sight, different capabilities per unit (move range, range, abilities). Parked until dungeon tactics verdict.
+
+## Commands & Colors style military tactics (Memoir '44-inspired, David owns it, 2026-12-21)
+Derivative mechanics, own name/theme/scenarios: hex battlefield in left/center/right sections, command cards order units by section+count, infantry/armor/artillery with distinct move/range/dice, custom battle dice (unit symbols, grenade wild, flag retreat, star miss), terrain, victory medals. Kid version: vs simple AI or pass-and-play siblings. Parked behind dungeon verdict.

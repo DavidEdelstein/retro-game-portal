@@ -1,0 +1,881 @@
+// Dungeon Crawler — turn-based tactics. Tap a glowing square next to
+// the hero to move (or bump a monster to attack it). Every hero move,
+// the monsters move too: skeletons chase, slimes patrol. Red squares
+// are danger: end your turn next to a monster and it hits you.
+// Nothing is luck — every pattern is readable, and Undo is free.
+//
+// Loot choices (David Dec 21): a sword makes attacks kill skeletons
+// in one hit (two unarmed), a shield blocks one hit, and a potion
+// asks Heal now or Save for later. Pure logic is exported for tests;
+// par and perfect-par are solver-verified (A*) in tests/dungeon.mjs.
+
+export const MAX_HP = 3;
+
+// Map legend: # wall · H hero · X locked exit · D locked door ·
+// K key · G gold · + potion · W sword · O shield ·
+// S skeleton (chases, 2 HP) · L slime patrols sideways (1 HP) ·
+// V slime patrols up/down (1 HP).
+export const FLOORS = [
+  { id: 'entry', name: '1 · Entry Hall', par: 7, perfectPar: 7,
+    blurb: 'Learn the ropes: grab the key, dodge the slime, escape.',
+    map: [
+      '########',
+      '#H..G..#',
+      '#.##.#K#',
+      '#....#X#',
+      '#..L...#',
+      '########',
+    ] },
+  { id: 'guard', name: '2 · Skeleton Guard', par: 14, perfectPar: 14,
+    blurb: 'A skeleton guards the key. The sword makes short work of it.',
+    map: [
+      '#########',
+      '#H.W#..G#',
+      '#.#.#.#.#',
+      '#.#...#K#',
+      '#.###.#.#',
+      '#..S..#X#',
+      '#########',
+    ] },
+  { id: 'shield', name: '3 · Shield & Potion', par: 11, perfectPar: 18,
+    blurb: 'A shield blocks one hit. A potion: heal now, or save it?',
+    map: [
+      '#########',
+      '#H.O.G..#',
+      '#.##.#S.#',
+      '#..G.#..#',
+      '##.#....#',
+      '#..+..#K#',
+      '#..L..#X#',
+      '#########',
+    ] },
+  { id: 'vault', name: '4 · Gold Vault', par: 12, perfectPar: 20,
+    blurb: 'Gold in the corners. How greedy dare you be?',
+    map: [
+      '#########',
+      '#H.W#..G#',
+      '#.##G#.K#',
+      '#..S...X#',
+      '#.####.##',
+      '#..L...+#',
+      '#########',
+    ] },
+  { id: 'crossfire', name: '5 · Crossfire', par: 13, perfectPar: 23,
+    blurb: 'Two skeletons, one key. Bait them into each other\'s way.',
+    map: [
+      '#########',
+      '#H.W#..G#',
+      '#.#G#.#K#',
+      '#.#S...X#',
+      '#.#.###.#',
+      '#...L.O.#',
+      '#..+.#S.#',
+      '#########',
+    ] },
+  { id: 'throne', name: '6 · Throne Escape', par: 15, perfectPar: 26,
+    blurb: 'Everything at once. Escape the throne room in style.',
+    map: [
+      '##########',
+      '#H.WG#..G#',
+      '#.##.#.#K#',
+      '#..S...DX#',
+      '#.####.#.#',
+      '#G.L.O.S.#',
+      '#..+.....#',
+      '##########',
+    ] },
+];
+
+const DIRS = [
+  { dx: 0, dy: -1, name: 'up' },
+  { dx: 0, dy: 1, name: 'down' },
+  { dx: -1, dy: 0, name: 'left' },
+  { dx: 1, dy: 0, name: 'right' },
+];
+
+const parsedCache = new Map();
+export function parseFloor(floor) {
+  if (parsedCache.has(floor.id)) return parsedCache.get(floor.id);
+  const walls = new Set(), doors = new Set();
+  let hero = null, exit = null, key = null, sword = null, shield = null;
+  const gold = [], potions = [], enemies = [];
+  floor.map.forEach((row, y) => {
+    [...row].forEach((c, x) => {
+      const p = { x, y };
+      if (c === '#') walls.add(x + ',' + y);
+      else if (c === 'D') doors.add(x + ',' + y);
+      else if (c === 'H') hero = p;
+      else if (c === 'X') exit = p;
+      else if (c === 'K') key = p;
+      else if (c === 'W') sword = p;
+      else if (c === 'O') shield = p;
+      else if (c === 'G') gold.push(p);
+      else if (c === '+') potions.push(p);
+      else if (c === 'S') enemies.push({ kind: 'skeleton', x, y, dx: 0, dy: 0, hp: 2, alive: true });
+      else if (c === 'L') enemies.push({ kind: 'slime', x, y, dx: 1, dy: 0, hp: 1, alive: true });
+      else if (c === 'V') enemies.push({ kind: 'slime', x, y, dx: 0, dy: 1, hp: 1, alive: true });
+    });
+  });
+  const parsed = {
+    width: floor.map[0].length, height: floor.map.length,
+    walls, doors, hero, exit, key, sword, shield, gold, potions, enemies,
+  };
+  parsedCache.set(floor.id, parsed);
+  return parsed;
+}
+
+export function createState(floor) {
+  const p = parseFloor(floor);
+  return {
+    floorId: floor.id,
+    hero: { ...p.hero }, hp: MAX_HP, moves: 0,
+    hasKey: false, hasSword: false, hasShield: false, savedPotions: 0,
+    goldMask: 0, potionMask: 0, goldTaken: 0, damageTaken: 0,
+    enemies: p.enemies.map(e => ({ ...e })),
+    status: 'playing', // playing | escaped | dead
+    pendingPotion: false, // stepped on a potion: Heal now or Save?
+    lastEvents: [],
+  };
+}
+
+const key2 = (x, y) => x + ',' + y;
+function isWall(p, x, y) { return p.walls.has(key2(x, y)); }
+function isDoor(p, x, y) { return p.doors.has(key2(x, y)); }
+function enemyAt(state, x, y) {
+  return state.enemies.find(e => e.alive && e.x === x && e.y === y) || null;
+}
+
+// Squares where a monster can hit you at the end of your turn:
+// every square next to a living monster. Shown red — no surprises.
+export function dangerSquares(state) {
+  const out = new Set();
+  for (const e of state.enemies) {
+    if (!e.alive) continue;
+    for (const d of DIRS) out.add(key2(e.x + d.dx, e.y + d.dy));
+  }
+  return out;
+}
+
+// What tapping a square would do: move, attack, or nothing (wall /
+// locked / too far). The UI glows exactly the legal squares.
+export function actionFor(state, floor, x, y) {
+  if (state.status !== 'playing' || state.pendingPotion) return null;
+  const p = parseFloor(floor);
+  const dx = x - state.hero.x, dy = y - state.hero.y;
+  if (Math.abs(dx) + Math.abs(dy) !== 1) return null;
+  if (enemyAt(state, x, y)) return { type: 'attack', dx, dy, x, y };
+  if (isWall(p, x, y)) return null;
+  if (isDoor(p, x, y) && !state.hasKey) return null;
+  if (x === p.exit.x && y === p.exit.y && !state.hasKey) return null;
+  return { type: 'move', dx, dy, x, y };
+}
+export function legalActions(state, floor) {
+  const out = [];
+  for (const d of DIRS) {
+    const a = actionFor(state, floor, state.hero.x + d.dx, state.hero.y + d.dy);
+    if (a) out.push(a);
+  }
+  out.push({ type: 'wait', dx: 0, dy: 0, x: state.hero.x, y: state.hero.y });
+  return out;
+}
+
+function cloneState(state) {
+  return {
+    ...state,
+    hero: { ...state.hero },
+    enemies: state.enemies.map(e => ({ ...e })),
+    lastEvents: [],
+  };
+}
+
+function hurt(state, events) {
+  if (state.hasShield) {
+    state.hasShield = false;
+    events.push('shield-block');
+    return;
+  }
+  state.hp -= 1;
+  state.damageTaken += 1;
+  events.push('hurt');
+}
+
+// Enemy phase: each living monster, in order. Adjacent to the hero
+// it attacks (shield may block). Otherwise skeletons step toward the
+// hero (shortest Manhattan step, fixed tie order); slimes patrol
+// their line, reversing at walls, doors, and other monsters.
+function enemyPhase(state, floor, events) {
+  const p = parseFloor(floor);
+  for (const e of state.enemies) {
+    if (!e.alive || state.hp <= 0) continue;
+    const dist = Math.abs(e.x - state.hero.x) + Math.abs(e.y - state.hero.y);
+    if (dist === 1) { hurt(state, events); continue; }
+    const blocked = (x, y) =>
+      isWall(p, x, y) || isDoor(p, x, y) ||
+      (x === p.exit.x && y === p.exit.y) ||
+      state.enemies.some(o => o !== e && o.alive && o.x === x && o.y === y);
+    if (e.kind === 'skeleton') {
+      let best = null;
+      for (const d of DIRS) {
+        const nx = e.x + d.dx, ny = e.y + d.dy;
+        if (blocked(nx, ny) || (nx === state.hero.x && ny === state.hero.y)) continue;
+        const nd = Math.abs(nx - state.hero.x) + Math.abs(ny - state.hero.y);
+        if (!best || nd < best.nd) best = { nx, ny, nd };
+      }
+      if (best && best.nd < dist) { e.x = best.nx; e.y = best.ny; }
+    } else { // slime patrol
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const nx = e.x + e.dx, ny = e.y + e.dy;
+        if (nx === state.hero.x && ny === state.hero.y) {
+          hurt(state, events); break;
+        }
+        if (blocked(nx, ny)) { e.dx = -e.dx; e.dy = -e.dy; continue; }
+        e.x = nx; e.y = ny; break;
+      }
+    }
+  }
+  if (state.hp <= 0) { state.hp = 0; state.status = 'dead'; events.push('died'); }
+}
+
+// Apply one hero action. Returns a NEW state (input untouched).
+// action: {type:'move'|'attack'|'wait'|'use-potion', dx, dy} or
+// {type:'potion-choice', choice:'heal'|'save'} to resolve a potion
+// the hero just stepped on (the choice itself costs no move; the
+// enemy phase runs after it, as for the move that found it).
+export function applyAction(state, floor, action) {
+  const p = parseFloor(floor);
+  const next = cloneState(state);
+  const events = [];
+  if (state.status !== 'playing') return next;
+
+  if (action.type === 'potion-choice') {
+    if (!state.pendingPotion) return next;
+    next.pendingPotion = false;
+    if (action.choice === 'heal') {
+      next.hp = Math.min(MAX_HP, next.hp + 1);
+      events.push('potion-heal');
+    } else {
+      next.savedPotions += 1;
+      events.push('potion-save');
+    }
+    enemyPhase(next, floor, events);
+    next.lastEvents = events;
+    return next;
+  }
+  if (state.pendingPotion) return next; // choose first
+
+  if (action.type === 'use-potion') {
+    if (state.savedPotions <= 0 || state.hp >= MAX_HP) return next;
+    next.savedPotions -= 1;
+    next.hp = Math.min(MAX_HP, next.hp + 1);
+    next.moves += 1;
+    events.push('potion-heal');
+    enemyPhase(next, floor, events);
+    next.lastEvents = events;
+    return next;
+  }
+
+  const tx = state.hero.x + (action.dx || 0);
+  const ty = state.hero.y + (action.dy || 0);
+  const target = (action.dx || action.dy) ? enemyAt(next, tx, ty) : null;
+
+  if (target) { // bump-attack: hero stays, monster takes the hit
+    const damage = next.hasSword ? 2 : 1;
+    target.hp -= damage;
+    events.push('attack');
+    if (target.hp <= 0) { target.alive = false; events.push('kill'); }
+  } else if (action.type === 'move' || action.dx || action.dy) {
+    // Validate through the same door the UI uses.
+    if (!actionFor(state, floor, tx, ty)) return next;
+    next.hero = { x: tx, y: ty };
+    events.push('moved');
+    if (p.key && tx === p.key.x && ty === p.key.y && !next.hasKey) {
+      next.hasKey = true; events.push('key');
+    }
+    if (p.sword && tx === p.sword.x && ty === p.sword.y && !next.hasSword) {
+      next.hasSword = true; events.push('sword');
+    }
+    if (p.shield && tx === p.shield.x && ty === p.shield.y && !next.hasShield) {
+      next.hasShield = true; events.push('shield');
+    }
+    p.gold.forEach((g, i) => {
+      if (tx === g.x && ty === g.y && !(next.goldMask & (1 << i))) {
+        next.goldMask |= (1 << i); next.goldTaken += 1; events.push('gold');
+      }
+    });
+    p.potions.forEach((g, i) => {
+      if (tx === g.x && ty === g.y && !(next.potionMask & (1 << i))) {
+        next.potionMask |= (1 << i);
+        next.pendingPotion = true; events.push('potion-found');
+      }
+    });
+    if (tx === p.exit.x && ty === p.exit.y && next.hasKey) {
+      next.moves += 1;
+      next.status = 'escaped';
+      events.push('escaped');
+      next.lastEvents = events;
+      return next; // out the door before monsters move
+    }
+  } else {
+    events.push('waited');
+  }
+
+  next.moves += 1;
+  if (next.pendingPotion) { // choice first, then monsters move
+    next.lastEvents = events;
+    return next;
+  }
+  enemyPhase(next, floor, events);
+  next.lastEvents = events;
+  return next;
+}
+
+// Stars: escape ★ · within par + 4 ★★ · perfect ★★★ (at/under
+// perfect par with every gold coin and no damage taken).
+export function starCount(floor, state) {
+  if (state.status !== 'escaped') return 0;
+  const p = parseFloor(floor);
+  const allGold = state.goldTaken >= p.gold.length;
+  if (state.moves <= floor.perfectPar && allGold && state.damageTaken === 0)
+    return 3;
+  if (state.moves <= floor.par + 4) return 2;
+  return 1;
+}
+
+// Beat-your-best: fewer moves wins; tie -> more gold, then less damage.
+export function isBetterDungeon(result, best) {
+  if (!best) return true;
+  if (result.moves !== best.moves) return result.moves < best.moves;
+  if ((result.gold || 0) !== (best.gold || 0))
+    return (result.gold || 0) > (best.gold || 0);
+  return (result.damage || 0) < (best.damage || 0);
+}
+
+// ---------- Solver (A*) ----------
+// Finds the fewest moves to escape (perfect=false) or the fewest
+// moves for a perfect run — all gold, zero damage (perfect=true).
+// Potion choices branch (heal/save); pickups are optional. Used by
+// tests to prove par/perfectPar are reachable and exact.
+export function solveFloor(floor, perfect = false) {
+  const p = parseFloor(floor);
+  const start = createState(floor);
+  const heuristic = s => {
+    const toKey = s.hasKey ? 0
+      : Math.abs(s.hero.x - p.key.x) + Math.abs(s.hero.y - p.key.y);
+    const from = s.hasKey ? s.hero : p.key;
+    return toKey + Math.abs(from.x - p.exit.x) + Math.abs(from.y - p.exit.y);
+  };
+  const stateKey = s => [
+    s.hero.x, s.hero.y, s.hp, s.hasKey ? 1 : 0, s.hasSword ? 1 : 0,
+    s.hasShield ? 1 : 0, s.savedPotions,
+    perfect ? s.goldMask : 0, s.potionMask,
+    s.pendingPotion ? 1 : 0,
+    s.enemies.map(e => e.alive ? `${e.x},${e.y},${e.dx},${e.dy},${e.hp}` : 'x').join(';'),
+  ].join('|');
+  // Binary heap by f = g + h.
+  const heap = [];
+  const push = node => {
+    heap.push(node);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (heap[parent].f <= heap[i].f) break;
+      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  push({ s: start, g: 0, f: heuristic(start) });
+  const seen = new Map([[stateKey(start), 0]]);
+  let expansions = 0;
+  while (heap.length) {
+    const { s, g } = pop();
+    if (seen.get(stateKey(s)) < g) continue;
+    if (++expansions > 400000) return null;
+    const actions = s.pendingPotion
+      ? [{ type: 'potion-choice', choice: 'heal' },
+         { type: 'potion-choice', choice: 'save' }]
+      : [...DIRS.map(d => ({ type: 'move', dx: d.dx, dy: d.dy })),
+         { type: 'wait', dx: 0, dy: 0 },
+         ...(s.savedPotions > 0 && s.hp < MAX_HP
+           ? [{ type: 'use-potion' }] : [])];
+    for (const action of actions) {
+      const ns = applyAction(s, floor, action);
+      if (ns === s || ns.status === 'dead') continue;
+      if (perfect && ns.damageTaken > 0) continue;
+      const ng = ns.moves;
+      if (ns.status === 'escaped') {
+        if (!perfect || ns.goldTaken >= p.gold.length) return ng;
+        continue;
+      }
+      if (ng === g && !s.pendingPotion) continue; // illegal move, no-op
+      const k = stateKey(ns);
+      if (seen.has(k) && seen.get(k) <= ng) continue;
+      seen.set(k, ng);
+      push({ s: ns, g: ng, f: ng + heuristic(ns) });
+    }
+  }
+  return null;
+}
+
+// ---------- UI ----------
+const reducedMotion = () =>
+  typeof matchMedia === 'function' &&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SPRITES = {
+  hero: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 46 20v24l-14 12L18 44V20Z" fill="#2f6fd0" stroke="#dbeafe" stroke-width="3"/><circle cx="32" cy="26" r="9" fill="#ffd9a8"/><path d="M23 24a9 9 0 0 1 18 0l-4-8H27Z" fill="#8a5a2b"/><circle cx="28.5" cy="26" r="1.8" fill="#17202b"/><circle cx="35.5" cy="26" r="1.8" fill="#17202b"/><path d="M27 32q5 4 10 0" stroke="#17202b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M24 44h16" stroke="#ffd83d" stroke-width="4" stroke-linecap="round"/></svg>`,
+  skeleton: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="24" rx="15" ry="14" fill="#eef2e4" stroke="#9aa58c" stroke-width="2.5"/><circle cx="26" cy="24" r="4" fill="#17202b"/><circle cx="38" cy="24" r="4" fill="#17202b"/><path d="M28 34h8M29 34v5M35 34v5" stroke="#7c8770" stroke-width="2.4"/><path d="M22 46h20M24 52h16M32 40v14" stroke="#dfe6d2" stroke-width="4" stroke-linecap="round"/></svg>`,
+  slime: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50c0-18 10-32 22-32s22 14 22 32Z" fill="#35c46a" stroke="#b9ffd2" stroke-width="2.5"/><ellipse cx="24" cy="34" rx="6" ry="4" fill="#d9ffe6" opacity=".75"/><circle cx="26" cy="42" r="2.6" fill="#0b3520"/><circle cx="39" cy="42" r="2.6" fill="#0b3520"/><path d="M28 48q4 3 9 0" stroke="#0b3520" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
+  key: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="12" fill="none" stroke="#ffd83d" stroke-width="6"/><path d="M33 33 52 52M44 44l8-2M50 50l7-2" stroke="#ffd83d" stroke-width="6" stroke-linecap="round"/></svg>`,
+  gold: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="40" r="13" fill="#ffd83d" stroke="#b8860b" stroke-width="3"/><circle cx="41" cy="32" r="13" fill="#ffe873" stroke="#b8860b" stroke-width="3"/><path d="M41 24v16M36 29h10" stroke="#b8860b" stroke-width="3" stroke-linecap="round"/></svg>`,
+  potion: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 8h10v12l9 12v20a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V32l9-12Z" fill="#3b1450" stroke="#e9d5ff" stroke-width="2.5"/><path d="M21 40h22v12a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4Z" fill="#ff3b6b"/><circle cx="28" cy="47" r="3" fill="#ffd3e0"/><circle cx="38" cy="51" r="2" fill="#ffd3e0"/></svg>`,
+  sword: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 50 44 12l8-4-3 9L22 52Z" fill="#dbeafe" stroke="#7aa7d9" stroke-width="2.5"/><path d="M14 42l8 8M10 54l6-6" stroke="#ffd83d" stroke-width="6" stroke-linecap="round"/></svg>`,
+  shield: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 52 13v18c0 14-8 22-20 27C20 53 12 45 12 31V13Z" fill="#7c4dff" stroke="#e4dcff" stroke-width="3"/><path d="M32 13v37M19 19h26" stroke="#ffd83d" stroke-width="4"/></svg>`,
+  door: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="6" width="36" height="52" rx="4" fill="#6b4423" stroke="#2d1a0c" stroke-width="3"/><path d="M24 6v52M40 6v52" stroke="#4a2d15" stroke-width="3"/><circle cx="43" cy="34" r="4" fill="#ffd83d"/></svg>`,
+  exit: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 58V26a20 20 0 0 1 40 0v32Z" fill="#123524" stroke="#57e389" stroke-width="3"/><path d="M20 58V28a12 12 0 0 1 24 0v30Z" fill="#b9ffd2"/><path d="M32 24v22M24 38l8 9 8-9" stroke="#0b5c33" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  wall: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="5" fill="#3a3f52"/><path d="M2 22h60M2 42h60M22 2v20M44 22v20M22 42v20" stroke="#232737" stroke-width="4"/><path d="M4 4h56" stroke="#69708c" stroke-width="3"/></svg>`,
+};
+
+export function mountDungeon(root, hooks) {
+  // hooks: { getStars(floorId), getBest(floorId),
+  //          saveResult(floorId, result, isBetter), playerKey(), beep(kind) }
+  let floorIndex = 0;
+  let state = createState(FLOORS[0]);
+  let history = []; // undo snapshots (full states)
+  let winInfo = null;
+  const sessionRecords = {};
+  const floor = () => FLOORS[floorIndex];
+  const isGuest = () => !hooks.playerKey || hooks.playerKey() === 'guest';
+  const sessionKey = () =>
+    `${(hooks.playerKey && hooks.playerKey()) || 'guest'}|${floor().id}`;
+  function record() {
+    const saved = hooks.getBest ? hooks.getBest(floor().id) : null;
+    return saved || sessionRecords[sessionKey()] || null;
+  }
+  const bestLabel = () => isGuest() ? 'Session best' : 'Your best';
+
+  root.innerHTML = `
+    <div class="dungeon">
+      <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
+      <div class="coach" aria-live="polite"></div>
+      <div class="dungeon-main">
+        <div class="board-wrap dungeon-board-wrap">
+          <div class="board dungeon-board"></div>
+          <div class="hud dungeon-hud"></div>
+        </div>
+        <div class="dungeon-side">
+          <div class="dungeon-choice" hidden>
+            <b>🧪 Potion found!</b>
+            <span>Heal one heart now, or save it for a scarier room?</span>
+            <div class="dungeon-choice-btns">
+              <button type="button" data-act="potion-heal">❤️ Heal now</button>
+              <button type="button" data-act="potion-save">🎒 Save for later</button>
+            </div>
+          </div>
+          <div class="debug-row dungeon-actions">
+            <button type="button" data-act="wait">⏳ Wait</button>
+            <button type="button" data-act="undo">↩ Undo</button>
+            <button type="button" data-act="use-potion">🧪 Use potion</button>
+            <button type="button" data-act="restart">↺ Restart</button>
+            <button type="button" data-act="next" hidden>▶ Next floor</button>
+          </div>
+          <section class="rule-card dungeon-rules" aria-label="Dungeon Crawler rules">
+            <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>How it works</h4>
+            <div class="info-row"><span class="info-key">Move</span><span>Tap a glowing square (or arrow/WASD keys). Monsters move after you.</span></div>
+            <div class="info-row"><span class="info-key">🔴 Red</span><span>Danger — end your turn there and a monster hits you.</span></div>
+            <div class="info-row"><span class="info-key">💀 Skeleton</span><span>Chases you. Two hits to beat — one with the sword.</span></div>
+            <div class="info-row"><span class="info-key">🟢 Slime</span><span>Patrols its line back and forth. One hit.</span></div>
+            <div class="info-row"><span class="info-key">🗡️ Sword</span><span>Attacks hit twice as hard.</span></div>
+            <div class="info-row"><span class="info-key">🛡️ Shield</span><span>Blocks one hit, then it's gone.</span></div>
+            <div class="info-row"><span class="info-key">🧪 Potion</span><span>Heal now or save it. Using a saved one takes a turn.</span></div>
+            <div class="info-row"><span class="info-key">🔑 Key</span><span>Opens the door and the exit.</span></div>
+          </section>
+          <section class="rule-card dungeon-stars" aria-label="Dungeon Crawler stars">
+            <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+            <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
+            <div class="star-row"><span class="star-mark">★★</span><span>Within par + 4 moves</span></div>
+            <div class="star-row"><span class="star-mark">★★★</span><span>Perfect: perfect par, every gold coin, no damage</span></div>
+            <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each floor. Undo is free and unlimited.</span></div>
+          </section>
+        </div>
+      </div>
+    </div>`;
+
+  const $ = sel => root.querySelector(sel);
+
+  function startFloor(index) {
+    floorIndex = index;
+    state = createState(floor());
+    history = [];
+    winInfo = null;
+    render();
+  }
+
+  function coachText() {
+    const f = floor();
+    const p = parseFloor(f);
+    const ev = state.lastEvents;
+    if (state.status === 'escaped') {
+      const stars = starCount(f, state);
+      const bestText = winInfo
+        ? winInfo.newBest
+          ? winInfo.prevBest
+            ? ` <b>New best!</b> Beat your ${winInfo.prevBest.moves}-move best` +
+              (state.moves < winInfo.prevBest.moves
+                ? ` by ${winInfo.prevBest.moves - state.moves}.` : '.')
+            : ' <b>First best on the board!</b>'
+          : winInfo.prevBest && state.moves === winInfo.prevBest.moves
+            ? ` Tied your ${winInfo.prevBest.moves}-move best.`
+            : winInfo.prevBest
+              ? ` ${state.moves - winInfo.prevBest.moves} over your ${winInfo.prevBest.moves}-move best.`
+              : ''
+        : '';
+      return `<b>Escaped ${f.name}!</b> ${state.moves} moves (par ${f.par}), ` +
+        `${state.goldTaken}/${p.gold.length} gold, ${state.damageTaken} damage — ` +
+        `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}.${bestText}` +
+        (floorIndex < FLOORS.length - 1
+          ? ' Next floor when you are ready.'
+          : ' That was the last floor — replay for perfect stars!');
+    }
+    if (state.status === 'dead')
+      return `<b>The dungeon wins this time.</b> No shame — <b>Undo</b> takes back ` +
+        `the last move, or <b>Restart</b> the floor. Red squares are where monsters hit.`;
+    if (state.pendingPotion)
+      return `<b>Potion!</b> Heal one heart now, or save it and use it later ` +
+        `with the Use potion button. Monsters wait while you choose.`;
+    if (ev.includes('shield-block'))
+      return `<b>Shield blocked the hit!</b> It's gone now — mind the red squares.`;
+    if (ev.includes('hurt'))
+      return `<b>Ouch — a monster hit you.</b> ${state.hp} heart${state.hp === 1 ? '' : 's'} left. ` +
+        `Don't end a turn on a red square. Undo is free.`;
+    if (ev.includes('kill')) return `<b>Monster down!</b> Keep moving — the others still hunt.`;
+    if (ev.includes('attack'))
+      return `<b>Hit!</b> The skeleton is cracked — one more hit finishes it` +
+        `${state.hasSword ? '' : ' (a sword would do it in one)'}. It may hit back if you stay beside it.`;
+    if (ev.includes('key'))
+      return `<b>Got the key!</b> Now reach the glowing exit` +
+        `${p.gold.length && state.goldTaken < p.gold.length ? ' — or grab the gold first, if you dare' : ''}.`;
+    if (ev.includes('sword'))
+      return `<b>Sword in hand!</b> Now one hit beats a skeleton. Bump a monster to attack.`;
+    if (ev.includes('shield'))
+      return `<b>Shield up!</b> The next hit that lands on you is blocked.`;
+    if (ev.includes('gold'))
+      return `<b>Gold!</b> ${state.goldTaken}/${p.gold.length} coins. Perfect stars need every coin.`;
+    if (ev.includes('potion-heal')) return `<b>Healed.</b> ${state.hp} hearts. Onward.`;
+    if (ev.includes('potion-save'))
+      return `<b>Potion saved</b> (${state.savedPotions} in your pack). Use it any turn — it counts as your move.`;
+    if (state.moves === 0) {
+      const rec = record();
+      if (floorIndex === 0)
+        return `<b>${f.name}.</b> Tap a glowing square to step there. ` +
+          `Grab the <b>key</b>, avoid ending a turn on <b>red squares</b> (the slime ` +
+          `patrols its row), then reach the exit. Par ${f.par} moves.` +
+          (rec?.best ? ` ${bestLabel()}: ${rec.best.moves} moves.` : '');
+      return `<b>${f.name}.</b> ${f.blurb} Par ${f.par} · perfect ${f.perfectPar} ` +
+        `(every coin, no damage).` +
+        (rec?.best
+          ? ` ${bestLabel()}: ${rec.best.moves} moves` +
+            (rec.last ? ` · last escape ${rec.last.moves}` : '') + '.'
+          : ' Set your first best on this floor.');
+    }
+    const danger = dangerSquares(state).has(state.hero.x + ',' + state.hero.y);
+    if (danger)
+      return `<b>You are standing in danger!</b> Move away, attack, or take the hit — ` +
+        `waiting here means a monster connects.`;
+    if (!state.hasKey)
+      return `<b>Find the key.</b> Skeletons step toward you each turn; slimes patrol. ` +
+        `Red squares show where hits land.`;
+    return `<b>Key in hand — escape!</b> ${state.goldTaken}/${p.gold.length} gold. ` +
+      `Par ${f.par}, you are at ${state.moves}.`;
+  }
+
+  function cellContent(x, y) {
+    const p = parseFloor(floor());
+    const parts = [];
+    if (isWall(p, x, y)) return `<span class="dungeon-sprite">${SPRITES.wall}</span>`;
+    if (isDoor(p, x, y))
+      parts.push(`<span class="dungeon-sprite dungeon-door${state.hasKey ? ' open' : ''}">${SPRITES.door}</span>`);
+    if (x === p.exit.x && y === p.exit.y)
+      parts.push(`<span class="dungeon-sprite dungeon-exit${state.hasKey ? ' open' : ''}">${SPRITES.exit}</span>`);
+    if (p.key && x === p.key.x && y === p.key.y && !state.hasKey)
+      parts.push(`<span class="dungeon-sprite dungeon-pickup">${SPRITES.key}</span>`);
+    if (p.sword && x === p.sword.x && y === p.sword.y && !state.hasSword)
+      parts.push(`<span class="dungeon-sprite dungeon-pickup">${SPRITES.sword}</span>`);
+    if (p.shield && x === p.shield.x && y === p.shield.y && !state.hasShield)
+      parts.push(`<span class="dungeon-sprite dungeon-pickup">${SPRITES.shield}</span>`);
+    p.gold.forEach((g, i) => {
+      if (x === g.x && y === g.y && !(state.goldMask & (1 << i)))
+        parts.push(`<span class="dungeon-sprite dungeon-pickup dungeon-gold">${SPRITES.gold}</span>`);
+    });
+    p.potions.forEach((g, i) => {
+      if (x === g.x && y === g.y && !(state.potionMask & (1 << i)))
+        parts.push(`<span class="dungeon-sprite dungeon-pickup">${SPRITES.potion}</span>`);
+    });
+    const e = enemyAt(state, x, y);
+    if (e)
+      parts.push(`<span class="dungeon-sprite dungeon-enemy dungeon-${e.kind}` +
+        `${e.kind === 'skeleton' && e.hp === 1 ? ' cracked' : ''}">` +
+        `${SPRITES[e.kind]}${e.kind === 'skeleton' ? `<span class="dungeon-enemy-hp">${'♥'.repeat(e.hp)}</span>` : ''}</span>`);
+    if (x === state.hero.x && y === state.hero.y)
+      parts.push(`<span class="dungeon-sprite dungeon-hero` +
+        `${state.lastEvents.includes('hurt') ? ' hurt' : ''}` +
+        `${state.lastEvents.includes('gold') ? ' got-gold' : ''}">` +
+        `${SPRITES.hero}${state.hasShield ? '<span class="dungeon-hero-shield">🛡️</span>' : ''}` +
+        `${state.hasSword ? '<span class="dungeon-hero-sword">🗡️</span>' : ''}</span>`);
+    return parts.join('');
+  }
+
+  function cellLabel(x, y, action) {
+    const p = parseFloor(floor());
+    const bits = [`Row ${y + 1}, column ${x + 1}`];
+    if (isWall(p, x, y)) bits.push('wall');
+    else if (x === state.hero.x && y === state.hero.y) bits.push('you are here');
+    else {
+      const e = enemyAt(state, x, y);
+      if (e) bits.push(e.kind === 'skeleton'
+        ? `skeleton, ${e.hp} hit${e.hp === 1 ? '' : 's'} left` : 'slime');
+      if (x === p.exit.x && y === p.exit.y)
+        bits.push(state.hasKey ? 'exit, open' : 'exit, locked — needs the key');
+      if (isDoor(p, x, y)) bits.push(state.hasKey ? 'door, open' : 'locked door');
+      if (p.key && x === p.key.x && y === p.key.y && !state.hasKey) bits.push('key');
+      if (p.sword && x === p.sword.x && y === p.sword.y && !state.hasSword) bits.push('sword');
+      if (p.shield && x === p.shield.x && y === p.shield.y && !state.hasShield) bits.push('shield');
+      p.gold.forEach((g, i) => {
+        if (x === g.x && y === g.y && !(state.goldMask & (1 << i))) bits.push('gold');
+      });
+      p.potions.forEach((g, i) => {
+        if (x === g.x && y === g.y && !(state.potionMask & (1 << i))) bits.push('potion');
+      });
+      if (dangerSquares(state).has(x + ',' + y)) bits.push('danger square');
+    }
+    if (action) bits.push(action.type === 'attack' ? 'tap to attack' : 'tap to move here');
+    return bits.join(', ');
+  }
+
+  function render() {
+    if (winInfo && winInfo.playerKey !== ((hooks.playerKey && hooks.playerKey()) || 'guest'))
+      winInfo = null;
+    const f = floor();
+    const p = parseFloor(f);
+    const tabs = $('.dungeon-floors');
+    tabs.innerHTML = '';
+    FLOORS.forEach((fl, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'level-tab' + (i === floorIndex ? ' active' : '');
+      const st = hooks.getStars(fl.id);
+      b.innerHTML = `<span class="lane-main">${fl.name}${st ? ' ' + '★'.repeat(st) : ''}</span>` +
+        `<span class="lane-sub">par ${fl.par} · perfect ${fl.perfectPar}</span>`;
+      b.title = fl.blurb;
+      b.onclick = () => { hooks.beep('tap'); startFloor(i); };
+      tabs.appendChild(b);
+    });
+    $('.coach').innerHTML = coachText();
+    const rec = record();
+    $('.dungeon-hud').innerHTML =
+      `<span class="hud-chip dungeon-hearts" aria-label="${state.hp} of ${MAX_HP} hearts">` +
+      `${'❤️'.repeat(state.hp)}${'🖤'.repeat(MAX_HP - state.hp)}</span>` +
+      `<span class="hud-chip">Moves ${state.moves} · par ${f.par}</span>` +
+      `<span class="hud-chip">🪙 ${state.goldTaken}/${p.gold.length}</span>` +
+      `<span class="hud-chip">${state.hasKey ? '🔑 Key' : '🔒 No key'}</span>` +
+      (state.hasSword ? '<span class="hud-chip">🗡️ Sword</span>' : '') +
+      (state.hasShield ? '<span class="hud-chip">🛡️ Shield</span>' : '') +
+      (state.savedPotions ? `<span class="hud-chip">🧪 ×${state.savedPotions}</span>` : '') +
+      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
+      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'}</span>` +
+      `<span class="hud-chip">Last ${rec?.last ? rec.last.moves + ' moves' : '—'}</span>`;
+
+    const boardEl = $('.dungeon-board');
+    boardEl.innerHTML = '';
+    boardEl.style.gridTemplateColumns = `repeat(${p.width}, 1fr)`;
+    boardEl.setAttribute('role', 'group');
+    boardEl.setAttribute('aria-label',
+      `${f.name} dungeon board, ${p.width} by ${p.height}. ${state.hp} hearts, ` +
+      `${state.moves} moves, ${state.hasKey ? 'key in hand' : 'key not yet found'}.`);
+    const danger = dangerSquares(state);
+    for (let y = 0; y < p.height; y++) {
+      for (let x = 0; x < p.width; x++) {
+        const action = actionFor(state, f, x, y);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dungeon-cell' +
+          ((x + y) % 2 ? ' tile-b' : ' tile-a') +
+          (isWall(p, x, y) ? ' wall' : '') +
+          (danger.has(x + ',' + y) && !isWall(p, x, y) ? ' danger' : '') +
+          (action ? (action.type === 'attack' ? ' legal attack' : ' legal') : '') +
+          (x === state.hero.x && y === state.hero.y ? ' hero-here' : '');
+        b.innerHTML = cellContent(x, y);
+        b.disabled = !action;
+        b.setAttribute('aria-label', cellLabel(x, y, action));
+        if (action) b.onclick = () => doAction(action);
+        boardEl.appendChild(b);
+      }
+    }
+
+    const wrap = $('.dungeon-board-wrap');
+    wrap.classList.toggle('is-hurt', state.lastEvents.includes('hurt'));
+    let overlay = wrap.querySelector('.win-overlay');
+    if (state.status === 'escaped') {
+      const stars = starCount(f, state);
+      if (!overlay || overlay.dataset.stars !== String(stars)) {
+        if (overlay) overlay.remove();
+        overlay = document.createElement('div');
+        overlay.className = 'win-overlay';
+        overlay.dataset.stars = String(stars);
+        overlay.setAttribute('aria-hidden', 'true');
+        const colors = ['#ffd83d', '#ff8a2a', '#57e389', '#00d5ff', '#ff2e9a', '#fff3c9'];
+        let confetti = '';
+        for (let i = 0; i < 30; i++) {
+          const left = (i * 37 + 5) % 100;
+          const delay = ((i % 10) * 0.13).toFixed(2);
+          const dur = (2.1 + (i % 5) * 0.35).toFixed(2);
+          const drift = ((i * 53) % 81) - 40;
+          const spin = 360 + (i % 4) * 180;
+          const sizePx = 7 + (i % 3) * 3;
+          confetti += `<span class="confetti" style="left:${left}%;width:${sizePx}px;` +
+            `height:${i % 3 ? sizePx : sizePx * 2}px;background:${colors[i % colors.length]};` +
+            `border-radius:${i % 4 ? '2px' : '50%'};animation-delay:${delay}s;` +
+            `animation-duration:${dur}s;--drift:${drift}px;--spin:${spin}deg"></span>`;
+        }
+        overlay.innerHTML =
+          `<div class="win-stars">` +
+          [0, 1, 2].map(i =>
+            `<span class="win-star${i < stars ? ' earned' : ''}" style="--d:${i * 0.18}s">${i < stars ? '★' : '☆'}</span>`).join('') +
+          `</div><div class="win-title">Escaped!</div>` + confetti;
+        wrap.appendChild(overlay);
+      }
+    } else if (overlay) overlay.remove();
+
+    $('.dungeon-choice').hidden = !state.pendingPotion;
+    const btn = act => root.querySelector(`[data-act="${act}"]`);
+    const over = state.status !== 'playing';
+    btn('wait').disabled = over || state.pendingPotion;
+    btn('undo').disabled = !history.length;
+    btn('use-potion').disabled = over || state.pendingPotion ||
+      state.savedPotions <= 0 || state.hp >= MAX_HP;
+    btn('use-potion').textContent =
+      `🧪 Use potion${state.savedPotions ? ` (${state.savedPotions})` : ''}`;
+    btn('next').hidden = !(state.status === 'escaped' &&
+      floorIndex < FLOORS.length - 1);
+    if (reducedMotion()) state.lastEvents = [];
+  }
+
+  function doAction(action) {
+    if (state.status !== 'playing') return;
+    const before = state;
+    const next = applyAction(state, floor(), action);
+    if (next === before) return;
+    // Illegal/no-op actions (blocked move, potion at full hearts)
+    // return an unchanged clone: detect by moves + pending state.
+    if (next.moves === before.moves &&
+        next.pendingPotion === before.pendingPotion &&
+        action.type !== 'potion-choice') return;
+    history.push(before);
+    state = next;
+    const ev = state.lastEvents;
+    if (state.status === 'escaped') {
+      const result = {
+        moves: state.moves, gold: state.goldTaken,
+        damage: state.damageTaken, stars: starCount(floor(), state),
+      };
+      const prevBest = record()?.best || null;
+      winInfo = {
+        result, prevBest,
+        playerKey: (hooks.playerKey && hooks.playerKey()) || 'guest',
+        newBest: isBetterDungeon(result, prevBest),
+      };
+      const session = sessionRecords[sessionKey()] || {};
+      session.last = result;
+      if (isBetterDungeon(result, session.best)) session.best = result;
+      sessionRecords[sessionKey()] = session;
+      if (hooks.saveResult) hooks.saveResult(floor().id, result, isBetterDungeon);
+      hooks.beep('win');
+    } else if (state.status === 'dead') hooks.beep('bump');
+    else if (ev.includes('hurt')) hooks.beep('bump');
+    else if (ev.includes('kill') || ev.includes('key') ||
+             ev.includes('sword') || ev.includes('shield')) hooks.beep('pop-on');
+    else if (ev.includes('gold') || ev.includes('potion-found')) hooks.beep('hint');
+    else if (ev.includes('attack')) hooks.beep('pop-off');
+    else hooks.beep('tap');
+    render();
+  }
+
+  root.querySelector('[data-act="wait"]').onclick = () =>
+    doAction({ type: 'wait', dx: 0, dy: 0 });
+  root.querySelector('[data-act="use-potion"]').onclick = () =>
+    doAction({ type: 'use-potion' });
+  root.querySelector('[data-act="potion-heal"]').onclick = () =>
+    doAction({ type: 'potion-choice', choice: 'heal' });
+  root.querySelector('[data-act="potion-save"]').onclick = () =>
+    doAction({ type: 'potion-choice', choice: 'save' });
+  root.querySelector('[data-act="undo"]').onclick = () => {
+    if (!history.length) return;
+    state = history.pop();
+    winInfo = null;
+    hooks.beep('tap');
+    render();
+  };
+  root.querySelector('[data-act="restart"]').onclick = () => {
+    hooks.beep('tap');
+    startFloor(floorIndex);
+  };
+  root.querySelector('[data-act="next"]').onclick = () => {
+    hooks.beep('tap');
+    startFloor(Math.min(FLOORS.length - 1, floorIndex + 1));
+  };
+
+  // Keyboard whenever Dungeon is the topmost visible window — no
+  // click-in first; never hijack typing or another window's keys.
+  function dungeonIsTopmost() {
+    const win = root.closest('.window');
+    if (!win || win.hidden) return false;
+    const gate = win.querySelector('.player-gate');
+    if (gate && !gate.hidden) return false;
+    const z = el => parseInt(el.style.zIndex, 10) || 0;
+    return [...document.querySelectorAll('.window')].every(other =>
+      other === win || other.hidden || z(other) < z(win) ||
+      (z(other) === z(win) && !other.classList.contains('focused')));
+  }
+  const KEY_DIRS = {
+    ArrowUp: [0, -1], KeyW: [0, -1],
+    ArrowDown: [0, 1], KeyS: [0, 1],
+    ArrowLeft: [-1, 0], KeyA: [-1, 0],
+    ArrowRight: [1, 0], KeyD: [1, 0],
+  };
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!dungeonIsTopmost()) return;
+    const el = e.target instanceof Element ? e.target : document.activeElement;
+    if (el && (el.matches('input, textarea, select') || el.isContentEditable))
+      return;
+    if (KEY_DIRS[e.code]) {
+      e.preventDefault();
+      const [dx, dy] = KEY_DIRS[e.code];
+      doAction({ type: 'move', dx, dy });
+    } else if (e.code === 'Space' || e.code === 'Period') {
+      e.preventDefault();
+      doAction({ type: 'wait', dx: 0, dy: 0 });
+    } else if (e.code === 'KeyU') {
+      root.querySelector('[data-act="undo"]').click();
+    }
+  });
+
+  render();
+  return { refresh: render };
+}

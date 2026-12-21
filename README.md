@@ -9,7 +9,7 @@ bubbly scale: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
 ready for GitHub Pages as-is. It is also an installable PWA: after the
-first load over HTTPS (or localhost) the app shell and all three games
+first load over HTTPS (or localhost) the app shell and all four games
 are cached, so the installed app plays offline. Updates are safe —
 HTML is network-first, so a fresh `index.html` with new versioned asset
 URLs is picked up immediately when online, and the old cache is deleted
@@ -86,9 +86,9 @@ and who's playing is asked only when you open a game.
    wide and 80% of the desktop height, centered with desktop visible
    around them (smaller windows shorter) — and maximize only when you
    tap ▢; they drag by the title bar and resize from the corner there
-   too. In Rover Commands, Lights Out, and Runner the board/course sticks to the top of the
+   too. In Rover Commands, Lights Out, Runner, and Dungeon Crawler the board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
-   Reset, or the Runner big button/Pause/Restart) sticks to the bottom — commands scroll between them, so you never
+   Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
@@ -125,16 +125,31 @@ and who's playing is asked only when you open a game.
    session best).
    Stars by distance: Chill 100/250/500m, Normal 150/350/700m,
    Turbo 200/450/900m, same thresholds in every mechanic.
-6. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
+6. **Dungeon Crawler** (playable): turn-based tactics on six floors.
+   Tap a glowing square next to the hero to move — or bump a monster
+   to attack it — then every monster moves: skeletons chase you,
+   slimes patrol their line. Red squares are danger: end your turn
+   next to a monster and it hits you (3 hearts). Nothing is luck;
+   every pattern is readable and **Undo** is free. Grab the key to
+   open the door/exit, detour for gold, and use the loot: a **sword**
+   (skeletons fall in one hit instead of two), a **shield** (blocks
+   one hit), and **potions** that ask *Heal now or Save for later?*
+   (using a saved potion takes a turn). Floor 1 teaches gently;
+   sword arrives on floor 2, shield + potion choice on floor 3.
+   Par and perfect par are solver-verified per floor; the HUD shows
+   hearts, moves vs par, gold, loot, and your best/last escape.
+7. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
    Lights Out solve = 1, within par + 3 moves = 2, par or better with no
-   hints = 3. Runner stars by the distance thresholds above. Best stars
+   hints = 3. Runner stars by the distance thresholds above. Dungeon Crawler escape = 1,
+   within par + 4 moves = 2, perfect (perfect par, every gold coin, no
+   damage) = 3. Best stars
    per level/lane/board are saved per player, along with beat-your-best
    records (Rover chips/bumps, Lights Out moves, Runner distance) and last
    results; guest play earns no saved stars or bests, only session bests. Nothing is locked; stars are for
    chasing. The **Leaderboard** window shows family totals up top, then
    one retro file-folder per game — Rover per-level, Lights Out per-lane,
-   Runner per-mechanic-and-lane — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
-7. **Themes** is a live theme lab: tap a preview card and the whole portal
+   Runner per-mechanic-and-lane, Dungeon per-floor — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
+8. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
    instantly, no reload. Eleven looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
@@ -154,7 +169,7 @@ and who's playing is asked only when you open a game.
    corners, hard offset shadows, limited cyan/magenta/yellow/green
    palette, pixel-diamond orbs). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
-8. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
+9. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
    track picker. By default music **follows the theme** and switches live
    when the look changes; tap any track to **pin** it — it plays
    immediately and stays pinned across themes until you choose
@@ -213,9 +228,11 @@ persistence.js    schema migration + backup export/import (pure, tested)
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
 games/runner.js  Runner mechanics, fair spawning, and canvas UI (ES module)
+games/dungeon.js Dungeon Crawler floors, tactics logic, solver, and UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
 tests/runner.mjs   verifies Runner spawn fairness, apex, hitbox, stars
+tests/dungeon.mjs  verifies Dungeon enemy movement, telegraphs, loot, solver pars
 tests/persistence.mjs verifies migration, backup roundtrip/merge, update toast
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
@@ -228,9 +245,11 @@ node --check app.js
 node --check games/rover.js
 node --check games/lightsout.js
 node --check games/runner.js
+node --check games/dungeon.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
+node tests/dungeon.mjs    # enemy movement, telegraphs, loot choices, solver-verified pars
 node tests/window-css.mjs # window fit/minimize/reset, who's-playing picker, music + theme checks
 node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
 node tests/persistence.mjs # migration preserves, backup roundtrip/merge, toast wiring
@@ -239,9 +258,11 @@ python3 -m http.server    # then open http://localhost:8000
 
 ## Backlog summary
 
-Tryout order after this shell: dungeon crawler (efficiency, telegraphed
-enemies), Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
-tactics, card battler, Sokoban, Picross. Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo).
+Tryout order after this shell: Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
+tactics, card battler, Sokoban, Picross. Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo). Dungeon
+Crawler built Dec 21 (six floors, telegraphed enemies, sword/shield/
+potion choices, solver-verified pars). Deeper loot/choices (ranged
+weapons, armor tiers, branching rewards) are backlog for later.
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
 per age, visible progress and rewards, graduated hints. Full list in
 `docs/BACKLOG.md`.
