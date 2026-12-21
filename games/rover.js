@@ -439,6 +439,7 @@ export function mountRover(root, hooks) {
   const sessionRecords = {};
   let winInfo = null; // { result, prevBest, newBest } for the win coach
   let lastRender = null; // {level, tick, status} of previous render
+  let lastTabLevel = -1;
   let roverAngle = angleFor(sim.dir); // cumulative, for shortest-way turns
 
   root.innerHTML = `
@@ -549,6 +550,12 @@ export function mountRover(root, hooks) {
       b.onclick = () => { stopAuto(); levelIndex = i; queue = []; inLoop = false; hintLevel = 0; winInfo = null; resetWorld(); render(); };
       tabs.appendChild(b);
     });
+    if (levelIndex !== lastTabLevel) {
+      lastTabLevel = levelIndex;
+      const active = tabs.querySelector('.level-tab.active');
+      if (active) tabs.scrollLeft = Math.max(0,
+        active.offsetLeft - tabs.clientWidth / 2 + active.offsetWidth / 2);
+    }
     $('.coach').innerHTML = coachText();
     const rec = record();
     $('.hud').innerHTML =
@@ -898,7 +905,7 @@ export function mountRover(root, hooks) {
 
   render();
   return {
-    refresh: render,
+    refresh: () => { lastTabLevel = -1; render(); },
     // Shell pauses auto-run when the who's-playing picker opens or
     // the window closes, so a mission never runs behind the picker.
     pause: () => { stopAuto(); render(); },

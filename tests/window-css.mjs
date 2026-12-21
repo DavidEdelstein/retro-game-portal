@@ -427,10 +427,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-dungeon-fixes') &&
-    html.includes('app.js?v=20261221-dungeon-fixes') &&
-    js.includes('rover.js?v=20261221-dungeon-fixes') &&
-    js.includes('lightsout.js?v=20261221-dungeon-fixes')],
+    html.includes('styles.css?v=20261221-dungeon-round2') &&
+    html.includes('app.js?v=20261221-dungeon-round2') &&
+    js.includes('rover.js?v=20261221-dungeon-round2') &&
+    js.includes('lightsout.js?v=20261221-dungeon-round2')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -591,7 +591,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-dungeon-fixes')],
+    js.includes('runner.js?v=20261221-dungeon-round2')],
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&
@@ -846,6 +846,15 @@ const checks = [
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
      'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] #win-dungeon`))],
+  ['dungeon round 2: spikes, tab auto-scroll, final-floor choices',
+    dungeon.includes('spikeCheck') && dungeon.includes('dungeon-spikes') &&
+    dungeon.includes('You escaped the dungeon!') &&
+    dungeon.includes('data-act="replay"') &&
+    dungeon.includes('data-act="first"') &&
+    dungeon.includes('Back to floor 1') &&
+    dungeon.includes('lastTabFloor') &&
+    dungeon.includes('tabs.scrollLeft') &&
+    rover.includes('lastTabLevel') && rover.includes('tabs.scrollLeft')],
 
 ];
 let failed = 0;

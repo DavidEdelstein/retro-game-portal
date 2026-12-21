@@ -43,8 +43,8 @@ standings. Music on, mute in the corner, always.
    Chill/Normal/Turbo. Final spacing/physics tuning pass at build time
    (bracket known from POC tryouts: impossible-dense ↔ sparse-easy).
 4. **Dungeon Crawler** (turn-based tactics, built Dec 21) — tap-to-move,
-   telegraphed enemies, key/door/gold, sword/shield/potion choices,
-   six floors, solver-verified par/perfect-par.
+   telegraphed enemies, key/door/gold, sword/shield/potion choices, spikes from floor 7,
+   twelve floors, solver-verified par/perfect-par.
 
 Parked: Slingshot Towers (only with precarious structures, weak points,
 collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
@@ -112,7 +112,7 @@ par, counted Hint, Tips panel, stars per lane feeding the family total.
 Runner ported Dec 21: Flip/Jump/Hold mechanics × Chill/Normal/Turbo
 lanes, distance-based fair spawning derived from capped top speed,
 distance star thresholds, bests per mechanic and lane.
-Dungeon Crawler built Dec 21: six floors, skeleton chase + slime patrol,
+Dungeon Crawler built Dec 21: twelve floors, skeleton chase + slime patrol,
 red danger telegraphs, sword (one-hit skeletons), shield (blocks one
 hit), potion heal-now-or-save choice, undo, beat-your-best per floor,
 leaderboard folder. Deeper loot/choices backlogged.

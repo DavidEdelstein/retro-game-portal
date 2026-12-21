@@ -4846,7 +4846,11 @@ html[data-theme="ink"] .backup-recommended {
 .dungeon-choice-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .dungeon-choice-btns button { min-height: 48px; font-weight: 900; }
 .dungeon-actions { margin-bottom: 8px; }
-.dungeon-actions button[data-act="next"] {
+.dungeon-cell.spikes { border-color: rgba(255,176,58,.9); }
+.dungeon-spikes { z-index: 1; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); }
+.dungeon-actions button[data-act="next"],
+.dungeon-actions button[data-act="replay"],
+.dungeon-actions button[data-act="first"] {
   flex: 1 1 150px; min-height: 52px; font-size: 16px; font-weight: 900;
   color: #04301a; background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
   border: 2px solid; border-color: #eafff2 #045c2e #045c2e #eafff2; border-radius: 8px;
@@ -4898,7 +4902,13 @@ html[data-theme="ink"] .backup-recommended {
     font-size: 13px; gap: 3px; white-space: nowrap;
   }
   .dungeon .dungeon-actions button::before { display: none; }
-  .dungeon .dungeon-actions button[data-act="next"] {
+  .dungeon .dungeon-actions button[data-act="replay"],
+  .dungeon .dungeon-actions button[data-act="first"] { grid-column: span 2; }
+  .dungeon .dungeon-cell.spikes { border-color: rgba(255,176,58,.9); }
+.dungeon-spikes { z-index: 1; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); }
+.dungeon-actions button[data-act="next"],
+.dungeon-actions button[data-act="replay"],
+.dungeon-actions button[data-act="first"] {
     grid-column: 1 / -1; min-height: 52px; font-size: 16px;
   }
 }
@@ -4916,7 +4926,11 @@ html[data-theme="pixel"] #win-dungeon { --accent: #ffd23f; --accent-2: #ff3860; 
 html[data-theme="pixel"] .dungeon-cell, html[data-theme="terminal"] .dungeon-cell,
 html[data-theme="pixel"] .dungeon-choice, html[data-theme="terminal"] .dungeon-choice { border-radius: 0; }
 html[data-theme="retro"] .dungeon-cell, html[data-theme="retro"] .dungeon-choice { border-radius: 2px; }
-html[data-theme="ink"] .dungeon-actions button[data-act="next"] {
+html[data-theme="ink"] .dungeon-cell.spikes { border-color: rgba(255,176,58,.9); }
+.dungeon-spikes { z-index: 1; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); }
+.dungeon-actions button[data-act="next"],
+.dungeon-actions button[data-act="replay"],
+.dungeon-actions button[data-act="first"] {
   background: #f2f2f2; color: #111; border-color: #fff #5a5a5a #5a5a5a #fff;
 }
 @media (max-width: 759px) {

@@ -14,7 +14,8 @@ export const MAX_HP = 3;
 // Map legend: # wall · H hero · X locked exit · D locked door ·
 // K key · G gold · + potion · W sword · O shield ·
 // S skeleton (chases, 2 HP) · L slime patrols sideways (1 HP) ·
-// V slime patrols up/down (1 HP).
+// V slime patrols up/down (1 HP) · ^ spikes (end a turn on them:
+// lose a heart; monsters won't step on them).
 export const FLOORS = [
   { id: 'entry', name: '1 · Entry Hall', par: 7, perfectPar: 7,
     blurb: 'Learn the ropes: grab the key, dodge the slime, escape.',
@@ -84,6 +85,88 @@ export const FLOORS = [
       '#..+.....#',
       '##########',
     ] },
+  { id: 'spikes', name: '7 · Spike Gallery', par: 13, perfectPar: 25,
+    blurb: 'New: spikes. End a turn on them and you lose a heart — monsters avoid them too.',
+    map: [
+      '###########',
+      '#H..W.^G.K#',
+      '#.###.###.#',
+      '#....S....#',
+      '#.##.##.#.#',
+      '#G..L..D.X#',
+      '#..O..+...#',
+      '###########',
+    ] },
+  { id: 'patrols', name: '8 · Twin Patrols', par: 18, perfectPar: 37,
+    blurb: 'Two slimes crossing, two skeletons hunting. Time the patrols.',
+    map: [
+      '############',
+      '#H.W..G#..K#',
+      '#.##.#.#.#.#',
+      '#..S...^...#',
+      '##.###.###.#',
+      '#G..L..V.O.#',
+      '#.##..+..#X#',
+      '#....S.....#',
+      '############',
+    ] },
+  { id: 'spikevault', name: '9 · Spike Vault', par: 27, perfectPar: 39,
+    blurb: 'Gold behind spikes. The shield is not decoration.',
+    map: [
+      '############',
+      '#H.O..^G#K.#',
+      '#.###.#.#..#',
+      '#..W..S..#.#',
+      '##.#.....#.#',
+      '#G...^^..+.#',
+      '#.###.##.#.#',
+      '#..L...S.DX#',
+      '#...V......#',
+      '############',
+    ] },
+  { id: 'crossbones', name: '10 · Crossbones', par: 22, perfectPar: 41,
+    blurb: 'Three skeletons. Bait, split, and do not get cornered.',
+    map: [
+      '#############',
+      '#H.W..#....K#',
+      '#.###.#.###.#',
+      '#...S...S...#',
+      '##.#####.##.#',
+      '#G..L.^.....#',
+      '#.###.###.#.#',
+      '#..+..S..ODX#',
+      '#G....^.....#',
+      '#############',
+    ] },
+  { id: 'gauntlet', name: '11 · The Gauntlet', par: 21, perfectPar: 38,
+    blurb: 'A spike lane, crossing patrols, and hunters on both sides.',
+    map: [
+      '#############',
+      '#H.O..^..G.K#',
+      '#.###.###.#.#',
+      '#..W..S.....#',
+      '##.#.#####.##',
+      '#G...^.^..+.#',
+      '#.###.###.#.#',
+      '#..L...V..#.#',
+      '#.##.S..G.DX#',
+      '#.....^.....#',
+      '#############',
+    ] },
+  { id: 'heart', name: '12 · Heart of the Dungeon', par: 23, perfectPar: 37,
+    blurb: 'Everything the dungeon has taught you, all at once.',
+    map: [
+      '##############',
+      '#H.W..#...G.K#',
+      '#.###.#.####.#',
+      '#...S....S...#',
+      '##.#####.###.#',
+      '#G..L.^^.....#',
+      '#.###.####.#.#',
+      '#..+...S...DX#',
+      '#..O..^......#',
+      '##############',
+    ] },
 ];
 
 const DIRS = [
@@ -96,7 +179,7 @@ const DIRS = [
 const parsedCache = new Map();
 export function parseFloor(floor) {
   if (parsedCache.has(floor.id)) return parsedCache.get(floor.id);
-  const walls = new Set(), doors = new Set();
+  const walls = new Set(), doors = new Set(), spikes = new Set();
   let hero = null, exit = null, key = null, sword = null, shield = null;
   const gold = [], potions = [], enemies = [];
   floor.map.forEach((row, y) => {
@@ -104,6 +187,7 @@ export function parseFloor(floor) {
       const p = { x, y };
       if (c === '#') walls.add(x + ',' + y);
       else if (c === 'D') doors.add(x + ',' + y);
+      else if (c === '^') spikes.add(x + ',' + y);
       else if (c === 'H') hero = p;
       else if (c === 'X') exit = p;
       else if (c === 'K') key = p;
@@ -118,7 +202,7 @@ export function parseFloor(floor) {
   });
   const parsed = {
     width: floor.map[0].length, height: floor.map.length,
-    walls, doors, hero, exit, key, sword, shield, gold, potions, enemies,
+    walls, doors, spikes, hero, exit, key, sword, shield, gold, potions, enemies,
   };
   parsedCache.set(floor.id, parsed);
   return parsed;
@@ -147,8 +231,9 @@ function enemyAt(state, x, y) {
 
 // Squares where a monster can hit you at the end of your turn:
 // every square next to a living monster. Shown red — no surprises.
-export function dangerSquares(state) {
+export function dangerSquares(state, floor = null) {
   const out = new Set();
+  if (floor) for (const k of parseFloor(floor).spikes) out.add(k);
   for (const e of state.enemies) {
     if (!e.alive) continue;
     for (const d of DIRS) out.add(key2(e.x + d.dx, e.y + d.dy));
@@ -199,6 +284,16 @@ function hurt(state, events) {
   events.push('hurt');
 }
 
+// Spikes: ending a turn standing on them costs a heart (shield
+// blocks). Checked before monsters move.
+function spikeCheck(state, floor, events) {
+  const p = parseFloor(floor);
+  if (!p.spikes.has(key2(state.hero.x, state.hero.y))) return;
+  events.push('spikes');
+  hurt(state, events);
+  if (state.hp <= 0) { state.hp = 0; state.status = 'dead'; events.push('died'); }
+}
+
 // Enemy phase: each living monster, in order. Adjacent to the hero
 // it attacks (shield may block). Otherwise skeletons step toward the
 // hero (shortest Manhattan step, fixed tie order); slimes patrol
@@ -210,7 +305,8 @@ function enemyPhase(state, floor, events) {
     const dist = Math.abs(e.x - state.hero.x) + Math.abs(e.y - state.hero.y);
     if (dist === 1) { hurt(state, events); continue; }
     const blocked = (x, y) =>
-      isWall(p, x, y) || isDoor(p, x, y) ||
+      x < 0 || y < 0 || x >= p.width || y >= p.height ||
+      isWall(p, x, y) || isDoor(p, x, y) || p.spikes.has(key2(x, y)) ||
       (x === p.exit.x && y === p.exit.y) ||
       state.enemies.some(o => o !== e && o.alive && o.x === x && o.y === y);
     if (e.kind === 'skeleton') {
@@ -257,7 +353,8 @@ export function applyAction(state, floor, action) {
       next.savedPotions += 1;
       events.push('potion-save');
     }
-    enemyPhase(next, floor, events);
+    spikeCheck(next, floor, events);
+    if (next.status === 'playing') enemyPhase(next, floor, events);
     next.lastEvents = events;
     return next;
   }
@@ -269,7 +366,8 @@ export function applyAction(state, floor, action) {
     next.hp = Math.min(MAX_HP, next.hp + 1);
     next.moves += 1;
     events.push('potion-heal');
-    enemyPhase(next, floor, events);
+    spikeCheck(next, floor, events);
+    if (next.status === 'playing') enemyPhase(next, floor, events);
     next.lastEvents = events;
     return next;
   }
@@ -324,7 +422,8 @@ export function applyAction(state, floor, action) {
     next.lastEvents = events;
     return next;
   }
-  enemyPhase(next, floor, events);
+  spikeCheck(next, floor, events);
+  if (next.status === 'playing') enemyPhase(next, floor, events);
   next.lastEvents = events;
   return next;
 }
@@ -362,7 +461,18 @@ export function solveFloor(floor, perfect = false) {
     const toKey = s.hasKey ? 0
       : Math.abs(s.hero.x - p.key.x) + Math.abs(s.hero.y - p.key.y);
     const from = s.hasKey ? s.hero : p.key;
-    return toKey + Math.abs(from.x - p.exit.x) + Math.abs(from.y - p.exit.y);
+    let h = toKey + Math.abs(from.x - p.exit.x) + Math.abs(from.y - p.exit.y);
+    if (perfect) {
+      // Admissible: hero must visit each remaining gold, then exit
+      // (key detour ignored for gold bound, so still a lower bound).
+      p.gold.forEach((g, i) => {
+        if (s.goldMask & (1 << i)) return;
+        const via = Math.abs(s.hero.x - g.x) + Math.abs(s.hero.y - g.y) +
+          Math.abs(g.x - p.exit.x) + Math.abs(g.y - p.exit.y);
+        if (via > h) h = via;
+      });
+    }
+    return h;
   };
   const stateKey = s => [
     s.hero.x, s.hero.y, s.hp, s.hasKey ? 1 : 0, s.hasSword ? 1 : 0,
@@ -449,6 +559,7 @@ const SPRITES = {
   shield: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 52 13v18c0 14-8 22-20 27C20 53 12 45 12 31V13Z" fill="#7c4dff" stroke="#e4dcff" stroke-width="3"/><path d="M32 13v37M19 19h26" stroke="#ffd83d" stroke-width="4"/></svg>`,
   door: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="6" width="36" height="52" rx="4" fill="#6b4423" stroke="#2d1a0c" stroke-width="3"/><path d="M24 6v52M40 6v52" stroke="#4a2d15" stroke-width="3"/><circle cx="43" cy="34" r="4" fill="#ffd83d"/></svg>`,
   exit: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 58V26a20 20 0 0 1 40 0v32Z" fill="#123524" stroke="#57e389" stroke-width="3"/><path d="M20 58V28a12 12 0 0 1 24 0v30Z" fill="#b9ffd2"/><path d="M32 24v22M24 38l8 9 8-9" stroke="#0b5c33" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  spikes: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56 14 24l8 32 10-38 10 38 8-32 8 32Z" fill="#c7cede" stroke="#596274" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 57h56" stroke="#596274" stroke-width="4" stroke-linecap="round"/></svg>`,
   wall: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="5" fill="#3a3f52"/><path d="M2 22h60M2 42h60M22 2v20M44 22v20M22 42v20" stroke="#232737" stroke-width="4"/><path d="M4 4h56" stroke="#69708c" stroke-width="3"/></svg>`,
 };
 
@@ -459,6 +570,7 @@ export function mountDungeon(root, hooks) {
   let state = createState(FLOORS[0]);
   let history = []; // undo snapshots (full states)
   let winInfo = null;
+  let lastTabFloor = -1;
   const sessionRecords = {};
   const floor = () => FLOORS[floorIndex];
   const isGuest = () => !hooks.playerKey || hooks.playerKey() === 'guest';
@@ -494,6 +606,8 @@ export function mountDungeon(root, hooks) {
             <button type="button" data-act="use-potion">🧪 Use potion</button>
             <button type="button" data-act="restart">↺ Restart</button>
             <button type="button" data-act="next" hidden>▶ Next floor</button>
+            <button type="button" data-act="replay" hidden>↺ Replay floor</button>
+            <button type="button" data-act="first" hidden>▶ Back to floor 1</button>
           </div>
           <details class="dungeon-help">
             <summary>How it works &amp; stars</summary>
@@ -506,6 +620,7 @@ export function mountDungeon(root, hooks) {
             <div class="info-row"><span class="info-key">🗡️ Sword</span><span>Attacks hit twice as hard.</span></div>
             <div class="info-row"><span class="info-key">🛡️ Shield</span><span>Blocks one hit, then it's gone.</span></div>
             <div class="info-row"><span class="info-key">🧪 Potion</span><span>Heal now or save it. Using a saved one takes a turn.</span></div>
+            <div class="info-row"><span class="info-key">⚠️ Spikes</span><span>End a turn on them and you lose a heart. Monsters won't step on them.</span></div>
             <div class="info-row"><span class="info-key">🔑 Key</span><span>Opens the door and the exit.</span></div>
           </section>
           <section class="rule-card dungeon-stars" aria-label="Dungeon Crawler stars">
@@ -552,12 +667,13 @@ export function mountDungeon(root, hooks) {
               ? ` ${state.moves - winInfo.prevBest.moves} over your ${winInfo.prevBest.moves}-move best.`
               : ''
         : '';
-      return `<b>Escaped ${f.name}!</b> ${state.moves} moves (par ${f.par}), ` +
+      const finalFloor = floorIndex === FLOORS.length - 1;
+      return (finalFloor ? `<b>You escaped the dungeon!</b> ` : `<b>Escaped ${f.name}!</b> `) + `${state.moves} moves (par ${f.par}), ` +
         `${state.goldTaken}/${p.gold.length} gold, ${state.damageTaken} damage — ` +
         `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}.${bestText}` +
         (floorIndex < FLOORS.length - 1
           ? ' Next floor when you are ready.'
-          : ' That was the last floor — replay for perfect stars!');
+          : ' Replay this floor for perfect stars, or head back to floor 1.');
     }
     if (state.status === 'dead')
       return `<b>The dungeon wins this time.</b> No shame — <b>Undo</b> takes back ` +
@@ -565,6 +681,11 @@ export function mountDungeon(root, hooks) {
     if (state.pendingPotion)
       return `<b>Potion!</b> Heal one heart now, or save it and use it later ` +
         `with the Use potion button. Monsters wait while you choose.`;
+    if (ev.includes('spikes') && ev.includes('hurt'))
+      return `<b>Spikes!</b> Ending a turn on them costs a heart. ` +
+        `${state.hp} heart${state.hp === 1 ? '' : 's'} left — step off, don't wait there.`;
+    if (ev.includes('spikes') && ev.includes('shield-block'))
+      return `<b>Shield blocked the spikes!</b> It's gone now — don't end another turn on them.`;
     if (ev.includes('shield-block'))
       return `<b>Shield blocked the hit!</b> It's gone now — mind the red squares.`;
     if (ev.includes('hurt'))
@@ -602,6 +723,8 @@ export function mountDungeon(root, hooks) {
           : ' Set your first best on this floor.');
     }
     const danger = dangerSquares(state).has(state.hero.x + ',' + state.hero.y);
+    if (p.spikes.has(state.hero.x + ',' + state.hero.y))
+      return `<b>You are standing on spikes!</b> Every turn you end here costs a heart — step off.`;
     if (danger)
       return `<b>You are standing in danger!</b> Move away, attack, or take the hit — ` +
         `waiting here means a monster connects.`;
@@ -616,6 +739,8 @@ export function mountDungeon(root, hooks) {
     const p = parseFloor(floor());
     const parts = [];
     if (isWall(p, x, y)) return `<span class="dungeon-sprite">${SPRITES.wall}</span>`;
+    if (p.spikes.has(x + ',' + y))
+      parts.push(`<span class="dungeon-sprite dungeon-spikes">${SPRITES.spikes}</span>`);
     if (isDoor(p, x, y))
       parts.push(`<span class="dungeon-sprite dungeon-door${state.hasKey ? ' open' : ''}">${SPRITES.door}</span>`);
     if (x === p.exit.x && y === p.exit.y)
@@ -659,7 +784,9 @@ export function mountDungeon(root, hooks) {
         ? `skeleton, ${e.hp} hit${e.hp === 1 ? '' : 's'} left` : 'slime');
       if (x === p.exit.x && y === p.exit.y)
         bits.push(state.hasKey ? 'exit, open' : 'exit, locked — needs the key');
-      if (isDoor(p, x, y)) bits.push(state.hasKey ? 'door, open' : 'locked door');
+      if (p.spikes.has(x + ',' + y))
+      parts.push(`<span class="dungeon-sprite dungeon-spikes">${SPRITES.spikes}</span>`);
+    if (isDoor(p, x, y)) bits.push(state.hasKey ? 'door, open' : 'locked door');
       if (p.key && x === p.key.x && y === p.key.y && !state.hasKey) bits.push('key');
       if (p.sword && x === p.sword.x && y === p.sword.y && !state.hasSword) bits.push('sword');
       if (p.shield && x === p.shield.x && y === p.shield.y && !state.hasShield) bits.push('shield');
@@ -669,7 +796,8 @@ export function mountDungeon(root, hooks) {
       p.potions.forEach((g, i) => {
         if (x === g.x && y === g.y && !(state.potionMask & (1 << i))) bits.push('potion');
       });
-      if (dangerSquares(state).has(x + ',' + y)) bits.push('danger square');
+      if (parseFloor(floor()).spikes.has(x + ',' + y)) bits.push('spikes — end a turn here and lose a heart');
+      else if (dangerSquares(state).has(x + ',' + y)) bits.push('danger square');
     }
     if (action) bits.push(action.type === 'attack' ? 'tap to attack' : 'tap to move here');
     return bits.join(', ');
@@ -693,6 +821,12 @@ export function mountDungeon(root, hooks) {
       b.onclick = () => { hooks.beep('tap'); startFloor(i); };
       tabs.appendChild(b);
     });
+    if (floorIndex !== lastTabFloor) {
+      lastTabFloor = floorIndex;
+      const active = tabs.querySelector('.level-tab.active');
+      if (active) tabs.scrollLeft = Math.max(0,
+        active.offsetLeft - tabs.clientWidth / 2 + active.offsetWidth / 2);
+    }
     $('.coach').innerHTML = coachText();
     const help = $('.dungeon-help');
     if (help && !help.dataset.touched)
@@ -723,7 +857,7 @@ export function mountDungeon(root, hooks) {
     boardEl.setAttribute('aria-label',
       `${f.name} dungeon board, ${p.width} by ${p.height}. ${state.hp} hearts, ` +
       `${state.moves} moves, ${state.hasKey ? 'key in hand' : 'key not yet found'}.`);
-    const danger = dangerSquares(state);
+    const danger = dangerSquares(state, f);
     for (let y = 0; y < p.height; y++) {
       for (let x = 0; x < p.width; x++) {
         const action = actionFor(state, f, x, y);
@@ -732,6 +866,7 @@ export function mountDungeon(root, hooks) {
         b.className = 'dungeon-cell' +
           ((x + y) % 2 ? ' tile-b' : ' tile-a') +
           (isWall(p, x, y) ? ' wall' : '') +
+          (p.spikes.has(x + ',' + y) ? ' spikes' : '') +
           (danger.has(x + ',' + y) && !isWall(p, x, y) ? ' danger' : '') +
           (action ? (action.type === 'attack' ? ' legal attack' : ' legal') : '') +
           (x === state.hero.x && y === state.hero.y ? ' hero-here' : '');
@@ -788,6 +923,10 @@ export function mountDungeon(root, hooks) {
       `🧪 Use potion${state.savedPotions ? ` (${state.savedPotions})` : ''}`;
     btn('next').hidden = !(state.status === 'escaped' &&
       floorIndex < FLOORS.length - 1);
+    const finalWin = state.status === 'escaped' &&
+      floorIndex === FLOORS.length - 1;
+    btn('replay').hidden = !finalWin;
+    btn('first').hidden = !finalWin;
     if (reducedMotion()) state.lastEvents = [];
   }
 
@@ -854,6 +993,14 @@ export function mountDungeon(root, hooks) {
     hooks.beep('tap');
     startFloor(Math.min(FLOORS.length - 1, floorIndex + 1));
   };
+  root.querySelector('[data-act="replay"]').onclick = () => {
+    hooks.beep('tap');
+    startFloor(floorIndex);
+  };
+  root.querySelector('[data-act="first"]').onclick = () => {
+    hooks.beep('tap');
+    startFloor(0);
+  };
 
   // Keyboard whenever Dungeon is the topmost visible window — no
   // click-in first; never hijack typing or another window's keys.
@@ -892,5 +1039,5 @@ export function mountDungeon(root, hooks) {
   });
 
   render();
-  return { refresh: render };
+  return { refresh: () => { lastTabFloor = -1; render(); } };
 }

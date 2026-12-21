@@ -25,7 +25,13 @@ for (const f of FLOORS) {
      f.map[f.map.length - 1].split('').every(c => c === '#'),
      `${f.id}: walled border`);
 }
-ok(FLOORS.length === 6, 'six floors');
+ok(FLOORS.length === 12, 'twelve floors');
+ok(floor('spikes').map.join('').includes('^'), 'floor 7 teaches spikes');
+ok(FLOORS.slice(6).every(f => {
+  const kinds = f.map.join('');
+  return (kinds.match(/S/g) || []).length +
+    (kinds.match(/[LV]/g) || []).length >= 2;
+}), 'floors 7-12 combine monster packs');
 ok(floor('guard').map.join('').includes('W'), 'floor 2 teaches the sword');
 ok(floor('shield').map.join('').includes('O') &&
    floor('shield').map.join('').includes('+'),
@@ -226,6 +232,66 @@ ok(isBetterDungeon({ moves: 10, gold: 2, damage: 0 },
 ok(!isBetterDungeon({ moves: 10, gold: 2, damage: 1 },
                     { moves: 10, gold: 2, damage: 1 }),
    'identical is not better');
+
+// Spikes: ending a turn on them costs a heart, shield blocks,
+// monsters never step on them, danger telegraph includes them.
+{
+  const f = floor('spikes');
+  const p = parseFloor(f);
+  ok(p.spikes.size >= 1, 'spike squares parsed');
+  ok(dangerSquares(createState(f), f).has([...p.spikes][0]),
+     'spikes are telegraphed danger');
+  let s = createState(f);
+  const spike = [...p.spikes][0].split(',').map(Number);
+  s.hero = { x: spike[0] - 1, y: spike[1] };
+  s.enemies.forEach(e => { e.alive = false; });
+  s = applyAction(s, f, move(1, 0));
+  ok(s.hp === MAX_HP - 1 && s.lastEvents.includes('spikes'),
+     'ending a turn on spikes hurts');
+  let t = createState(f);
+  t.hero = { x: spike[0] - 1, y: spike[1] };
+  t.hasShield = true;
+  t.enemies.forEach(e => { e.alive = false; });
+  t = applyAction(t, f, move(1, 0));
+  ok(t.hp === MAX_HP && !t.hasShield && t.damageTaken === 0,
+     'shield blocks spike damage');
+}
+
+// Enemy invariant regression (David thought a skeleton entered a
+// wall): seeded random play on every floor — living monsters are
+// always in bounds, never on walls/doors/exit/spikes/hero, and
+// never stacked on each other.
+{
+  let seed = 20261221;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const f of FLOORS) {
+    const p = parseFloor(f);
+    for (let run = 0; run < 60; run++) {
+      let s = createState(f);
+      for (let step = 0; step < 80 && s.status === 'playing'; step++) {
+        const acts = s.pendingPotion
+          ? [{ type: 'potion-choice', choice: rand() < .5 ? 'heal' : 'save' }]
+          : legalActions(s, f);
+        s = applyAction(s, f, acts[Math.floor(rand() * acts.length)]);
+        const occupied = new Set();
+        for (const e of s.enemies) {
+          if (!e.alive) continue;
+          const k = e.x + ',' + e.y;
+          ok(e.x >= 0 && e.y >= 0 && e.x < p.width && e.y < p.height,
+             `${f.id}: monster in bounds`);
+          ok(!p.walls.has(k) && !p.doors.has(k) && !p.spikes.has(k),
+             `${f.id}: monster never on wall/door/spikes`);
+          ok(!(e.x === p.exit.x && e.y === p.exit.y),
+             `${f.id}: monster never on exit`);
+          ok(!(e.x === s.hero.x && e.y === s.hero.y),
+             `${f.id}: monster never on hero`);
+          ok(!occupied.has(k), `${f.id}: monsters never stack`);
+          occupied.add(k);
+        }
+      }
+    }
+  }
+}
 
 // Solver-verified pars: exact escape par and perfect par per floor,
 // with pickups optional and potion choices branching.

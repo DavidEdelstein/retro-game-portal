@@ -21,7 +21,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-dungeon-fixes">
+<link rel="stylesheet" href="styles.css?v=20261221-dungeon-round2">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
@@ -137,6 +137,7 @@ try {
           <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>Dungeon Crawler</h4>
           <p class="rule-card-lede">Turn-based tactics. Monsters move after you.</p>
           <div class="info-row"><span class="info-key">🔴 Red</span><span>Danger — end a turn there and a monster hits you.</span></div>
+          <div class="info-row"><span class="info-key">⚠️ Spikes</span><span>From floor 7: end a turn on them, lose a heart.</span></div>
           <div class="info-row"><span class="info-key">Loot</span><span>Sword, shield, and a potion choice: heal now or save it.</span></div>
           <div class="info-row"><span class="info-key">Goal</span><span>Grab the key, escape in few moves, chase perfect stars.</span></div>
         </section>
@@ -188,6 +189,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-dungeon-fixes"></script>
+<script type="module" src="app.js?v=20261221-dungeon-round2"></script>
 </body>
 </html>

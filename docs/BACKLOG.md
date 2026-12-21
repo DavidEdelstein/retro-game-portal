@@ -15,7 +15,8 @@ unlocks), graduated hints, retro-desktop portal presentation.
 - One-Button Runner (Flip/Jump/Hold) — PORTED Dec 21, 2026: all three mechanics × Chill/Normal/Turbo, distance-based fair spawning, stars/bests/leaderboard.
 - Slingshot Towers — side dish at best, needs precarious structures.
 - Code Breaker — CUT (pure guesswork).
-- Dungeon Crawler — BUILT Dec 21, 2026 as fourth portal game: six floors,
+- Dungeon Crawler — BUILT Dec 21, 2026 as fourth portal game: twelve floors (7–12 added Dec 21: spikes, combined packs,
+  tighter pars),
   telegraphed enemies (skeleton chase, slime patrol), sword/shield/potion
   heal-or-save choices, solver-verified par/perfect-par, stars/leaderboard.
   Deeper loot/choices for later: ranged weapons, armor tiers, branching

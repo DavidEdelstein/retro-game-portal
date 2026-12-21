@@ -125,7 +125,7 @@ and who's playing is asked only when you open a game.
    session best).
    Stars by distance: Chill 100/250/500m, Normal 150/350/700m,
    Turbo 200/450/900m, same thresholds in every mechanic.
-6. **Dungeon Crawler** (playable): turn-based tactics on six floors.
+6. **Dungeon Crawler** (playable): turn-based tactics on twelve floors.
    Tap a glowing square next to the hero to move — or bump a monster
    to attack it — then every monster moves: skeletons chase you,
    slimes patrol their line. Red squares are danger: end your turn
@@ -135,7 +135,11 @@ and who's playing is asked only when you open a game.
    (skeletons fall in one hit instead of two), a **shield** (blocks
    one hit), and **potions** that ask *Heal now or Save for later?*
    (using a saved potion takes a turn). Floor 1 teaches gently;
-   sword arrives on floor 2, shield + potion choice on floor 3.
+   sword arrives on floor 2, shield + potion choice on floor 3, and
+   spikes (end a turn on them, lose a heart; monsters avoid them)
+   on floor 7. Floors 7–12 are bigger, with combined skeleton/slime
+   packs and tighter pars for adults; escaping floor 12 ends the
+   dungeon with replay / back-to-floor-1 choices.
    Par and perfect par are solver-verified per floor; the HUD shows
    hearts, moves vs par, gold, loot, and your best/last escape.
 7. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
@@ -260,7 +264,7 @@ python3 -m http.server    # then open http://localhost:8000
 
 Tryout order after this shell: Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
 tactics, card battler, Sokoban, Picross. Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo). Dungeon
-Crawler built Dec 21 (six floors, telegraphed enemies, sword/shield/
+Crawler built Dec 21 (twelve floors, spikes from floor 7, telegraphed enemies, sword/shield/
 potion choices, solver-verified pars). Deeper loot/choices (ranged
 weapons, armor tiers, branching rewards) are backlog for later.
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
