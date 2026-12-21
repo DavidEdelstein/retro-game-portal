@@ -25,6 +25,75 @@ function totalStars(profile) {
   return Object.values(profile.stars.rover || {}).reduce((a, b) => a + b, 0);
 }
 
+// ---------- Themes (live lab: switch instantly, choice persisted) ----------
+const THEMES = [
+  { id: 'vaporwave', name: 'Vaporwave Sunset',
+    vibe: 'Sunset gradient, chrome title, candy neon. The current look.',
+    music: 'Dreamy pads + arpeggio · 96 BPM' },
+  { id: 'sleek', name: 'Sleek Neon',
+    vibe: 'Deep slate, glassy dark windows, thin cyan + magenta neon. Grown-up.',
+    music: 'Driving synthwave pulse · 112 BPM' },
+  { id: 'terminal', name: 'Exapunks Terminal',
+    vibe: 'Charcoal hacker terminal: phosphor green, amber, scanlines, sharp corners.',
+    music: 'Sparse chiptune bleeps · 100 BPM' },
+  { id: 'arcade', name: 'Arcade Cabinet',
+    vibe: 'Black cabinet, saturated primary neon, marquee title, high contrast.',
+    music: 'Upbeat 8-bit lead · 132 BPM' },
+  { id: 'cyberdeck', name: 'Cyberdeck',
+    vibe: 'Modern hacker deck: black glass, cyan data glow, HUD brackets, clipped corners.',
+    music: 'Dark electronic pulse · 104 BPM' },
+];
+const DEFAULT_THEME = 'vaporwave';
+function currentTheme() {
+  return THEMES.some(t => t.id === store.theme) ? store.theme : DEFAULT_THEME;
+}
+function applyTheme(id, announce = true) {
+  const theme = THEMES.some(t => t.id === id) ? id : DEFAULT_THEME;
+  const changed = theme !== store.theme;
+  store.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  save();
+  // Music matches the theme: if it is playing, switch tracks live.
+  // stopMusic ramps the old graph down and clears its scheduler first,
+  // so tracks never stack. Muted stays muted.
+  if (changed && !store.muted && music) { stopMusic(); startMusic(theme); }
+  if (announce) beep('tap');
+  return theme;
+}
+function renderThemes() {
+  const root = document.getElementById('themes-root');
+  const active = currentTheme();
+  root.innerHTML = `
+    <p>Tap a theme and the whole portal changes instantly — desktop, windows,
+    taskbar, and Rover. Your choice is remembered on this device. Compare
+    them live, then keep the one that feels right. Music matches the theme —
+    turn it on in the taskbar and it switches with the look.</p>
+    <div class="theme-grid"></div>
+    <button type="button" class="theme-cycle">↻ Next theme</button>`;
+  const grid = root.querySelector('.theme-grid');
+  THEMES.forEach(t => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'theme-card' + (t.id === active ? ' selected' : '');
+    card.dataset.themeCard = t.id;
+    card.setAttribute('aria-pressed', String(t.id === active));
+    card.innerHTML = `
+      <span class="theme-swatch sw-${t.id}" aria-hidden="true">
+        <span class="sw-bar"></span><span class="sw-dot"></span><span class="sw-dot"></span><span class="sw-dot"></span>
+      </span>
+      <span class="theme-name">${t.name}${t.id === active ? ' ✓' : ''}</span>
+      <span class="theme-vibe">${t.vibe}</span>
+      <span class="theme-music">♪ ${t.music}</span>`;
+    card.onclick = () => { applyTheme(t.id); renderThemes(); };
+    grid.appendChild(card);
+  });
+  root.querySelector('.theme-cycle').onclick = () => {
+    const next = THEMES[(THEMES.findIndex(t => t.id === currentTheme()) + 1) % THEMES.length];
+    applyTheme(next.id);
+    renderThemes();
+  };
+}
+
 // ---------- Sound (WebAudio, starts only after a user tap) ----------
 let audioCtx = null;
 function ensureAudio() {
@@ -55,23 +124,85 @@ function beep(kind) {
   else tone(660, .06, 'square', .025);
 }
 
-// Synthesized vaporwave loop: 96 BPM, Am9 - Fmaj7 - Cmaj7 - G6, one bar
-// per chord, 16 steps per bar. Warm detuned pads, plucky arpeggio, round
-// bass, soft kick/hat/snare, and a feedback delay for space. No audio
+// Per-theme synthesized tracks: one engine, five track definitions.
+// Each track sets tempo, chords (bass root, pad notes, arp/lead line),
+// voice character, delay space, and a step-pattern style. No audio
 // files; everything is oscillators plus one generated noise buffer.
-const MUSIC_BPM = 96;
-const MUSIC_STEP_DUR = 60 / MUSIC_BPM / 4; // one 16th note
-const MUSIC_CHORDS = [
-  { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 83, 79, 76, 72] },
-  { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 79, 76, 72, 69] },
-  { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 84, 83, 79, 76] },
-  { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 79, 76, 74, 71] },
-];
+// 16 steps per bar, 4 bars per loop.
+const TRACKS = {
+  vaporwave: { // dreamy pads + plucky arp, the original loop
+    bpm: 96, style: 'dreamy',
+    delay: { wet: 0.18, feedback: 0.35, filter: 2400 },
+    pad: { type: 'triangle', filter: 950, gain: 0.055, attack: 0.9, detune: 6, send: 0.35 },
+    arp: { type: 'triangle', gain: 0.05, send: 0.7, shimmer: true },
+    bass: { type: 'sine', filter: 520, gain: 0.14 },
+    chords: [
+      { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 83, 79, 76, 72] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 79, 76, 72, 69] },
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 84, 83, 79, 76] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 79, 76, 74, 71] },
+    ],
+  },
+  sleek: { // driving synthwave: pulsing bass, bright arp, four-on-floor
+    bpm: 112, style: 'drive',
+    delay: { wet: 0.14, feedback: 0.3, filter: 3200 },
+    pad: { type: 'sawtooth', filter: 1400, gain: 0.028, attack: 0.35, detune: 8, send: 0.25 },
+    arp: { type: 'square', gain: 0.028, send: 0.55, shimmer: true },
+    bass: { type: 'sawtooth', filter: 760, gain: 0.11 },
+    chords: [
+      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 72, 76, 81, 76, 72, 69, 72] },
+      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 69, 72, 77, 72, 69, 65, 69] },
+      { name: 'C',  bass: 48, pad: [55, 60, 64], arp: [72, 76, 79, 84, 79, 76, 72, 76] },
+      { name: 'G',  bass: 43, pad: [55, 59, 62], arp: [67, 71, 74, 79, 74, 71, 67, 71] },
+    ],
+  },
+  terminal: { // sparse chiptune/industrial: square bleeps, minor, mechanical
+    bpm: 100, style: 'chip',
+    delay: { wet: 0.08, feedback: 0.22, filter: 1800 },
+    pad: { type: 'square', filter: 700, gain: 0.012, attack: 0.08, detune: 0, send: 0.1 },
+    arp: { type: 'square', gain: 0.04, send: 0.3, shimmer: false },
+    bass: { type: 'square', filter: 420, gain: 0.07 },
+    chords: [
+      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
+      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 76, 81, 79, 76, 72, 71, 68] },
+      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
+      { name: 'E',  bass: 40, pad: [52, 56, 59], arp: [64, 71, 68, 76, 71, 68, 64, 59] },
+    ],
+  },
+  arcade: { // upbeat 8-bit: square lead melody, triangle bass, noise hats
+    bpm: 132, style: 'arcade',
+    delay: { wet: 0.07, feedback: 0.18, filter: 3600 },
+    pad: { type: 'triangle', filter: 1600, gain: 0.02, attack: 0.05, detune: 0, send: 0.1 },
+    arp: { type: 'square', gain: 0.045, send: 0.25, shimmer: false },
+    bass: { type: 'triangle', filter: 900, gain: 0.13 },
+    chords: [
+      { name: 'C',  bass: 48, pad: [60, 64, 67], arp: [72, 76, 79, 76, 81, 79, 76, 72] },
+      { name: 'G',  bass: 43, pad: [59, 62, 67], arp: [71, 74, 79, 74, 83, 79, 74, 71] },
+      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 72, 76, 72, 81, 76, 72, 69] },
+      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 69, 72, 69, 77, 72, 69, 65] },
+    ],
+  },
+  cyberdeck: { // dark electronic pulse: sub bass, sparse minor arp, sweeps
+    bpm: 104, style: 'pulse',
+    delay: { wet: 0.2, feedback: 0.42, filter: 2000 },
+    pad: { type: 'sawtooth', filter: 620, gain: 0.03, attack: 0.7, detune: 5, send: 0.4 },
+    arp: { type: 'sine', gain: 0.055, send: 0.85, shimmer: true },
+    bass: { type: 'sine', filter: 300, gain: 0.2 },
+    chords: [
+      { name: 'Am', bass: 33, pad: [57, 60, 64], arp: [69, 72, 76, 72, 69, 64, 69, 72] },
+      { name: 'Am', bass: 33, pad: [57, 60, 64], arp: [76, 72, 69, 72, 79, 76, 72, 69] },
+      { name: 'F',  bass: 29, pad: [53, 57, 60], arp: [65, 69, 72, 69, 65, 60, 65, 69] },
+      { name: 'G',  bass: 31, pad: [55, 59, 62], arp: [67, 71, 74, 71, 67, 62, 67, 71] },
+    ],
+  },
+};
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 let music = null; // live graph + scheduler state, or null when stopped
 
-function startMusic() {
+function startMusic(themeId = currentTheme()) {
   if (music) return; // never stack a second loop
+  const def = TRACKS[themeId] || TRACKS[DEFAULT_THEME];
+  const stepDur = 60 / def.bpm / 4; // one 16th note at this track's tempo
   const ctx = ensureAudio();
   if (!ctx) return; // no WebAudio: fail quietly, preference still saved
   const master = ctx.createGain();
@@ -82,11 +213,11 @@ function startMusic() {
   master.connect(glue); glue.connect(ctx.destination);
   // Dotted-eighth feedback delay as a reverb-ish space.
   const delay = ctx.createDelay(2);
-  delay.delayTime.value = MUSIC_STEP_DUR * 3;
+  delay.delayTime.value = stepDur * 3;
   const delayFilter = ctx.createBiquadFilter();
-  delayFilter.type = 'lowpass'; delayFilter.frequency.value = 2400;
-  const feedback = ctx.createGain(); feedback.gain.value = 0.35;
-  const wet = ctx.createGain(); wet.gain.value = 0.18;
+  delayFilter.type = 'lowpass'; delayFilter.frequency.value = def.delay.filter;
+  const feedback = ctx.createGain(); feedback.gain.value = def.delay.feedback;
+  const wet = ctx.createGain(); wet.gain.value = def.delay.wet;
   delay.connect(delayFilter); delayFilter.connect(feedback); feedback.connect(delay);
   delay.connect(wet); wet.connect(master);
   const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -94,7 +225,7 @@ function startMusic() {
   for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
 
   const state = {
-    master, delay, noiseBuf, timer: null, step: 0,
+    master, delay, noiseBuf, timer: null, step: 0, themeId,
     nextTime: ctx.currentTime + 0.06, sources: new Set(),
   };
   music = state;
@@ -124,41 +255,45 @@ function startMusic() {
   };
 
   function padChord(chord, t) {
-    const barDur = MUSIC_STEP_DUR * 16;
+    const barDur = stepDur * 16;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 950;
-    const g = env(0.055, t, 0.9, t + barDur + 0.7);
+    filter.type = 'lowpass'; filter.frequency.value = def.pad.filter;
+    const g = env(def.pad.gain, t, def.pad.attack, t + barDur + 0.7);
     filter.connect(g);
     g.connect(master);
-    const send = ctx.createGain(); send.gain.value = 0.35;
+    const send = ctx.createGain(); send.gain.value = def.pad.send;
     g.connect(send); send.connect(delay);
     chord.pad.forEach(m => {
-      [-6, 6].forEach(cents => { // detuned pair per note = warm chorus
-        const o = osc('triangle', midiHz(m), t, t + barDur + 0.8);
+      [-def.pad.detune, def.pad.detune].forEach(cents => { // detuned pair = chorus
+        const o = osc(def.pad.type, midiHz(m), t, t + barDur + 0.8);
         o.detune.value = cents;
         o.connect(filter);
       });
     });
   }
-  function arpNote(m, t) {
-    const g = env(0.05, t, 0.005, t + 0.38);
+  function arpNote(m, t, dur = 0.38) {
+    const g = env(def.arp.gain, t, 0.005, t + dur);
     g.connect(master);
-    const send = ctx.createGain(); send.gain.value = 0.7;
+    const send = ctx.createGain(); send.gain.value = def.arp.send;
     g.connect(send); send.connect(delay);
-    osc('triangle', midiHz(m), t, t + 0.42).connect(g);
-    const shimmer = env(0.012, t, 0.005, t + 0.22);
-    shimmer.connect(g);
-    osc('sine', midiHz(m + 12), t, t + 0.25).connect(shimmer);
+    osc(def.arp.type, midiHz(m), t, t + dur + 0.04).connect(g);
+    if (def.arp.shimmer) {
+      const shimmer = env(0.012, t, 0.005, t + dur * 0.6);
+      shimmer.connect(g);
+      osc('sine', midiHz(m + 12), t, t + dur * 0.65).connect(shimmer);
+    }
   }
   function bassNote(m, t, dur) {
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 520;
-    const g = env(0.14, t, 0.01, t + dur);
+    filter.type = 'lowpass'; filter.frequency.value = def.bass.filter;
+    const g = env(def.bass.gain, t, 0.01, t + dur);
     filter.connect(g); g.connect(master);
-    osc('sine', midiHz(m), t, t + dur + 0.05).connect(filter);
-    const body = env(0.05, t, 0.01, t + dur * 0.8);
-    body.connect(filter);
-    osc('triangle', midiHz(m), t, t + dur + 0.05).connect(body);
+    osc(def.bass.type, midiHz(m), t, t + dur + 0.05).connect(filter);
+    if (def.bass.type === 'sine' || def.bass.type === 'triangle') {
+      const body = env(0.05, t, 0.01, t + dur * 0.8);
+      body.connect(filter);
+      osc('triangle', midiHz(m), t, t + dur + 0.05).connect(body);
+    }
   }
   function kick(t, peak) {
     const o = osc('sine', 120, t, t + 0.22);
@@ -179,17 +314,62 @@ function startMusic() {
     noise(t, dur).connect(filter);
     const g = env(peak, t, 0.001, t + dur); filter.connect(g); g.connect(master);
   }
+  function noiseSweep(t, dur) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass'; filter.Q.value = 6;
+    filter.frequency.setValueAtTime(300, t);
+    filter.frequency.exponentialRampToValueAtTime(3200, t + dur * 0.7);
+    filter.frequency.exponentialRampToValueAtTime(500, t + dur);
+    noise(t, dur).connect(filter);
+    const g = env(0.035, t, dur * 0.35, t + dur);
+    filter.connect(g); g.connect(master);
+    const send = ctx.createGain(); send.gain.value = 0.5;
+    g.connect(send); send.connect(delay);
+  }
   function scheduleStep(step, t) {
-    const chord = MUSIC_CHORDS[Math.floor(step / 16) % MUSIC_CHORDS.length];
+    const chord = def.chords[Math.floor(step / 16) % def.chords.length];
     const s = step % 16;
-    if (s === 0) padChord(chord, t);
-    if (s % 2 === 0) arpNote(chord.arp[s / 2], t); // 8th-note arpeggio
-    const bassHits = { 0: [0, 0.55], 6: [7, 0.28], 8: [0, 0.5], 11: [12, 0.25], 14: [7, 0.3] };
-    if (bassHits[s]) bassNote(chord.bass + bassHits[s][0], t, bassHits[s][1]);
-    if (s === 0 || s === 8) kick(t, 0.24);
-    if (s === 10) kick(t, 0.1); // soft ghost kick
-    if (s === 4 || s === 12) snare(t);
-    if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, s === 14 ? 0.18 : 0.045);
+    if (def.style === 'dreamy') { // Vaporwave: original pattern
+      if (s === 0) padChord(chord, t);
+      if (s % 2 === 0) arpNote(chord.arp[s / 2], t);
+      const bassHits = { 0: [0, 0.55], 6: [7, 0.28], 8: [0, 0.5], 11: [12, 0.25], 14: [7, 0.3] };
+      if (bassHits[s]) bassNote(chord.bass + bassHits[s][0], t, bassHits[s][1]);
+      if (s === 0 || s === 8) kick(t, 0.24);
+      if (s === 10) kick(t, 0.1); // soft ghost kick
+      if (s === 4 || s === 12) snare(t);
+      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, s === 14 ? 0.18 : 0.045);
+    } else if (def.style === 'drive') { // Sleek: four-on-floor + pulse bass
+      if (s === 0) padChord(chord, t);
+      arpNote(chord.arp[s % 8] + (s >= 8 ? 12 : 0), t, 0.16); // bright 16ths
+      if (s % 2 === 0) bassNote(chord.bass + (s % 4 === 2 ? 12 : 0), t, 0.2);
+      if (s % 4 === 0) kick(t, 0.26); // four-on-floor, soft
+      if (s === 4 || s === 12) snare(t);
+      if (s % 4 === 2) hat(t, 0.045, 0.06); // offbeat hats
+      else if (s % 2 === 0) hat(t, 0.018, 0.035);
+    } else if (def.style === 'chip') { // Terminal: sparse bleeps, mechanical
+      if (s === 0) padChord(chord, t);
+      if ([0, 3, 6, 10, 12].includes(s)) arpNote(chord.arp[(s * 3) % 8], t, 0.14);
+      if (s === 0 || s === 8) bassNote(chord.bass, t, 0.3);
+      if (s === 11) bassNote(chord.bass + 7, t, 0.18);
+      if (s === 0) kick(t, 0.16);
+      if (s === 8) snare(t);
+      hat(t, s % 2 ? 0.03 : 0.016, 0.03); // mechanical 16th hats
+    } else if (def.style === 'arcade') { // Arcade: square lead, bouncing bass
+      if (s === 0) padChord(chord, t);
+      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.2); // lead melody
+      if (s % 2 === 0) bassNote(chord.bass + (s % 4 === 2 ? 7 : 0), t, 0.18);
+      if (s === 0 || s === 8) kick(t, 0.2);
+      if (s === 4 || s === 12) snare(t);
+      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, 0.04);
+    } else { // Cyberdeck pulse: sub throb, sparse arp, noise sweeps
+      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16); }
+      if ([0, 6, 10].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 0.5);
+      if (s % 4 === 0) bassNote(chord.bass, t, 0.42); // deep sub pulse
+      if (s === 14) bassNote(chord.bass + 12, t, 0.2);
+      if (s === 0 || s === 10) kick(t, 0.2);
+      if (s === 12) snare(t);
+      if (s % 4 === 2) hat(t, 0.025, 0.09);
+    }
   }
   function scheduler() {
     if (music !== state) return; // stopped or replaced: do not reschedule
@@ -199,7 +379,7 @@ function startMusic() {
     while (state.nextTime < ctx.currentTime + 0.12) {
       scheduleStep(state.step, state.nextTime);
       state.step = (state.step + 1) % 64; // 4 bars, seamless loop
-      state.nextTime += MUSIC_STEP_DUR;
+      state.nextTime += stepDur;
     }
   }
   scheduler();
@@ -385,6 +565,7 @@ function openWindow(id) {
   // gets measured as a title-bar-height sliver and stays that way.
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
+  if (id === 'themes') renderThemes();
   placeWindow(win);
   focusWindow(id);
   document.getElementById('start-menu').hidden = true;
@@ -606,6 +787,7 @@ mountRover(document.getElementById('rover-root'), {
 });
 
 // ---------- Boot ----------
+applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
 updateTray();
 updateMusicBtn();
 renderTaskButtons();

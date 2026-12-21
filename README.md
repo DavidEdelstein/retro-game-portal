@@ -30,10 +30,23 @@ ready for GitHub Pages as-is.
 4. Stars per level: finish = 1, finish at or under par chips = 2, par with
    no bumps = 3. Levels are never locked; stars are for chasing. The
    **Leaderboard** window shows family totals and per-level stars.
-5. Music is off until you tap **Music off** in the taskbar tray. It is a
-   synthesized vaporwave loop (96 BPM, Am9–Fmaj7–Cmaj7–G6: detuned pads,
-   arpeggio, round bass, soft drums, feedback delay) generated with
-   WebAudio — no audio files. Tap again to stop it; the choice is remembered.
+5. **Themes** is a live theme lab: tap a preview card and the whole portal
+   — desktop, windows, taskbar, Rover board and buttons — switches
+   instantly, no reload. Five looks: **Vaporwave Sunset** (default),
+   **Sleek Neon** (slate + glass + thin neon), **Exapunks Terminal**
+   (phosphor green + amber, scanlines, sharp corners), **Arcade Cabinet**
+   (black + primary neon marquee), and **Cyberdeck** (modern hacker deck:
+   black glass, cyan data glow, HUD brackets, clipped corners, hot-accent
+   Run button). The choice is remembered on this device; **Next theme**
+   cycles through them for quick comparison. Music matches the theme and
+   switches live when the theme changes.
+6. Music is off until you tap **Music off** in the taskbar tray. Each
+   theme has its own synthesized track, generated with WebAudio — no
+   audio files: Vaporwave dreamy pads/arp (96 BPM), Sleek driving
+   synthwave (112 BPM), Terminal sparse chiptune bleeps (100 BPM),
+   Arcade upbeat 8-bit lead (132 BPM), Cyberdeck dark electronic pulse
+   with sub bass and noise sweeps (104 BPM). Tap again to stop it; the
+   choice is remembered.
 
 ### Rover Commands instruction ladder
 
@@ -52,8 +65,8 @@ backlog for what ships next.
 
 ```
 index.html        desktop, icons, windows, taskbar
-styles.css        vaporwave retro desktop theme, phone-first
-app.js            window manager, profiles, leaderboard, WebAudio sound
+styles.css        five switchable themes (vaporwave default), phone-first
+app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 docs/SCOPE.md     original shell scope
@@ -66,7 +79,7 @@ docs/BACKLOG.md   game backlog and tryout order
 node --check app.js
 node --check games/rover.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
-node tests/window-css.mjs # window fit/taskbar, player removal, music wiring checks
+node tests/window-css.mjs # window fit/taskbar, player removal, music + theme checks
 python3 -m http.server    # then open http://localhost:8000
 ```
 

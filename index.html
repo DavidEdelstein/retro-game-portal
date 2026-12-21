@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Retro Game Portal</title>
 <meta name="description" content="A retro desktop game portal for kids: arcade and brain-burner games, profiles, and a family leaderboard.">
+<script>
+/* Apply the saved theme before first paint so the portal never flashes
+   the default look on reload. app.js owns the picker and validation. */
+try {
+  var savedTheme = JSON.parse(localStorage.getItem('retro-game-portal.v1') || '{}').theme;
+  if (['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck'].indexOf(savedTheme) >= 0)
+    document.documentElement.dataset.theme = savedTheme;
+} catch (e) { /* storage unavailable: default theme */ }
+</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 </head>
@@ -20,6 +29,7 @@
     <button type="button" class="icon" data-open="runner"><span class="icon-art">🏃</span><span>Runner</span></button>
     <button type="button" class="icon" data-open="leaderboard"><span class="icon-art">🏆</span><span>Leaderboard</span></button>
     <button type="button" class="icon" data-open="players"><span class="icon-art">👥</span><span>Who's Playing</span></button>
+    <button type="button" class="icon" data-open="themes"><span class="icon-art">🎨</span><span>Themes</span></button>
     <button type="button" class="icon" data-open="about"><span class="icon-art">📄</span><span>README.txt</span></button>
   </nav>
 
@@ -61,6 +71,12 @@
     <div class="window-body" id="players-root"></div>
   </section>
 
+  <section class="window" id="win-themes" data-title="Themes" hidden>
+    <header class="titlebar"><span>🎨 Themes</span>
+      <span class="win-btns"><button type="button" class="win-close" aria-label="Close Themes">✕</button></span></header>
+    <div class="window-body" id="themes-root"></div>
+  </section>
+
   <section class="window small" id="win-about" data-title="README.txt" hidden>
     <header class="titlebar"><span>📄 README.txt — Notepad</span>
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close README">✕</button></span></header>
@@ -90,6 +106,7 @@
   <button type="button" data-open="runner">🏃 Runner</button>
   <button type="button" data-open="leaderboard">🏆 Leaderboard</button>
   <button type="button" data-open="players">👥 Who's Playing</button>
+  <button type="button" data-open="themes">🎨 Themes</button>
   <button type="button" data-open="about">📄 README.txt</button>
 </div>
 

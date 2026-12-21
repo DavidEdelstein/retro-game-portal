@@ -45,7 +45,7 @@ const checks = [
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-themes', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
   // Player removal.
@@ -61,10 +61,21 @@ const checks = [
     js.includes('if (store.currentId === p.id) store.currentId = null;')],
   ['remove re-renders leaderboard when it exists',
     js.includes("if (windows.get('leaderboard')) renderLeaderboard();")],
-  // Music: synthesized loop, lookahead scheduler, clean stop.
-  ['music is a 96 BPM four-chord loop',
-    js.includes('const MUSIC_BPM = 96;') &&
+  // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
+  ['five per-theme tracks with their tempos',
+    ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {']
+      .every(k => js.includes(k)) &&
+    ['bpm: 96', 'bpm: 112', 'bpm: 100', 'bpm: 132', 'bpm: 104']
+      .every(b => js.includes(b))],
+  ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
+  ['each track has its own step-pattern style',
+    ["style: 'dreamy'", "style: 'drive'", "style: 'chip'", "style: 'arcade'", "style: 'pulse'"]
+      .every(st => js.includes(st))],
+  ['theme switch restarts music live only when playing',
+    js.includes('if (changed && !store.muted && music) { stopMusic(); startMusic(theme); }')],
+  ['picker cards note the matching music',
+    js.includes('theme-music') && js.includes('Music matches the theme')],
   ['music uses a lookahead scheduler',
     js.includes('state.timer = setInterval(scheduler, 25);') &&
     js.includes('while (state.nextTime < ctx.currentTime + 0.12)')],
@@ -76,6 +87,47 @@ const checks = [
   ['music button label and pressed state are explicit',
     js.includes("'🔇 Music off'") && js.includes("'🔊 Music on'") &&
     html.includes('id="music-btn" title="Turn music on" aria-pressed="false"')],
+  // Theme lab: five themes, instant switch, persisted, default vaporwave.
+  ['five themes defined with names and vibes',
+    ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck']
+      .every(id => js.includes(`id: '${id}'`)) &&
+    ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck']
+      .every(name => js.includes(`name: '${name}'`))],
+  ['default theme is vaporwave',
+    js.includes("const DEFAULT_THEME = 'vaporwave';")],
+  ['theme choice persists in the store',
+    js.includes('store.theme = theme;') &&
+    js.includes('document.documentElement.dataset.theme = theme;')],
+  ['saved theme applies before first paint',
+    html.includes("document.documentElement.dataset.theme = savedTheme;") &&
+    html.indexOf('savedTheme') < html.indexOf('rel="stylesheet"')],
+  ['themes icon, window, and start entry exist',
+    html.includes('data-open="themes"') && html.includes('id="win-themes"') &&
+    html.includes('id="themes-root"')],
+  ['theme picker renders before window is measured',
+    js.indexOf('renderThemes();') < placeAt],
+  ['picker marks selected card and offers cycle',
+    js.includes("card.className = 'theme-card' + (t.id === active ? ' selected' : '');") &&
+    js.includes("card.setAttribute('aria-pressed', String(t.id === active));") &&
+    js.includes('theme-cycle')],
+  ['each non-default theme has CSS overrides and a preview swatch',
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      css.includes(`html[data-theme="${id}"]`) && css.includes(`.sw-${id}`)) &&
+    css.includes('.sw-vaporwave')],
+  ['every theme restyles desktop, windows, taskbar, and board',
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      css.includes(`html[data-theme="${id}"] #desktop`) &&
+      css.includes(`html[data-theme="${id}"] .window {`) &&
+      css.includes(`html[data-theme="${id}"] #taskbar`) &&
+      css.includes(`html[data-theme="${id}"] .board {`))],
+  ['every theme keeps a hero RUN button',
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      css.includes(`html[data-theme="${id}"] .debug-row button[data-act="run"]`))],
+  ['cyberdeck has clipped corners and HUD brackets',
+    css.includes('html[data-theme="cyberdeck"] .window::before') &&
+    (css.match(/clip-path: polygon/g) || []).length >= 6],
+  ['cyberdeck RUN uses the hot accent',
+    /html\[data-theme="cyberdeck"\] \.debug-row button\[data-act="run"\] \{[^}]*#ff4d2e/s.test(css)],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
