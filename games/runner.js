@@ -162,6 +162,18 @@ export function starCount(meters, lane) {
   return 0;
 }
 export function boardKey(mechanicId, laneId) { return `${mechanicId}:${laneId}`; }
+// Crisp canvas (David Dec 21): the backing store matches the canvas's
+// displayed size times devicePixelRatio (capped at 3), so enlarging
+// the window re-renders sharp instead of stretching 720x360 pixels.
+// Logical world coordinates never change; draw() scales to fit.
+export function canvasBackingSize(displayW, displayH, dpr = 1) {
+  const scale = Math.min(3, Math.max(1, dpr || 1));
+  return {
+    width: Math.max(1, Math.round(displayW * scale)),
+    height: Math.max(1, Math.round(displayH * scale)),
+    scale,
+  };
+}
 // Forgiving collision: circle (shrunk hitbox) vs rect.
 export function circleHitsRect(cx, cy, r, rect) {
   const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
@@ -236,20 +248,21 @@ export function mountRunner(root, hooks) {
   const key = () => boardKey(mech().id, lane().id);
 
   root.innerHTML = `
-    <div class="runner">
+    <div class="runner board-game">
       <div class="runner-tabs">
         <div class="runner-mechs" role="tablist" aria-label="Mechanic"></div>
         <div class="runner-lanes" role="tablist" aria-label="Speed lane"></div>
       </div>
       <div class="coach" aria-live="polite"></div>
-      <div class="runner-main">
+      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="runner-main board-main">
         <div class="board-wrap runner-stage-wrap">
           <canvas class="runner-canvas" width="${WORLD.w}" height="${WORLD.h}" tabindex="0"
             aria-label="Runner game canvas. Tap, click, or press Space to play."></canvas>
           <div class="hud runner-hud"></div>
           <div class="runner-overlay" hidden></div>
         </div>
-        <div class="runner-side">
+        <div class="runner-side board-side">
           <div class="runner-rules rule-card" aria-label="Runner stars"></div>
           <div class="debug-row runner-actions">
             <button type="button" data-act="go"></button>
@@ -268,6 +281,25 @@ export function mountRunner(root, hooks) {
   const $ = sel => root.querySelector(sel);
   const canvas = $('.runner-canvas');
   const ctx = canvas.getContext('2d');
+
+  // Keep the backing store matched to display size x DPR. Changing
+  // canvas.width clears it, so repaint right after a real change.
+  // ResizeObserver catches window drags/maximize/side-panel toggles;
+  // the window resize listener catches DPR changes (monitor moves).
+  function syncCanvasResolution() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const target = canvasBackingSize(rect.width, rect.height,
+      window.devicePixelRatio || 1);
+    if (canvas.width === target.width && canvas.height === target.height)
+      return;
+    canvas.width = target.width;
+    canvas.height = target.height;
+    draw();
+  }
+  if (typeof ResizeObserver === 'function')
+    new ResizeObserver(syncCanvasResolution).observe(canvas);
+  window.addEventListener('resize', syncCanvasResolution);
 
   // Game state. phase: ready | countdown | running | paused | crashed
   let phase = 'ready';
@@ -475,6 +507,9 @@ export function mountRunner(root, hooks) {
   }
 
   function draw() {
+    // Logical world -> backing-store pixels (see canvasBackingSize).
+    ctx.setTransform(canvas.width / WORLD.w, 0, 0,
+      canvas.height / WORLD.h, 0, 0);
     const p = palette();
     const grad = ctx.createLinearGradient(0, 0, 0, WORLD.h);
     grad.addColorStop(0, p.bg2); grad.addColorStop(1, p.bg);

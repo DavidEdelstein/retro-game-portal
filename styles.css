@@ -111,15 +111,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   text-shadow: 0 0 10px rgba(0,213,255,.9), 0 2px 3px rgba(0,0,0,.95);
 }
 
-/* Desktop icons: two default areas — games, then utilities — split
-   by open space only, no boxes (David Dec 21). This is just the
+/* Desktop icons: two default areas — utilities left/top, games
+   right/bottom so the games area expands rightward/downward as
+   games are added (David Dec 21) — split by open space only, no
+   boxes. This is just the
    default/reset layout; saved dragged positions switch the layer to
    freeform (below) and are never rearranged by grouping. */
 #icons {
   position: absolute; top: 94px; left: 50%; transform: translateX(-50%); z-index: 2;
   display: flex; flex-direction: column; align-items: center; gap: 48px;
   width: max-content; max-width: calc(100% - 16px);
-  /* Phone: games as a 2x2 block, utilities as 3-wide rows beneath,
+  /* Phone: utilities as 3-wide rows on top, games as a 2x2 block
+     beneath (new games grow downward),
      with a clear gap between the areas. The layer stops above the
      taskbar and scrolls inside itself on short screens instead of
      hiding icons behind it. */
@@ -142,7 +145,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
      icons wrap into that area's next column (like a real desktop)
      instead of running off the bottom; the wide gap between areas
      (64px, vs 16px within an area) keeps games and utilities clearly
-     separate; 100px rows hold art + a two-line label with air around. */
+     separate; 100px rows hold art + a two-line label with air around.
+     Utilities come first in DOM, so they take the left column(s) and
+     games expand into columns to their right. */
   #icons {
     flex-direction: row; align-items: stretch; gap: 64px;
     top: 12px; left: 12px; transform: none;
@@ -422,7 +427,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 #start-menu button:hover, #start-menu button:focus-visible {
   background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff;
 }
-/* Start folders: Games / Utilities expand in place (one at a time,
+/* Start folders: Utilities / Games expand in place (one at a time,
    app.js). Folder and submenu buttons ride the same themed
    #start-menu button rules above, so every theme carries them. */
 .start-folder { display: flex; flex-direction: column; }
@@ -4690,7 +4695,6 @@ html[data-theme="terminal"] .runner-canvas,
 html[data-theme="pixel"] .runner-canvas { border-radius: 3px; }
 html[data-theme="pixel"] .runner-canvas {
   border: 3px solid #2b3a5f; box-shadow: 6px 6px 0 #05070d;
-  image-rendering: pixelated;
 }
 html[data-theme="cyberdeck"] .runner-actions button[data-act="go"],
 html[data-theme="cyberdeck"] .runner-again {
@@ -5082,4 +5086,89 @@ html[data-theme] #icons .icon:focus-visible {
 }
 @media (min-width: 760px) {
   #icons.freeform .icon { width: 96px; }
+}
+
+/* ===== Board auto-size + side-panel toggle (David Dec 21) =====
+   Boards grow with the window instead of staying at their default
+   column size while the sidebar absorbs the extra space. The board
+   column is the flexible one now; the side panel is the fixed-width
+   one and scrolls internally. Board width is the smallest of:
+   column width, height available x board aspect (--board-ratio,
+   set per level/floor/lane in JS), and a max-tile cap (--board-max).
+   Hide side panel gives the board the full window width. */
+.board-view-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 8px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--ink); opacity: .92;
+}
+.side-toggle {
+  min-height: 40px; padding: 6px 14px; font-weight: 900; font-size: 13px;
+  text-transform: none; letter-spacing: 0;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent, var(--face-dark)); border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(20,0,60,.3);
+}
+.side-toggle:active { transform: translateY(1px); box-shadow: none; }
+html[data-theme="pixel"] .side-toggle,
+html[data-theme="terminal"] .side-toggle { border-radius: 0; }
+html[data-theme="retro"] .side-toggle { border-radius: 2px; }
+.board-game.side-hidden .board-side { display: none; }
+.runner { --board-ratio: 2; --board-max: 1440px; }
+
+@media (min-width: 760px) {
+  /* Game windows: no body scroll — tabs/coach/toggle stay put, the
+     main row takes the rest of the height, side panel scrolls. */
+  .window-body:has(> .board-game) { overflow: hidden; }
+  .board-game {
+    height: 100%; min-height: 0;
+    display: flex; flex-direction: column;
+  }
+  .board-game > .rover-levels, .board-game > .lights-lanes,
+  .board-game > .dungeon-floors, .board-game > .runner-tabs,
+  .board-game > .dungeon-floor-head, .board-game > .coach,
+  .board-game > .board-view-row { flex: none; }
+  .board-main {
+    flex: 1 1 auto; min-height: 0;
+    container-type: size;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);
+    align-items: stretch;
+  }
+  .runner-main.board-main {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+  .board-game.side-hidden .board-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-side {
+    min-height: 0; min-width: 0; overflow-y: auto;
+    padding-right: 2px; scrollbar-width: thin;
+  }
+  /* cqh = main-row height; reserve ~54px for the HUD strip. */
+  .board-main .board-wrap {
+    justify-self: center; align-self: center;
+    width: min(100%, calc((100cqh - 54px) * var(--board-ratio, 1)),
+      var(--board-max, 980px));
+    min-width: 0; min-height: 0;
+    display: flex; flex-direction: column;
+  }
+  .board-main .board { width: 100%; flex: none; }
+  .board-main .hud { flex: none; }
+  .board-main .runner-canvas { width: 100%; flex: none; }
+  /* Tiles shrink with the board on short windows, never force it
+     taller than the space the auto-size math budgeted. */
+  .board-game .cell, .board-game .lamp,
+  .board-game .dungeon-cell { min-height: 0; }
+}
+
+@media (max-width: 759px) {
+  .board-view-row { margin-bottom: 6px; }
+  .side-toggle { min-height: 44px; }
+  /* Side hidden on phone: board takes the freed height too. */
+  .board-game.side-hidden .board {
+    width: min(100%, calc(64dvh * var(--board-ratio, 1)));
+  }
+  .runner.side-hidden .runner-canvas {
+    width: min(100%, 128dvh); max-height: 64dvh;
+  }
 }

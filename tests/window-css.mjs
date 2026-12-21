@@ -340,14 +340,15 @@ const checks = [
     html.includes('id="reset-icons">🧲 Reset icon layout</button>') &&
     js.includes('delete store.iconPos;') &&
     js.includes('delete store.iconPosPhone;') && js.includes('exitFreeform();')],
-  // Grouped default icons + Start folders (David Dec 21): games and
-  // utilities in separate areas, columns wrap, saved spots untouched.
-  ['default icons grouped: games area then utilities area, no boxes',
+  // Grouped default icons + Start folders (David Dec 21): utilities
+  // left/top, games right/bottom so games expand rightward/downward;
+  // columns wrap, saved spots untouched.
+  ['default icons grouped: utilities area then games area, no boxes',
     html.includes('class="icon-group icon-group-games" role="group" aria-label="Games"') &&
     html.includes('class="icon-group icon-group-utilities" role="group" aria-label="Utilities"') &&
-    html.indexOf('icon-group-games') < html.indexOf('data-open="dungeon"') &&
-    html.indexOf('data-open="dungeon"') < html.indexOf('icon-group-utilities') &&
     html.indexOf('icon-group-utilities') < html.indexOf('data-open="leaderboard"') &&
+    html.indexOf('data-open="leaderboard"') < html.indexOf('icon-group-games') &&
+    html.indexOf('icon-group-games') < html.indexOf('data-open="dungeon"') &&
     !css.includes('.icon-group { border')],
   ['desktop icons are art + label only, no tile box in any theme',
     /#icons \.icon,\s*html\[data-theme\] #icons \.icon \{[^}]*background: transparent; border: 0; box-shadow: none;/s.test(css) &&
@@ -365,7 +366,7 @@ const checks = [
     css.includes('flex-direction: row; align-items: stretch; gap: 64px;') &&
     /\.icon-group \{[^}]*grid-auto-flow: column;[^}]*grid-template-rows: repeat\(auto-fill, 100px\);[^}]*gap: 16px;/s.test(css) &&
     css.includes('overflow-x: auto; overflow-y: hidden;')],
-  ['phone games 2x2 above utilities 3-wide, clear gap, scrolls',
+  ['phone utilities 3-wide above games 2x2, clear gap, scrolls',
     css.includes('flex-direction: column; align-items: center; gap: 48px;') &&
     css.includes('.icon-group-games {\n  grid-template-columns: repeat(2, minmax(0, 84px));') &&
     css.includes('.icon-group-utilities {\n  grid-template-columns: repeat(3, minmax(0, 84px));') &&
@@ -375,7 +376,9 @@ const checks = [
     js.includes('function applySavedIconPos()') &&
     js.includes('placeIcon(el, pos.x, pos.y);') &&
     js.includes('exitFreeform(); // back to the tidy wrapping grid')],
-  ['Start menu Games and Utilities folders with submenus',
+  ['Start menu Utilities then Games folders with submenus',
+    startHtml.indexOf('data-start-folder="utilities"') <
+      startHtml.indexOf('data-start-folder="games"') &&
     html.includes('data-start-folder="games"') &&
     html.includes('aria-controls="start-games"') &&
     html.includes('id="start-games"') &&
@@ -480,10 +483,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-icon-declutter') &&
-    html.includes('app.js?v=20261221-icon-declutter') &&
-    js.includes('rover.js?v=20261221-icon-declutter') &&
-    js.includes('lightsout.js?v=20261221-icon-declutter')],
+    html.includes('styles.css?v=20261221-board-scale') &&
+    html.includes('app.js?v=20261221-board-scale') &&
+    js.includes('rover.js?v=20261221-board-scale') &&
+    js.includes('lightsout.js?v=20261221-board-scale')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -644,7 +647,44 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-icon-declutter')],
+    js.includes('runner.js?v=20261221-board-scale')],
+  // Board auto-size + side toggle (David Dec 21): board column is
+  // flexible, side panel fixed/scrolling, board sized by column,
+  // height x aspect, and max-tile cap; toggle hides the side.
+  ['boards scale with window: flexible board column, fixed side',
+    css.includes('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);') &&
+    css.includes('container-type: size;') &&
+    css.includes('width: min(100%, calc((100cqh - 54px) * var(--board-ratio, 1)),') &&
+    css.includes('var(--board-max, 980px));') &&
+    css.includes('.window-body:has(> .board-game) { overflow: hidden; }') &&
+    css.includes('.board-side {') &&
+    css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);') >
+      css.indexOf('.dungeon-main { display: grid; gap: 10px; }')],
+  ['side panel toggle in all four games, delegated, aria wired',
+    [rover, lights, runner, dungeon].every(src =>
+      src.includes('class="side-toggle" aria-expanded="true">Hide side panel') &&
+      src.includes('board-game') && src.includes('board-main') &&
+      src.includes('board-side')) &&
+    js.includes("e.target.closest('.side-toggle')") &&
+    js.includes("game.classList.toggle('side-hidden')") &&
+    js.includes("btn.setAttribute('aria-expanded', String(!hidden));") &&
+    css.includes('.board-game.side-hidden .board-side { display: none; }') &&
+    css.includes('.board-game.side-hidden .board-main {')],
+  ['board aspect and max-tile caps set per level/floor/lane',
+    rover.includes("boardWrap.style.setProperty('--board-max', `${lv.size * 120}px`);") &&
+    lights.includes("wrap.style.setProperty('--board-max', `${size * 150}px`);") &&
+    dungeon.includes("wrap.style.setProperty('--board-ratio', String(p.width / p.height));") &&
+    dungeon.includes("wrap.style.setProperty('--board-max', `${p.width * 96}px`);") &&
+    css.includes('.runner { --board-ratio: 2; --board-max: 1440px; }')],
+  ['phone side-hidden board takes freed height',
+    css.includes('width: min(100%, calc(64dvh * var(--board-ratio, 1)));') &&
+    css.includes('.runner.side-hidden .runner-canvas {')],
+  ['runner canvas backing store matches display x DPR, crisp',
+    runner.includes('export function canvasBackingSize(displayW, displayH, dpr = 1)') &&
+    runner.includes('new ResizeObserver(syncCanvasResolution).observe(canvas);') &&
+    runner.includes('window.devicePixelRatio || 1') &&
+    runner.includes('ctx.setTransform(canvas.width / WORLD.w, 0, 0,') &&
+    !/\.runner-canvas \{[^}]*image-rendering: pixelated;/s.test(css)],
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&

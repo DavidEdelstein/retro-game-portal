@@ -1,11 +1,11 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-icon-declutter';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-icon-declutter';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-icon-declutter';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-icon-declutter';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-board-scale';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-board-scale';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-board-scale';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-board-scale';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-icon-declutter';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-board-scale';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1277,7 +1277,8 @@ document.querySelectorAll('[data-open]').forEach(el => {
   el.addEventListener('click', () => openWindow(el.dataset.open));
 });
 const startMenu = document.getElementById('start-menu');
-// Start folders: Games and Utilities expand in place, one at a time,
+// Start folders: Utilities then Games (matching the desktop areas)
+// expand in place, one at a time,
 // so the menu stays short. Games opens by default each time the menu
 // opens (the games are the point); tapping the open folder closes it.
 // Folder buttons carry no data-open, so they never launch a window.
@@ -1304,6 +1305,19 @@ document.getElementById('start-btn').addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   if (!startMenu.hidden && !e.target.closest('#start-menu')) startMenu.hidden = true;
+});
+// Board view toggle (David Dec 21): every game can hide its side
+// panel (controls/instructions) so the board takes the whole window;
+// the board auto-sizes to the freed space in CSS. Delegated because
+// game modules render their own markup.
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.side-toggle');
+  if (!btn) return;
+  const game = btn.closest('.board-game');
+  if (!game) return;
+  const hidden = game.classList.toggle('side-hidden');
+  btn.setAttribute('aria-expanded', String(!hidden));
+  btn.textContent = hidden ? 'Show side panel' : 'Hide side panel';
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !startMenu.hidden) {

@@ -183,13 +183,14 @@ export function mountLightsOut(root, hooks) {
   const bestLabel = () => isGuest() ? 'Session best' : 'Your best';
 
   root.innerHTML = `
-    <div class="lights">
+    <div class="lights board-game">
       <div class="lights-lanes" role="tablist" aria-label="Difficulty lanes"></div>
       <div class="coach" aria-live="polite"></div>
-      <div class="lights-main">
+      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="lights-main board-main">
         <div class="board-wrap lights-board-wrap"><div class="board lights-board"></div>
           <div class="hud lights-hud"></div></div>
-        <div class="lights-side">
+        <div class="lights-side board-side">
           <div class="lights-rules rule-card" aria-label="Lights Out stars">
             <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
             <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
@@ -340,6 +341,9 @@ export function mountLightsOut(root, hooks) {
 
     // Win celebration, same language as Rover.
     const wrap = $('.lights-board-wrap');
+    // Board auto-size inputs (CSS): square ratio, ~150px max lamps.
+    wrap.style.setProperty('--board-ratio', '1');
+    wrap.style.setProperty('--board-max', `${size * 150}px`);
     let overlay = wrap.querySelector('.win-overlay');
     if (won) {
       const stars = starCount(moves, puzzle.par, hints);

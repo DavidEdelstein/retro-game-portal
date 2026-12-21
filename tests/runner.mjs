@@ -6,7 +6,7 @@ import {
   crossTime, fairnessWindow, speedFactor, laneStartSpeed, laneMaxSpeed,
   DENSITY_STEP_METERS, densityExtra, spawnWindow, densityFloorMeters,
   minSpawnGap, nextSpawnGap, maxPillarHeight, starCount, bestProgress,
-  boardKey, circleHitsRect,
+  boardKey, circleHitsRect, canvasBackingSize,
   BG, SKYLINE_BUILDINGS, parallaxOffset, skylineRects, gridLineXs,
 } from '../games/runner.js';
 
@@ -151,6 +151,13 @@ check('bestProgress: no best, chasing, at best, passed',
   bestProgress(100, 100).remaining === 0 &&
   bestProgress(100, 100).passed === false &&
   bestProgress(101, 100).passed === true);
+check('canvas backing store matches display size x DPR, capped at 3',
+  canvasBackingSize(720, 360, 1).width === 720 &&
+  canvasBackingSize(1440, 720, 2).width === 2880 &&
+  canvasBackingSize(1440, 720, 2).height === 1440 &&
+  canvasBackingSize(800, 400, 4).scale === 3 &&
+  canvasBackingSize(800, 400, 4).width === 2400 &&
+  canvasBackingSize(0, 0, 2).width === 1);
 check('world surfaces leave a real course between them',
   WORLD.floor - WORLD.ceil > 240 && WORLD.playerX > 80);
 

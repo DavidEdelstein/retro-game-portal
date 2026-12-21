@@ -65,10 +65,12 @@ and who's playing is asked only when you open a game.
    beside a name removes that player and their stars, after a confirmation.
    No passwords — profiles and stars live in `localStorage` on this device
    only and do not sync between devices.
-2. Open a game from its desktop icon or the Start menu (**Games** and
-   **Utilities** folders there expand in place). By default the desktop
-   icons sit in two areas — games together, utilities together, split by
-   open space — and on a computer each area wraps into its next column
+2. Open a game from its desktop icon or the Start menu (**Utilities** and
+   **Games** folders there expand in place, in that order). By default the
+   desktop icons sit in two areas — utilities on the left (top on a
+   phone), games on the right (below on a phone) so the games area can
+   expand rightward/downward as games are added — split by open space,
+   and on a computer each area wraps into its next column
    when it fills instead of running off the bottom. Icons move:
    drag them on a computer, or **press and hold** (~half a second) to lift
    one on a phone, drag, and release to drop it with a light snap — a
@@ -95,7 +97,11 @@ and who's playing is asked only when you open a game.
    too. In Rover Commands, Lights Out, Runner, and Dungeon Crawler the board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
-   scroll away from the board to press Run. The taskbar switches between
+   scroll away from the board to press Run. On a computer, enlarging or
+   maximizing a game window grows the board/course to fill the space
+   (up to a sensible max tile size), and **Hide side panel** in every
+   game gives the board the whole window; **Show side panel** brings the
+   controls and instructions back. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you

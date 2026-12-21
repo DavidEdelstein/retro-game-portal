@@ -21,7 +21,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-icon-declutter">
+<link rel="stylesheet" href="styles.css?v=20261221-board-scale">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
@@ -31,15 +31,11 @@ try {
     <span class="tagline">Pick a game · Earn stars</span>
   </div>
   <nav id="icons" aria-label="Programs">
-    <!-- Default layout only: games in their own area, utilities in
-         theirs, separated by space (no boxes). Saved dragged spots
-         override this entirely; Reset returns here. -->
-    <div class="icon-group icon-group-games" role="group" aria-label="Games">
-      <button type="button" class="icon" data-open="rover"><span class="icon-art">🤖</span><span>Rover Commands</span></button>
-      <button type="button" class="icon" data-open="lights"><span class="icon-art icon-art-orb"><span class="orb" aria-hidden="true"><span class="orb-ring"></span><span class="orb-core"></span><span class="orb-glint"></span></span></span><span>Lights Out</span></button>
-      <button type="button" class="icon" data-open="runner"><span class="icon-art">🏃</span><span>Runner</span></button>
-      <button type="button" class="icon" data-open="dungeon"><span class="icon-art">⚔️</span><span>Dungeon Crawler</span></button>
-    </div>
+    <!-- Default layout only: utilities in the left/top area, games in
+         the right/bottom area so new games expand rightward/downward
+         without pushing utilities around (David Dec 21). Separated by
+         space, no boxes. Saved dragged spots override this entirely;
+         Reset returns here. -->
     <div class="icon-group icon-group-utilities" role="group" aria-label="Utilities">
       <button type="button" class="icon" data-open="leaderboard"><span class="icon-art">🏆</span><span>Leaderboard</span></button>
       <button type="button" class="icon" data-open="players"><span class="icon-art">👥</span><span>Who's Playing</span></button>
@@ -47,6 +43,12 @@ try {
       <button type="button" class="icon" data-open="themes"><span class="icon-art">🎨</span><span>Themes</span></button>
       <button type="button" class="icon" data-open="music"><span class="icon-art">♪</span><span>Music</span></button>
       <button type="button" class="icon" data-open="about"><span class="icon-art">📄</span><span>README.txt</span></button>
+    </div>
+    <div class="icon-group icon-group-games" role="group" aria-label="Games">
+      <button type="button" class="icon" data-open="rover"><span class="icon-art">🤖</span><span>Rover Commands</span></button>
+      <button type="button" class="icon" data-open="lights"><span class="icon-art icon-art-orb"><span class="orb" aria-hidden="true"><span class="orb-ring"></span><span class="orb-core"></span><span class="orb-glint"></span></span></span><span>Lights Out</span></button>
+      <button type="button" class="icon" data-open="runner"><span class="icon-art">🏃</span><span>Runner</span></button>
+      <button type="button" class="icon" data-open="dungeon"><span class="icon-art">⚔️</span><span>Dungeon Crawler</span></button>
     </div>
   </nav>
 
@@ -180,15 +182,6 @@ try {
 </footer>
 <div id="start-menu" hidden>
   <div class="start-head">Game Portal</div>
-  <div class="start-folder" data-start-folder="games">
-    <button type="button" class="start-folder-btn" aria-expanded="true" aria-controls="start-games"><span>📁 Games</span><span class="start-folder-arrow" aria-hidden="true">▸</span></button>
-    <div class="start-submenu" id="start-games">
-      <button type="button" data-open="rover">🤖 Rover Commands</button>
-      <button type="button" data-open="lights"><span class="orb orb-mini" aria-hidden="true"><span class="orb-ring"></span><span class="orb-core"></span><span class="orb-glint"></span></span>Lights Out</button>
-      <button type="button" data-open="runner">🏃 Runner</button>
-      <button type="button" data-open="dungeon">⚔️ Dungeon Crawler</button>
-    </div>
-  </div>
   <div class="start-folder" data-start-folder="utilities">
     <button type="button" class="start-folder-btn" aria-expanded="false" aria-controls="start-utilities"><span>📁 Utilities</span><span class="start-folder-arrow" aria-hidden="true">▸</span></button>
     <div class="start-submenu" id="start-utilities" hidden>
@@ -201,11 +194,20 @@ try {
       <button type="button" id="reset-icons">🧲 Reset icon layout</button>
     </div>
   </div>
+  <div class="start-folder" data-start-folder="games">
+    <button type="button" class="start-folder-btn" aria-expanded="true" aria-controls="start-games"><span>📁 Games</span><span class="start-folder-arrow" aria-hidden="true">▸</span></button>
+    <div class="start-submenu" id="start-games">
+      <button type="button" data-open="rover">🤖 Rover Commands</button>
+      <button type="button" data-open="lights"><span class="orb orb-mini" aria-hidden="true"><span class="orb-ring"></span><span class="orb-core"></span><span class="orb-glint"></span></span>Lights Out</button>
+      <button type="button" data-open="runner">🏃 Runner</button>
+      <button type="button" data-open="dungeon">⚔️ Dungeon Crawler</button>
+    </div>
+  </div>
   <button type="button" class="install-btn" id="start-install-btn">⬇ Install app</button>
   <div class="start-hint install-hint" id="start-install-hint">Install: use the button, or your browser's install icon / menu. Works offline after first load.</div>
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-icon-declutter"></script>
+<script type="module" src="app.js?v=20261221-board-scale"></script>
 </body>
 </html>

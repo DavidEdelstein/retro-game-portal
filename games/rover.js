@@ -443,13 +443,14 @@ export function mountRover(root, hooks) {
   let roverAngle = angleFor(sim.dir); // cumulative, for shortest-way turns
 
   root.innerHTML = `
-    <div class="rover">
+    <div class="rover board-game">
       <div class="rover-levels" role="tablist" aria-label="Levels"></div>
       <div class="coach" aria-live="polite"></div>
-      <div class="rover-main">
+      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="rover-main board-main">
         <div class="board-wrap"><div class="board"></div>
           <div class="hud"></div></div>
-        <div class="rover-side">
+        <div class="rover-side board-side">
           <div class="queue-label"></div>
           <div class="queue"></div>
           <div class="cmds"></div>
@@ -577,6 +578,9 @@ export function mountRover(root, hooks) {
     board.setAttribute('role', 'group');
     board.setAttribute('aria-label', `${lv.name} board, ${lv.size} by ${lv.size} squares`);
     boardWrap.classList.toggle('is-bumped', sim.status === 'bumped');
+    // Board auto-size inputs (CSS): square ratio, ~120px max tiles.
+    boardWrap.style.setProperty('--board-ratio', '1');
+    boardWrap.style.setProperty('--board-max', `${lv.size * 120}px`);
     const bumpOffBoard = sim.status === 'bumped' &&
       (sim.bumpX < 0 || sim.bumpY < 0 || sim.bumpX >= lv.size || sim.bumpY >= lv.size);
 

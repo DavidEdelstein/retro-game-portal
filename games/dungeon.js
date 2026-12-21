@@ -583,16 +583,17 @@ export function mountDungeon(root, hooks) {
   const bestLabel = () => isGuest() ? 'Session best' : 'Your best';
 
   root.innerHTML = `
-    <div class="dungeon">
+    <div class="dungeon board-game">
       <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
       <header class="dungeon-floor-head" aria-label="Current floor"></header>
       <div class="coach" aria-live="polite"></div>
-      <div class="dungeon-main">
+      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="dungeon-main board-main">
         <div class="board-wrap dungeon-board-wrap">
           <div class="board dungeon-board"></div>
           <div class="hud dungeon-hud"></div>
         </div>
-        <div class="dungeon-side">
+        <div class="dungeon-side board-side">
           <div class="dungeon-choice" hidden>
             <b>🧪 Potion found!</b>
             <span>Heal one heart now, or save it for a scarier room?</span>
@@ -889,6 +890,9 @@ export function mountDungeon(root, hooks) {
     }
 
     const wrap = $('.dungeon-board-wrap');
+    // Board auto-size inputs (CSS): floor aspect, ~96px max tiles.
+    wrap.style.setProperty('--board-ratio', String(p.width / p.height));
+    wrap.style.setProperty('--board-max', `${p.width * 96}px`);
     wrap.classList.toggle('is-hurt', state.lastEvents.includes('hurt'));
     let overlay = wrap.querySelector('.win-overlay');
     if (state.status === 'escaped') {
