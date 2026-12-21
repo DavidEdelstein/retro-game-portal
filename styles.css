@@ -117,7 +117,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
    freeform (below) and are never rearranged by grouping. */
 #icons {
   position: absolute; top: 94px; left: 50%; transform: translateX(-50%); z-index: 2;
-  display: flex; flex-direction: column; align-items: center; gap: 44px;
+  display: flex; flex-direction: column; align-items: center; gap: 48px;
   width: max-content; max-width: calc(100% - 16px);
   /* Phone: games as a 2x2 block, utilities as 3-wide rows beneath,
      with a clear gap between the areas. The layer stops above the
@@ -127,44 +127,47 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   padding: 4px; scrollbar-width: none;
 }
 #icons::-webkit-scrollbar { display: none; }
-.icon-group { display: grid; gap: 12px; justify-content: center; }
+.icon-group { display: grid; gap: 18px; justify-content: center; }
 .icon-group-games {
-  grid-template-columns: repeat(2, minmax(0, 88px));
-  width: min(188px, calc(100vw - 24px));
+  grid-template-columns: repeat(2, minmax(0, 84px));
+  width: min(186px, calc(100vw - 24px));
 }
 .icon-group-utilities {
-  grid-template-columns: repeat(3, minmax(0, 88px));
+  grid-template-columns: repeat(3, minmax(0, 84px));
   width: min(288px, calc(100vw - 24px));
 }
 @media (min-width: 760px) {
   /* Desktop: each area is its own column-flow grid capped at the
      space above the taskbar. When an area's column fills, its extra
      icons wrap into that area's next column (like a real desktop)
-     instead of running off the bottom; the wide gap between areas (76px, vs 12px
-     within an area) keeps games and utilities clearly separate;
-     92px rows hold a two-line label without overflowing its cell. */
+     instead of running off the bottom; the wide gap between areas
+     (64px, vs 16px within an area) keeps games and utilities clearly
+     separate; 100px rows hold art + a two-line label with air around. */
   #icons {
-    flex-direction: row; align-items: stretch; gap: 76px;
+    flex-direction: row; align-items: stretch; gap: 64px;
     top: 12px; left: 12px; transform: none;
     width: auto; max-width: calc(100% - 24px);
     height: calc(100% - 24px); max-height: none;
     overflow-x: auto; overflow-y: hidden; padding: 0;
   }
   .icon-group {
-    grid-auto-flow: column; grid-auto-columns: 92px;
-    grid-template-rows: repeat(auto-fill, 92px);
-    gap: 12px; width: auto; height: 100%; min-height: 0;
+    grid-auto-flow: column; grid-auto-columns: 96px;
+    grid-template-rows: repeat(auto-fill, 100px);
+    gap: 16px; width: auto; height: 100%; min-height: 0;
     align-content: start; justify-content: start; flex: none;
   }
 }
 .icon {
-  --tile: linear-gradient(160deg, #ff2e9a, #8a1496);
-  background: rgba(23,6,58,.42); border: 2px solid rgba(255,255,255,.4); color: #fff;
-  box-shadow: 0 3px 10px rgba(10,0,40,.45);
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 7px 3px; font-size: 12.5px; font-weight: 700; line-height:1.15;
-  text-shadow: 0 1px 3px rgba(20,0,60,.95), 0 0 8px rgba(20,0,60,.6);
-  min-height: 78px; border-radius: 8px;
+  /* Art + label only (David Dec 21: boxes cluttering). No tile
+     background, border, or shadow in any theme — the final override
+     block at the end of this file strips theme boxes too. Label
+     readability comes from text-shadow, not a backdrop. */
+  background: transparent; border: 0; color: #fff;
+  box-shadow: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
+  padding: 4px 2px; font-size: 12.5px; font-weight: 700; line-height:1.2;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 7px rgba(0,0,0,.75), 0 2px 12px rgba(0,0,0,.55);
+  min-height: 88px; border-radius: 10px;
   transition: transform .15s ease;
   user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; /* long-press lifts, no callout menu */
@@ -179,14 +182,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .icon[data-open="about"] { --tile: linear-gradient(160deg, #8a6bff, #3d0a72); }
 .icon:hover { transform: translateY(-3px); }
 .icon > span:last-child { max-width: 100%; text-align: center; overflow-wrap: break-word; }
-.icon:active, .icon:focus-visible { border-color: #fff; background: rgba(23,6,58,.68); outline: 3px solid var(--yellow); outline-offset: 1px; }
+.icon:active { transform: scale(.96); }
+.icon:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 .icon-art {
-  font-size: 30px; line-height: 1; width: 48px; height: 48px;
+  /* Bare glyph, sized up since the tile is gone; drop-shadow lifts
+     it off bright scenery without a box. */
+  font-size: 38px; line-height: 1; width: 52px; height: 52px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--tile); border-radius: 10px;
-  border: 2px solid rgba(255,255,255,.85);
-  box-shadow: 0 0 16px rgba(255,255,255,.35), 0 5px 0 rgba(20,0,60,.45), inset 0 2px 0 rgba(255,255,255,.55);
+  background: transparent; border: 0; box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.65)) drop-shadow(0 0 10px rgba(0,0,0,.35));
 }
+.icon[data-open="music"] .icon-art { color: #7dffd4; }
 .icon:hover .icon-art { animation: icon-bounce .45s ease; }
 @keyframes icon-bounce {
   0% { transform: translateY(0); } 40% { transform: translateY(-6px) scale(1.06); }
@@ -226,7 +232,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   border-radius: 50%; transform: rotate(-24deg);
   background: rgba(255,255,255,.92); filter: blur(1px); pointer-events: none;
 }
-.icon-art-orb .orb { width: 27px; height: 27px; }
+.icon-art-orb .orb { width: 38px; height: 38px; }
 .orb-mini {
   display: inline-block; width: 1.02em; height: 1.02em;
   vertical-align: -.16em; margin-right: .34em;
@@ -1363,8 +1369,9 @@ html[data-theme="ink"] .player-chip {
 @media (min-width: 760px) {
   /* Seven icons must fit above the taskbar on a laptop screen; the
      grid wraps to a second column when they cannot (see #icons). */
-  .icon { min-height: 86px; padding: 5px 3px; gap: 3px; font-size: 12px; line-height: 1.15; }
-  .icon-art { width: 40px; height: 40px; font-size: 25px; border-radius: 9px; }
+  .icon { min-height: 92px; padding: 4px 2px; gap: 4px; font-size: 12px; line-height: 1.2; }
+  .icon-art { width: 46px; height: 46px; font-size: 33px; }
+  .icon-art-orb .orb { width: 34px; height: 34px; }
 }
 .theme-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -2706,8 +2713,8 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
 .icon.dragging {
   z-index: 5; cursor: grabbing; transition: none;
   transform: scale(1.05);
-  border-color: #fff; background: rgba(23,6,58,.78);
-  box-shadow: 0 14px 34px rgba(10,0,40,.65);
+  background: transparent; border: 0; box-shadow: none;
+  filter: drop-shadow(0 10px 14px rgba(0,0,0,.6));
   touch-action: none; /* a lifted icon owns the touch, no scroll fight */
 }
 .icon.dragging .icon-art { animation: none; }
@@ -2715,8 +2722,9 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
    clearly under a thumb, with a short vibration from app.js. */
 .icon.lifted {
   transform: scale(1.14);
-  outline: 3px solid var(--yellow); outline-offset: 2px;
-  box-shadow: 0 20px 44px rgba(10,0,40,.75), 0 0 22px rgba(255,216,61,.65);
+  outline: 3px solid var(--yellow); outline-offset: 4px;
+  box-shadow: none;
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.65));
 }
 @media (prefers-reduced-motion: reduce) {
   .icon.dragging, .icon.lifted { transform: none; }
@@ -5036,4 +5044,42 @@ html[data-theme="ink"] .dungeon-cell.spikes { border-color: rgba(255,176,58,.9);
   html[data-theme="ocean"] .dungeon { --sticky-bg: #083a56; }
   html[data-theme="ink"] .dungeon { --sticky-bg: #141414; }
   html[data-theme="pixel"] .dungeon { --sticky-bg: #141a2a; }
+}
+
+/* ===== Desktop icons decluttered (David Dec 21) =====
+   Art + label only on the desktop in EVERY theme: no tile
+   background, border, shadow, blur, or clip on the icon or its art.
+   Theme identity stays in windows/taskbar/background; icon labels
+   read via text-shadow. #icons specificity beats every theme rule
+   above, including per-program art accents. Focus/lifted outlines
+   stay — they are transient cues, not tiles. */
+#icons .icon,
+html[data-theme] #icons .icon {
+  background: transparent; border: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  clip-path: none; color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 7px rgba(0,0,0,.75), 0 2px 12px rgba(0,0,0,.55);
+}
+#icons .icon .icon-art,
+html[data-theme] #icons .icon[data-open] .icon-art {
+  background: transparent; border: 0; box-shadow: none; clip-path: none;
+}
+html[data-theme="ink"] #icons .icon .icon-art {
+  filter: grayscale(1) drop-shadow(0 2px 3px rgba(0,0,0,.65));
+}
+#icons .icon > span:last-child,
+html[data-theme="retro"] #icons .icon > span:last-child {
+  background: transparent; padding: 0; border-radius: 0;
+  max-width: 100%; text-align: center; overflow-wrap: break-word;
+}
+#icons .icon:active, #icons .icon:focus-visible,
+html[data-theme] #icons .icon:active,
+html[data-theme] #icons .icon:focus-visible {
+  background: transparent; border: 0; box-shadow: none;
+}
+#icons .icon.dragging, #icons .icon.lifted {
+  background: transparent; border: 0; box-shadow: none;
+}
+@media (min-width: 760px) {
+  #icons.freeform .icon { width: 96px; }
 }

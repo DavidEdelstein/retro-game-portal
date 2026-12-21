@@ -12,7 +12,7 @@
    Bump ASSET_VERSION with every asset change (same string as the ?v=
    queries in index.html/app.js) so the precache list and cache name
    roll forward together; activate deletes the previous caches. */
-const ASSET_VERSION = '20261221-icon-spacing';
+const ASSET_VERSION = '20261221-icon-declutter';
 const CACHE_NAME = `game-portal-${ASSET_VERSION}`;
 const APP_SHELL = [
   './',
