@@ -391,10 +391,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for player gate',
-    html.includes('styles.css?v=20261221-pwa-install') &&
-    html.includes('app.js?v=20261221-pwa-install') &&
-    js.includes('rover.js?v=20261221-pwa-install') &&
-    js.includes('lightsout.js?v=20261221-pwa-install')],
+    html.includes('styles.css?v=20261221-qa-folders') &&
+    html.includes('app.js?v=20261221-qa-folders') &&
+    js.includes('rover.js?v=20261221-qa-folders') &&
+    js.includes('lightsout.js?v=20261221-qa-folders')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -555,7 +555,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-pwa-install')],
+    js.includes('runner.js?v=20261221-qa-folders')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -647,6 +647,33 @@ const checks = [
     js.includes('${best.chips} chips · ${best.bumps} bump') &&
     js.includes('best ${best.moves} moves') &&
     js.includes('beat your best')],
+  // QA Dec 21: batch player entry, auto-growing picker, board folders.
+  ['batch entry keeps picker open, focus back in cleared box',
+    js.includes('showPlayerGate(gameId, { focusAdd: true });') &&
+    js.includes("input.value = ''; input.focus({ preventScroll: true });") &&
+    js.includes('renderPlayers({ focusAdd: true }); beep')],
+  ['picker and players windows auto-grow, clamped above taskbar',
+    js.includes('function growWindowToHeight(win, neededH)') &&
+    js.includes('function growWindowForPicker(id)') &&
+    js.includes('function growWindowForPlayers()') &&
+    js.includes("win.style.setProperty('--phone-win-h', height + 'px')") &&
+    js.includes('areaH - height - WIN_MARGIN') &&
+    js.includes("if (id === 'players') growWindowForPlayers();")],
+  ['leaderboard summary totals above per-game folders',
+    js.indexOf('Family total stars') < js.indexOf("boardFolder('rover'") &&
+    js.includes("boardFolder('lights'") && js.includes("boardFolder('runner'") &&
+    js.includes('Open a game folder for its full chart.')],
+  ['board folders collapse, remember session state, aria wired',
+    js.includes("const boardOpenFolders = new Set(['rover']);") &&
+    js.includes('aria-expanded="${open}"') &&
+    js.includes('boardOpenFolders.add(id)') &&
+    js.includes("document.getElementById('board-folder-' + id).hidden = !open;") &&
+    css.includes('.board-folder-tab {') && css.includes('clip-path: polygon') &&
+    css.includes('.board-folder-body[hidden] { display: none; }')],
+  ['board folders ride theme variables, phone subtitle yields',
+    css.includes('background: var(--face); color: var(--ink);') &&
+    css.includes('border: 2px solid var(--accent); border-radius: 8px;') &&
+    css.includes('.board-folder-sub { display: none; }')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

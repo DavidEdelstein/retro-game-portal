@@ -399,6 +399,52 @@ table.board-table th, table.board-table td {
 }
 table.board-table th { background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff; }
 table.board-table tr:nth-child(even) td { background: #fdf0ff; }
+
+/* Leaderboard game folders: retro file/folder tabs (David Dec 21).
+   Colors ride --paper/--ink/--face + window --accent, so all eleven
+   themes carry them; summary totals stay visible above the folders. */
+.board-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.board-scroll .board-table { min-width: 340px; }
+.board-hint { margin: 8px 0 4px; font-size: 12.5px; }
+.board-folder { margin: 10px 0; }
+.board-folder-head {
+  width: 100%; min-height: 46px; padding: 0 10px 0 0;
+  display: flex; align-items: stretch; gap: 8px; text-align: left;
+  background: var(--face); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 8px;
+  font-size: 13.5px; font-weight: 800; overflow: hidden;
+  box-shadow: 0 2px 0 rgba(20,0,60,.3);
+}
+.board-folder.open .board-folder-head { border-radius: 8px 8px 0 0; }
+.board-folder-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px 8px 10px; color: #fff; font-weight: 900;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  text-shadow: 0 1px 2px rgba(20,0,60,.65);
+  min-width: 0; flex: 0 1 auto; line-height: 1.25;
+}
+.board-folder-sub {
+  align-self: center; flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12.5px; opacity: .85;
+}
+.board-folder-chevron { align-self: center; font-size: 16px; flex: none; }
+.board-folder-body {
+  border: 2px solid var(--accent); border-top: none;
+  border-radius: 0 0 8px 8px; padding: 8px;
+  background: var(--paper);
+}
+.board-folder-body[hidden] { display: none; }
+html[data-theme="pixel"] .board-folder-head,
+html[data-theme="pixel"] .board-folder-body,
+html[data-theme="terminal"] .board-folder-head,
+html[data-theme="terminal"] .board-folder-body { border-radius: 0; }
+html[data-theme="ink"] .board-folder-tab { background: #111; }
+@media (max-width: 759px) {
+  .board-folder-tab { padding-right: 14px; font-size: 12.5px; }
+  .board-folder-sub { display: none; }
+}
 .player-list { display: grid; gap: 8px; margin-bottom: 14px; }
 .player-row { display: flex; gap: 8px; align-items: stretch; }
 .player-row .player-btn { flex: 1; min-width: 0; }

@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-pwa-install';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-pwa-install';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-pwa-install';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-qa-folders';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-qa-folders';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-qa-folders';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -833,6 +833,38 @@ function fitWindowToContent(win) {
   win.style.top = top + 'px';
 }
 
+// Auto-grow (David Dec 21): adding names must never force a manual
+// maximize. A window grows to fit the picker / player list, clamped
+// above the taskbar; only at the clamp does content scroll inside.
+// Grow-only: a window the user sized bigger is never shrunk here.
+function growWindowToHeight(win, neededH) {
+  if (!win || win.hidden || win.classList.contains('maximized')) return;
+  const areaH = desktopHeight();
+  const maxH = Math.max(220, areaH - WIN_MARGIN * 2);
+  const rect = win.getBoundingClientRect();
+  const height = Math.min(maxH, Math.max(rect.height, Math.ceil(neededH)));
+  if (height <= rect.height + 1) return;
+  if (isPhone()) win.style.setProperty('--phone-win-h', height + 'px');
+  else win.style.height = height + 'px';
+  const top = Math.max(WIN_MARGIN,
+    Math.min(rect.top, areaH - height - WIN_MARGIN));
+  win.style.top = top + 'px';
+}
+function growWindowForPicker(id) {
+  const win = windows.get(id);
+  const card = win && win.querySelector('.player-gate-card');
+  if (!card) return;
+  const titleH = win.querySelector('.titlebar').offsetHeight;
+  growWindowToHeight(win, titleH + card.offsetHeight + 30);
+}
+function growWindowForPlayers() {
+  const win = windows.get('players');
+  const body = win && win.querySelector('.window-body');
+  if (!body) return;
+  const titleH = win.querySelector('.titlebar').offsetHeight;
+  growWindowToHeight(win, titleH + body.scrollHeight + 4);
+}
+
 function clearInlineGeometry(win) {
   win.style.left = ''; win.style.top = '';
   win.style.width = ''; win.style.height = '';
@@ -962,6 +994,7 @@ function openWindow(id) {
   if (id === 'lights') ensureLightsMounted();
   if (id === 'runner') ensureRunnerMounted();
   placeWindow(win);
+  if (id === 'players') growWindowForPlayers();
   focusWindow(id);
   // Games ask who's playing on every open from closed (not on taskbar
   // refocus, not per level/run), so stars and bests land on the right
@@ -1353,6 +1386,12 @@ function showPlayerGate(id, opts = {}) {
   renderPlayerGate(id);
   gate.hidden = false;
   if (chip) chip.setAttribute('aria-expanded', 'true');
+  growWindowForPicker(id);
+  if (opts.focusAdd) {
+    const input = gate.querySelector('.player-gate-add input');
+    if (input) { input.value = ''; input.focus({ preventScroll: true }); }
+    return;
+  }
   const first = gate.querySelector('.play-as-current, .player-gate-chip');
   if (first) first.focus({ preventScroll: true });
 }
@@ -1407,7 +1446,12 @@ function addPlayerForm(gameId, placeholder) {
     if (!name) return;
     const profile = addPlayer(name);
     beep('win');
-    choosePlayer(profile.id, gameId);
+    // Batch entry (David Dec 21): adding a name selects them but
+    // keeps the picker open with focus back in the cleared text box,
+    // so a whole family can be typed in with Enter, Enter, Enter —
+    // no clicking back in. Tap Play as / a name / Guest when done.
+    setCurrentPlayer(profile.id);
+    showPlayerGate(gameId, { focusAdd: true });
   });
   return form;
 }
@@ -1489,7 +1533,7 @@ function updateTray() {
   const p = currentProfile();
   document.getElementById('tray-player').textContent = p ? `👤 ${p.name}` : '👤 Guest';
 }
-function renderPlayers() {
+function renderPlayers(opts = {}) {
   const root = document.getElementById('players-root');
   root.innerHTML = `
     <p>Tap your name. No password — this is a family computer.
@@ -1538,14 +1582,37 @@ function renderPlayers() {
     if (!name) return;
     const profile = addPlayer(name);
     setCurrentPlayer(profile.id);
-    renderPlayers(); beep('win');
+    // Batch entry: re-render with focus back in the cleared box.
+    renderPlayers({ focusAdd: true }); beep('win');
   });
+  growWindowForPlayers();
+  if (opts.focusAdd) {
+    const input = root.querySelector('.add-player input');
+    if (input) { input.value = ''; input.focus({ preventScroll: true }); }
+  }
 }
 function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // ---------- Leaderboard ----------
+// Summary totals up top, then one retro file-folder per game
+// (David Dec 21): tap a folder tab to open its chart, tap again to
+// close it, so the board never becomes one long scroll as games are
+// added. Open/closed state is remembered for the session.
+const boardOpenFolders = new Set(['rover']);
+function boardFolder(id, icon, title, subtitle, tableHtml) {
+  const open = boardOpenFolders.has(id);
+  return `<section class="board-folder${open ? ' open' : ''}">` +
+    `<button type="button" class="board-folder-head" data-board-folder="${id}" ` +
+    `aria-expanded="${open}" aria-controls="board-folder-${id}">` +
+    `<span class="board-folder-tab">${icon} ${title}</span>` +
+    `<span class="board-folder-sub">${subtitle}</span>` +
+    `<span class="board-folder-chevron" aria-hidden="true">${open ? '▾' : '▸'}</span>` +
+    `</button>` +
+    `<div class="board-folder-body" id="board-folder-${id}"${open ? '' : ' hidden'}>` +
+    `<div class="board-scroll">${tableHtml}</div></div></section>`;
+}
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
@@ -1553,40 +1620,72 @@ function renderLeaderboard() {
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
-  let html = '<h3>Family total stars</h3><table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Rover levels</th><th>Lights lanes</th><th>Runner boards</th></tr>';
+  const leader = game => {
+    const top = ranked.reduce((best, p) =>
+      gameStars(p, game) > gameStars(best, game) ? p : best, ranked[0]);
+    return `${escapeHtml(top.name)} ★ ${gameStars(top, game)}`;
+  };
+  let html = '<h3>🏆 Family total stars</h3><div class="board-scroll">' +
+    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>${Object.keys((p.stars || {}).rover || {}).length} / ${LEVELS.length}</td><td>${Object.keys((p.stars || {}).lights || {}).length} / ${LANES.length}</td><td>${Object.keys((p.stars || {}).runner || {}).length} / ${MECHANICS.length * RUNNER_LANES.length}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td></tr>`;
   });
-  html += '</table><h3>Rover Commands — stars per level</h3><table class="board-table"><tr><th>Level</th>' +
+  html += '</table></div><p class="muted board-hint">Open a game folder for its full chart.</p>';
+
+  let roverTable = '<table class="board-table"><tr><th>Level</th>' +
     ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
   LEVELS.forEach(l => {
-    html += `<tr><td>${l.name}</td>` + ranked.map(p => {
+    roverTable += `<tr><td>${l.name}</td>` + ranked.map(p => {
       const st = ((p.stars || {}).rover || {})[l.id] || 0;
       const best = (((p.bests || {}).rover) || {})[l.id]?.best;
       return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">${best.chips} chips · ${best.bumps} bump${best.bumps === 1 ? '' : 's'}</span>` : ''}</td>`;
     }).join('') + '</tr>';
   });
-  html += '</table><h3>Lights Out — best stars per lane</h3><table class="board-table"><tr><th>Lane</th>' +
+  roverTable += '</table>';
+  html += boardFolder('rover', '🤖', 'Rover Commands — stars per level',
+    `${leader('rover')} · ${LEVELS.length} levels`, roverTable);
+
+  let lightsTable = '<table class="board-table"><tr><th>Lane</th>' +
     ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
   LANES.forEach(l => {
-    html += `<tr><td>${l.name} ${l.size}×${l.size}</td>` + ranked.map(p => {
+    lightsTable += `<tr><td>${l.name} ${l.size}×${l.size}</td>` + ranked.map(p => {
       const st = ((p.stars || {}).lights || {})[l.id] || 0;
       const best = (((p.bests || {}).lights) || {})[l.id]?.best;
       return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">best ${best.moves} moves</span>` : ''}</td>`;
     }).join('') + '</tr>';
   });
-  html += '</table><h3>Runner — best stars and distance per mechanic and lane</h3><table class="board-table"><tr><th>Board</th>' +
+  lightsTable += '</table>';
+  html += boardFolder('lights', '◉', 'Lights Out — best stars per lane',
+    `${leader('lights')} · ${LANES.length} lanes`, lightsTable);
+
+  let runnerTable = '<table class="board-table"><tr><th>Board</th>' +
     ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
   MECHANICS.forEach(m => RUNNER_LANES.forEach(l => {
     const k = boardKey(m.id, l.id);
-    html += `<tr><td>${m.name} · ${l.name}</td>` + ranked.map(p => {
+    runnerTable += `<tr><td>${m.name} · ${l.name}</td>` + ranked.map(p => {
       const st = ((p.stars || {}).runner || {})[k] || 0;
       const best = (((p.bests || {}).runner) || {})[k] || 0;
       return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` ${best}m` : ''}</td>`;
     }).join('') + '</tr>';
   }));
-  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Every game also tracks your own best and last result — beat your best. Everything is always open — stars are for chasing, not gating.</p>';
+  runnerTable += '</table>';
+  html += boardFolder('runner', '🏃', 'Runner — best stars and distance per mechanic and lane',
+    `${leader('runner')} · ${MECHANICS.length * RUNNER_LANES.length} boards`, runnerTable);
+
+  html += '<p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Every game also tracks your own best and last result — beat your best. Everything is always open — stars are for chasing, not gating.</p>';
   root.innerHTML = html;
+  root.querySelectorAll('[data-board-folder]').forEach(head => {
+    head.addEventListener('click', () => {
+      const id = head.dataset.boardFolder;
+      const open = !boardOpenFolders.has(id);
+      if (open) boardOpenFolders.add(id); else boardOpenFolders.delete(id);
+      head.setAttribute('aria-expanded', String(open));
+      head.closest('.board-folder').classList.toggle('open', open);
+      head.querySelector('.board-folder-chevron').textContent = open ? '▾' : '▸';
+      document.getElementById('board-folder-' + id).hidden = !open;
+      beep('tap');
+    });
+  });
 }
 
 // ---------- Rover ----------
