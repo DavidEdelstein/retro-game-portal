@@ -53,6 +53,13 @@ const checks = [
     html.includes('<meta name="theme-color" content="#160a33">') &&
     html.includes('rel="apple-touch-icon" href="icons/apple-touch-icon.png"') &&
     html.includes('name="mobile-web-app-capable" content="yes"')],
+  ['link preview meta: absolute OG/Twitter image, url, title',
+    html.includes('<meta property="og:title" content="Game Portal">') &&
+    html.includes('<meta property="og:url" content="https://davidedelstein.github.io/retro-game-portal/">') &&
+    html.includes('<meta property="og:image" content="https://davidedelstein.github.io/retro-game-portal/icons/icon-512.png">') &&
+    html.includes('<meta name="twitter:card" content="summary">') &&
+    html.includes('<meta name="twitter:image" content="https://davidedelstein.github.io/retro-game-portal/icons/icon-512.png">') &&
+    existsSync(new URL('icons/icon-512.png', root))],
   ['asset version consistent across html, app imports, and SW',
     !!version && html.includes(`app.js?v=${version}`) &&
     ['rover', 'lightsout', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'].every(game =>

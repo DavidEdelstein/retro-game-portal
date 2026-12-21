@@ -486,10 +486,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261221-text-contrast') &&
-    html.includes('app.js?v=20261221-text-contrast') &&
-    js.includes('rover.js?v=20261221-text-contrast') &&
-    js.includes('lightsout.js?v=20261221-text-contrast')],
+    html.includes('styles.css?v=20261221-link-preview') &&
+    html.includes('app.js?v=20261221-link-preview') &&
+    js.includes('rover.js?v=20261221-link-preview') &&
+    js.includes('lightsout.js?v=20261221-link-preview')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -650,7 +650,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-text-contrast')],
+    js.includes('runner.js?v=20261221-link-preview')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1021,8 +1021,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261221-text-contrast') &&
-    html.includes('app.js?v=20261221-text-contrast')],
+    html.includes('styles.css?v=20261221-link-preview') &&
+    html.includes('app.js?v=20261221-link-preview')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.

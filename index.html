@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Portal</title>
 <meta name="description" content="A desktop game portal for kids: arcade and brain-burner games, profiles, and a family leaderboard.">
+<link rel="canonical" href="https://davidedelstein.github.io/retro-game-portal/">
+<!-- Link previews (WhatsApp, iMessage, etc.): absolute URLs required,
+     relative og:image paths are ignored by most scrapers. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Game Portal">
+<meta property="og:title" content="Game Portal">
+<meta property="og:description" content="Pick a game · Earn stars. Arcade and brain-burner games for kids, with profiles and a family leaderboard.">
+<meta property="og:url" content="https://davidedelstein.github.io/retro-game-portal/">
+<meta property="og:image" content="https://davidedelstein.github.io/retro-game-portal/icons/icon-512.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Game Portal icon: a rover before a slatted sunset orb in a glowing portal ring">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Game Portal">
+<meta name="twitter:description" content="Pick a game · Earn stars. Arcade and brain-burner games for kids, with profiles and a family leaderboard.">
+<meta name="twitter:image" content="https://davidedelstein.github.io/retro-game-portal/icons/icon-512.png">
 <meta name="theme-color" content="#160a33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,8 +38,10 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-text-contrast">
+<link rel="stylesheet" href="styles.css?v=20261221-link-preview">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="shortcut icon" type="image/png" href="icons/icon-192.png">
 </head>
 <body>
 <main id="desktop" aria-label="Game desktop">
@@ -253,6 +272,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-text-contrast"></script>
+<script type="module" src="app.js?v=20261221-link-preview"></script>
 </body>
 </html>
