@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Retro Game Portal</title>
-<meta name="description" content="A retro desktop game portal for kids: arcade and brain-burner games, profiles, and a family leaderboard.">
+<title>Game Portal</title>
+<meta name="description" content="A desktop game portal for kids: arcade and brain-burner games, profiles, and a family leaderboard.">
 <script>
 /* Apply the saved theme before first paint so the portal never flashes
    the default look on reload. app.js owns the picker and validation. */
@@ -18,9 +18,9 @@ try {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 </head>
 <body>
-<main id="desktop" aria-label="Retro game desktop">
+<main id="desktop" aria-label="Game desktop">
   <div id="portal-title" aria-hidden="true">
-    <span class="chrome">Retro Game Portal</span>
+    <span class="chrome">Game Portal</span>
     <span class="tagline">Pick a game · Earn stars</span>
   </div>
   <nav id="icons" aria-label="Programs">
@@ -81,7 +81,7 @@ try {
     <header class="titlebar"><span>📄 README.txt — Notepad</span>
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close README">✕</button></span></header>
     <div class="window-body notepad">
-      <p><b>Retro Game Portal</b></p>
+      <p><b>Game Portal</b></p>
       <p>A family game computer. Tap <b>Who's Playing</b> and pick your name, then open a game. Stars you earn are saved on this device under your name.</p>
       <p><b>Rover Commands:</b> build a program out of command chips, press Run, and watch the rover obey. Step one command at a time to debug. Red chip = the command that bumped.</p>
       <p>Scores live on this device only — they do not sync between phones and computers yet.</p>
@@ -100,7 +100,7 @@ try {
   </div>
 </footer>
 <div id="start-menu" hidden>
-  <div class="start-head">Retro Game Portal</div>
+  <div class="start-head">Game Portal</div>
   <button type="button" data-open="rover">🤖 Rover Commands</button>
   <button type="button" data-open="lights">💡 Lights Out</button>
   <button type="button" data-open="runner">🏃 Runner</button>
@@ -108,6 +108,7 @@ try {
   <button type="button" data-open="players">👥 Who's Playing</button>
   <button type="button" data-open="themes">🎨 Themes</button>
   <button type="button" data-open="about">📄 README.txt</button>
+  <button type="button" id="reset-icons">🧲 Reset icon layout</button>
 </div>
 
 <script type="module" src="app.js"></script>

@@ -1,4 +1,4 @@
-// Retro Game Portal shell: windows, profiles, leaderboard, sound.
+// Game Portal shell: windows, profiles, leaderboard, sound.
 import { mountRover, LEVELS } from './games/rover.js';
 
 const STORE_KEY = 'retro-game-portal.v1';
@@ -668,6 +668,126 @@ document.getElementById('start-btn').addEventListener('click', e => {
 document.addEventListener('click', e => {
   if (!startMenu.hidden && !e.target.closest('#start-menu')) startMenu.hidden = true;
 });
+
+// ---------- Movable desktop icons ----------
+// Desktop only: drag an icon like a real desktop; a plain click still
+// opens it (drag starts past a small movement threshold, and the click
+// after a drag is swallowed). Positions persist in the store, clamp
+// inside the desktop above the taskbar, and snap lightly on drop.
+// Phones keep the tap-to-open grid; saved spots return on desktop.
+const desktopEl = document.getElementById('desktop');
+const iconsEl = document.getElementById('icons');
+const iconEls = [...iconsEl.querySelectorAll('.icon')];
+const ICON_SNAP = 8;
+let suppressIconClickUntil = 0;
+
+function clampIconPos(el, x, y) {
+  return {
+    x: Math.max(0, Math.min(desktopEl.clientWidth - el.offsetWidth, x)),
+    y: Math.max(0, Math.min(desktopEl.clientHeight - el.offsetHeight, y)),
+  };
+}
+function placeIcon(el, x, y) {
+  const pos = clampIconPos(el, x, y);
+  el.style.left = pos.x + 'px';
+  el.style.top = pos.y + 'px';
+  return pos;
+}
+// Switch the grid to absolute spots, keeping every icon exactly where
+// it currently sits unless a saved position says otherwise.
+function enterFreeform() {
+  if (iconsEl.classList.contains('freeform')) return;
+  const desk = desktopEl.getBoundingClientRect();
+  const spots = iconEls.map(el => {
+    const r = el.getBoundingClientRect();
+    return { el, x: r.left - desk.left, y: r.top - desk.top };
+  });
+  iconsEl.classList.add('freeform');
+  spots.forEach(({ el, x, y }) => placeIcon(el, x, y));
+}
+function exitFreeform() {
+  iconsEl.classList.remove('freeform');
+  iconEls.forEach(el => { el.style.left = ''; el.style.top = ''; });
+}
+function applySavedIconPos() {
+  const saved = store.iconPos;
+  if (isPhone() || !saved || !Object.keys(saved).length) return;
+  enterFreeform();
+  iconEls.forEach(el => {
+    const pos = saved[el.dataset.open];
+    if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y))
+      placeIcon(el, pos.x, pos.y);
+  });
+}
+function persistIconPos() {
+  store.iconPos = {};
+  iconEls.forEach(el => {
+    store.iconPos[el.dataset.open] = {
+      x: Math.round(parseFloat(el.style.left) || 0),
+      y: Math.round(parseFloat(el.style.top) || 0),
+    };
+  });
+  save();
+}
+iconEls.forEach(el => {
+  el.title = 'Click to open · drag to move';
+  // Swallow the click that follows a drag so dropping never opens.
+  el.addEventListener('click', e => {
+    if (Date.now() < suppressIconClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  el.addEventListener('pointerdown', e => {
+    if (isPhone() || e.button !== 0) return;
+    const startX = e.clientX, startY = e.clientY;
+    let dragging = false, origin = null;
+    const move = ev => {
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < 6) return; // still a click
+        dragging = true;
+        enterFreeform();
+        origin = {
+          x: parseFloat(el.style.left) || 0,
+          y: parseFloat(el.style.top) || 0,
+        };
+        el.classList.add('dragging');
+        el.setPointerCapture(ev.pointerId);
+      }
+      placeIcon(el, origin.x + dx, origin.y + dy);
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (!dragging) return;
+      el.classList.remove('dragging');
+      // Light snap-to-grid, then clamp so it can never hide under
+      // the taskbar or off the desktop edge.
+      placeIcon(el,
+        Math.round((parseFloat(el.style.left) || 0) / ICON_SNAP) * ICON_SNAP,
+        Math.round((parseFloat(el.style.top) || 0) / ICON_SNAP) * ICON_SNAP);
+      persistIconPos();
+      suppressIconClickUntil = Date.now() + 350;
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  });
+});
+document.getElementById('reset-icons').addEventListener('click', () => {
+  delete store.iconPos;
+  save();
+  exitFreeform(); // back to the tidy wrapping grid
+  startMenu.hidden = true;
+  beep('tap');
+});
+window.addEventListener('resize', () => {
+  if (isPhone()) { if (iconsEl.classList.contains('freeform')) exitFreeform(); }
+  else applySavedIconPos(); // re-clamp saved spots to the new size
+});
+applySavedIconPos();
 function tickClock() {
   const now = new Date();
   document.getElementById('clock').textContent =

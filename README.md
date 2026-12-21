@@ -1,6 +1,6 @@
-# Retro Game Portal
+# Game Portal
 
-A family game computer in the browser: a vaporwave retro desktop — sunset
+A family game computer in the browser: a vaporwave desktop — sunset
 gradient, synthwave grid, chrome title, glowing game icons, windows with
 colorful gradient title bars, taskbar, Start menu, clock — holding arcade and
 brain-burner games for kids ages 6–15. Phone-first, big tap targets, readable
@@ -16,6 +16,8 @@ ready for GitHub Pages as-is.
    passwords — profiles and stars live in `localStorage` on this device only
    and do not sync between devices.
 2. Open a game from its desktop icon or the Start menu. On a computer,
+   icons drag to wherever you want them (positions are remembered;
+   **Start → Reset icon layout** tidies them back), and
    windows drag by their title bar, resize from the bottom-right corner, and
    maximize/restore with the ▢ button (or double-click the title bar). Every
    window opens at its full content height, on first open and on reopen, and

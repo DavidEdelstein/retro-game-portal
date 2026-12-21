@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
@@ -128,6 +129,49 @@ const checks = [
     (css.match(/clip-path: polygon/g) || []).length >= 6],
   ['cyberdeck RUN uses the hot accent',
     /html\[data-theme="cyberdeck"\] \.debug-row button\[data-act="run"\] \{[^}]*#ff4d2e/s.test(css)],
+  // Rename: Game Portal everywhere user-facing (repo/URL unchanged).
+  ['portal renamed to Game Portal in title, header, start, readme window',
+    html.includes('<title>Game Portal</title>') &&
+    html.includes('<span class="chrome">Game Portal</span>') &&
+    html.includes('<div class="start-head">Game Portal</div>') &&
+    html.includes('<p><b>Game Portal</b></p>') &&
+    readme.startsWith('# Game Portal')],
+  ['old portal name is gone from user-facing files',
+    !html.includes('Retro Game Portal') && !css.includes('Retro Game Portal') &&
+    !js.includes('Retro Game Portal') && !readme.includes('Retro Game Portal')],
+  // Tagline pill: readable over sun and every theme background.
+  ['tagline sits on a dark pill backdrop',
+    /#portal-title \.tagline \{[^}]*background: rgba\(12, 2, 36, \.78\);[^}]*border-radius: 999px;/s.test(css)],
+  ['every theme tints the tagline pill, none removes it',
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      new RegExp(`html\\[data-theme="${id}"\\] #portal-title \\.tagline \\{[^}]*background: rgba`).test(css))],
+  // Icon fit: desktop wraps to a second column, phone scrolls, both
+  // stopping above the taskbar so no icon hides behind it.
+  ['desktop icons wrap into columns within a capped height',
+    css.includes('grid-auto-flow: column;') &&
+    css.includes('grid-template-rows: repeat(auto-fill, 92px);') &&
+    css.includes('height: calc(100% - 32px);')],
+  ['phone icon grid scrolls above the taskbar',
+    css.includes('max-height: calc(100% - 134px); overflow-y: auto;')],
+  // Movable icons: drag vs click, persist, clamp, snap, reset.
+  ['icon drag uses threshold, pointer capture, and click suppression',
+    js.includes('if (Math.hypot(dx, dy) < 6) return; // still a click') &&
+    js.includes('el.setPointerCapture(ev.pointerId);') &&
+    js.includes('suppressIconClickUntil = Date.now() + 350;')],
+  ['icon drag is desktop-only so phone taps stay taps',
+    js.includes('if (isPhone() || e.button !== 0) return;')],
+  ['icon positions persist and restore from the store',
+    js.includes('store.iconPos[el.dataset.open] = {') &&
+    js.includes('applySavedIconPos();')],
+  ['icons clamp inside the desktop above the taskbar and snap on drop',
+    js.includes('desktopEl.clientHeight - el.offsetHeight') &&
+    js.includes('const ICON_SNAP = 8;')],
+  ['reset icon layout lives in the start menu and clears positions',
+    html.includes('id="reset-icons">🧲 Reset icon layout</button>') &&
+    js.includes('delete store.iconPos;') && js.includes('exitFreeform();')],
+  ['freeform icon layer lets desktop clicks through',
+    /#icons\.freeform \{[^}]*pointer-events: none;/s.test(css) &&
+    css.includes('#icons.freeform .icon {')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
