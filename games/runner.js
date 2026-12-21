@@ -99,6 +99,57 @@ export function circleHitsRect(cx, cy, r, rect) {
   return dx * dx + dy * dy < r * r;
 }
 
+// ---------- Background parallax ----------
+// Smooth by construction: the skyline is a FIXED tile of building shapes
+// that only translates; shapes never depend on their screen x. (The old
+// code derived each bar's height from its moving x, so heights reshaped
+// every frame and the bars strobed.) Offsets wrap by exactly one tile
+// period, so the pattern at wrap is identical — no pop, no toggling.
+export const BG = {
+  skylineTile: 360, skylineFactor: 0.16, skylineAlpha: 0.7,
+  gridSpacing: 72, gridFactor: 0.32, gridAlpha: 0.22,
+};
+// Fixed silhouette inside one tile: floor buildings + smaller ceiling
+// blocks. Heights are constants, never a function of position.
+export const SKYLINE_BUILDINGS = [
+  { x: 0, w: 62, h: 86, ceil: false },
+  { x: 70, w: 42, h: 58, ceil: false },
+  { x: 120, w: 74, h: 104, ceil: false },
+  { x: 202, w: 48, h: 66, ceil: false },
+  { x: 258, w: 66, h: 92, ceil: false },
+  { x: 330, w: 30, h: 52, ceil: false },
+  { x: 34, w: 54, h: 40, ceil: true },
+  { x: 150, w: 66, h: 52, ceil: true },
+  { x: 272, w: 48, h: 36, ceil: true },
+];
+export function parallaxOffset(scroll, factor, period, reduced = false) {
+  if (reduced || factor === 0) return 0;
+  const m = ((scroll * factor) % period + period) % period;
+  return -m;
+}
+export function skylineRects(scroll, reduced = false) {
+  const off = parallaxOffset(scroll, BG.skylineFactor, BG.skylineTile, reduced);
+  const rects = [];
+  // Fixed tile count so the rect list itself never pops in/out.
+  for (let k = -1; k <= 2; k++) {
+    const tileX = off + k * BG.skylineTile;
+    for (const b of SKYLINE_BUILDINGS) {
+      rects.push({
+        x: tileX + b.x, w: b.w, h: b.h,
+        y: b.ceil ? WORLD.ceil : WORLD.floor - b.h,
+      });
+    }
+  }
+  return rects;
+}
+export function gridLineXs(scroll, reduced = false) {
+  const off = parallaxOffset(scroll, BG.gridFactor, BG.gridSpacing, reduced);
+  const xs = [];
+  for (let k = -1; k <= Math.ceil(WORLD.w / BG.gridSpacing) + 1; k++)
+    xs.push(off + k * BG.gridSpacing);
+  return xs;
+}
+
 // ---------- UI ----------
 const reducedMotion = () =>
   typeof matchMedia === 'function' &&
@@ -120,7 +171,7 @@ export function mountRunner(root, hooks) {
       <div class="coach" aria-live="polite"></div>
       <div class="runner-main">
         <div class="board-wrap runner-stage-wrap">
-          <canvas class="runner-canvas" width="${WORLD.w}" height="${WORLD.h}"
+          <canvas class="runner-canvas" width="${WORLD.w}" height="${WORLD.h}" tabindex="0"
             aria-label="Runner game canvas. Tap, click, or press Space to play."></canvas>
           <div class="hud runner-hud"></div>
           <div class="runner-overlay" hidden></div>
@@ -133,7 +184,7 @@ export function mountRunner(root, hooks) {
             <button type="button" data-act="restart">↺ Restart</button>
           </div>
           <p class="rover-note">Tap the course, tap the big button, or press
-          Space. P pauses. Best distance and stars are saved per mechanic
+          Space or ↑. P pauses. Best distance and stars are saved per mechanic
           and lane under the current player; guest runs are just for fun.</p>
         </div>
       </div>
@@ -327,22 +378,21 @@ export function mountRunner(root, hooks) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD.w, WORLD.h);
 
-    // Parallax: far skyline blocks + near grid ticks, theme colored.
+    // Parallax: fixed skyline silhouette drifting slowly + a soft grid.
+    // Shapes only translate (see BG helpers); alpha is capped low so the
+    // background never competes with obstacles. Reduced motion = static.
+    const still = reducedMotion();
+    ctx.globalAlpha = BG.skylineAlpha;
     ctx.fillStyle = p.far;
-    const farOff = -(scroll * 0.25 % 180);
-    for (let x = farOff - 180; x < WORLD.w + 180; x += 180) {
-      const h = 70 + ((x * 37) % 53 + 53) % 53;
-      ctx.fillRect(x, WORLD.floor - h, 92, h);
-      ctx.fillRect(x + 104, WORLD.ceil, 58, 44 + ((x * 17) % 31 + 31) % 31);
-    }
-    ctx.strokeStyle = p.near; ctx.lineWidth = 2;
+    for (const r of skylineRects(scroll, still)) ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.globalAlpha = BG.gridAlpha;
+    ctx.strokeStyle = p.near; ctx.lineWidth = 1;
     ctx.beginPath();
-    const nearOff = -(scroll % 64);
-    for (let x = nearOff - 64; x < WORLD.w + 64; x += 64) {
-      ctx.moveTo(x, WORLD.floor); ctx.lineTo(x - 18, WORLD.h);
-      ctx.moveTo(x, WORLD.ceil); ctx.lineTo(x - 18, 0);
+    for (const x of gridLineXs(scroll, still)) {
+      ctx.moveTo(x, WORLD.ceil); ctx.lineTo(x, WORLD.floor);
     }
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     // Surfaces.
     ctx.fillStyle = p.ground;
@@ -521,9 +571,14 @@ export function mountRunner(root, hooks) {
     raf = requestAnimationFrame(frame);
   }
 
-  // Controls: canvas + big button share press(); Space/P on desktop.
+  function focusStage() {
+    // Autofocus the stage on open so Space works immediately.
+    try { canvas.focus({ preventScroll: true }); } catch { canvas.focus(); }
+  }
+
+  // Controls: canvas + big button share press(); Space/arrows/P on desktop.
   const pressTarget = el => {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); root.focus(); press(true); });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); focusStage(); press(true); });
     el.addEventListener('pointerup', () => press(false));
     el.addEventListener('pointercancel', () => press(false));
     el.addEventListener('pointerleave', () => { if (holding) press(false); });
@@ -537,12 +592,44 @@ export function mountRunner(root, hooks) {
     hooks.beep('tap'); reset(); startCountdown();
   };
   root.tabIndex = 0;
-  root.addEventListener('keydown', e => {
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(true); }
-    else if (e.code === 'KeyP') { if (phase === 'paused') resume(); else pause(); }
+  // Keyboard works whenever Runner is open and the topmost visible
+  // window — no click into the window first. Guards: never hijack
+  // typing (inputs/selects/textareas/contentEditable), never steal
+  // keys when another window is on top, never touch modified combos.
+  function runnerIsTopmost() {
+    const win = root.closest('.window');
+    if (!win || win.hidden) return false;
+    const z = el => parseInt(el.style.zIndex, 10) || 0;
+    return [...document.querySelectorAll('.window')].every(other =>
+      other === win || other.hidden || z(other) < z(win) ||
+      (z(other) === z(win) && !other.classList.contains('focused')));
+  }
+  function isTypingTarget(e) {
+    const el = e.target instanceof Element ? e.target : document.activeElement;
+    return !!el && (el.matches('input, textarea, select') ||
+      el.isContentEditable);
+  }
+  const ACTION_KEYS = ['Space', 'ArrowUp', 'KeyW'];
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!runnerIsTopmost() || isTypingTarget(e)) return;
+    if (ACTION_KEYS.includes(e.code)) {
+      e.preventDefault(); // Space/arrows must not scroll the page
+      if (!e.repeat) press(true);
+      else if (mech().id === 'hold') press(true);
+    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+      e.preventDefault();
+      if (mech().id === 'hold') holding = false; // sink
+      else if (!e.repeat) press(true);
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (!e.repeat) { if (phase === 'paused') resume(); else pause(); }
+    }
   });
-  root.addEventListener('keyup', e => {
-    if (e.code === 'Space') press(false);
+  document.addEventListener('keyup', e => {
+    if (ACTION_KEYS.includes(e.code)) {
+      if (runnerIsTopmost() && !isTypingTarget(e)) e.preventDefault();
+      press(false);
+    }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -551,6 +638,7 @@ export function mountRunner(root, hooks) {
   reset();
   return {
     refresh: () => { draw(); renderChrome(); },
+    focusStage,
     pause,
     // Theme switches recolor the canvas on the next frame; when idle,
     // repaint immediately so the stage matches the new look.

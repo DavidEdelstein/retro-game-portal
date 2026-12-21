@@ -5,6 +5,7 @@ import {
   jumpApex, jumpAirtime, flipTransit, holdCrossTime,
   minSpawnGap, nextSpawnGap, maxPillarHeight, starCount,
   boardKey, circleHitsRect,
+  BG, SKYLINE_BUILDINGS, parallaxOffset, skylineRects, gridLineXs,
 } from '../games/runner.js';
 
 let failures = 0;
@@ -94,6 +95,38 @@ check(`flip transit ${flipTransit().toFixed(2)}s is tap-friendly`,
   flipTransit() > 0.35 && flipTransit() < 0.65);
 check('world surfaces leave a real course between them',
   WORLD.floor - WORLD.ceil > 240 && WORLD.playerX > 80);
+
+// Background continuity: fixed shapes, translation only, seamless wrap.
+// Regression for the strobing bars (heights derived from moving screen x).
+check('skyline shapes are fixed constants inside one tile',
+  SKYLINE_BUILDINGS.every(b => b.x >= 0 && b.x + b.w <= BG.skylineTile && b.h > 0));
+check('parallax offset is periodic: one tile of scroll = identical frame',
+  [0, 137, 999, 4321].every(sc =>
+    Math.abs(parallaxOffset(sc + BG.skylineTile / BG.skylineFactor,
+      BG.skylineFactor, BG.skylineTile) -
+      parallaxOffset(sc, BG.skylineFactor, BG.skylineTile)) < 1e-9));
+check('skyline rects identical after one tile period (no wrap pop)',
+  JSON.stringify(skylineRects(500).map(r => [r.x.toFixed(6), r.y, r.w, r.h])) ===
+  JSON.stringify(skylineRects(500 + BG.skylineTile / BG.skylineFactor)
+    .map(r => [r.x.toFixed(6), r.y, r.w, r.h])));
+check('skyline only translates: heights unchanged as scroll advances',
+  [0, 40, 400, 4000].every(sc =>
+    skylineRects(sc).every((r, i) => r.h === skylineRects(0)[i].h &&
+      r.w === skylineRects(0)[i].w && r.y === skylineRects(0)[i].y)));
+check('small scroll step moves skyline by at most factor*step (no jumps)',
+  (() => {
+    const a = skylineRects(1000), b = skylineRects(1000 + 8);
+    return a.every((r, i) => Math.abs((b[i].x - r.x) + 8 * BG.skylineFactor) < 1e-9);
+  })());
+check('grid lines periodic and evenly spaced',
+  gridLineXs(300).every((x, i, xs) => i === 0 || Math.abs(x - xs[i - 1] - BG.gridSpacing) < 1e-9) &&
+  JSON.stringify(gridLineXs(300).map(x => x.toFixed(6))) ===
+  JSON.stringify(gridLineXs(300 + BG.gridSpacing / BG.gridFactor).map(x => x.toFixed(6))));
+check('reduced motion freezes parallax; alpha caps stay low',
+  parallaxOffset(5000, BG.skylineFactor, BG.skylineTile, true) === 0 &&
+  JSON.stringify(skylineRects(5000, true)) === JSON.stringify(skylineRects(0, true)) &&
+  BG.skylineAlpha <= 0.7 && BG.gridAlpha <= 0.25 &&
+  BG.skylineFactor < BG.gridFactor && BG.gridFactor < 0.5);
 
 if (failures) { console.error(`${failures} runner check(s) failed`); process.exit(1); }
 console.log('All Runner checks passed.');

@@ -362,10 +362,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for runner',
-    html.includes('styles.css?v=20261221-runner') &&
-    html.includes('app.js?v=20261221-runner') &&
-    js.includes('rover.js?v=20261221-runner') &&
-    js.includes('lightsout.js?v=20261221-runner')],
+    html.includes('styles.css?v=20261221-runner-fix') &&
+    html.includes('app.js?v=20261221-runner-fix') &&
+    js.includes('rover.js?v=20261221-runner-fix') &&
+    js.includes('lightsout.js?v=20261221-runner-fix')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -487,8 +487,24 @@ const checks = [
   ['runner controls: tap, big button, Space, hold, pause',
     runner.includes('pressTarget(canvas);') &&
     runner.includes("pressTarget(root.querySelector('[data-act=\"go\"]'));") &&
-    runner.includes("e.code === 'Space'") && runner.includes("e.code === 'KeyP'") &&
+    runner.includes("'Space', 'ArrowUp'") && runner.includes("e.code === 'KeyP'") &&
     runner.includes("mech().id === 'hold'")],
+  ['runner keyboard: topmost-only, typing-safe, autofocus, no scroll',
+    runner.includes("document.addEventListener('keydown'") &&
+    runner.includes('runnerIsTopmost()') && runner.includes('isTypingTarget(e)') &&
+    runner.includes("el.matches('input, textarea, select')") &&
+    runner.includes('isContentEditable') &&
+    runner.includes("['Space', 'ArrowUp', 'KeyW']") &&
+    runner.includes("'ArrowDown'") && runner.includes("'KeyP'") &&
+    runner.includes('e.preventDefault()') &&
+    runner.includes('tabindex="0"') && runner.includes('focusStage') &&
+    js.includes("if (id === 'runner' && runnerApi) runnerApi.focusStage();")],
+  ['runner background: fixed skyline tile, no x-derived heights',
+    runner.includes('SKYLINE_BUILDINGS') && runner.includes('skylineRects(scroll, still)') &&
+    runner.includes('gridLineXs(scroll, still)') &&
+    runner.includes('reducedMotion()') &&
+    !runner.includes('(x * 37) % 53') && !runner.includes('(x * 17) % 31') &&
+    !runner.includes('scroll % 64')],
   ['runner pauses on window close and tab hidden',
     js.includes("if (id === 'runner' && runnerApi) runnerApi.pause();") &&
     runner.includes("document.addEventListener('visibilitychange'") &&
@@ -508,7 +524,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-runner')],
+    js.includes('runner.js?v=20261221-runner-fix')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

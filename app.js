@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner-fix';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner-fix';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner-fix';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -878,6 +878,8 @@ function openWindow(id) {
   if (id === 'runner') ensureRunnerMounted();
   placeWindow(win);
   focusWindow(id);
+  // Runner: autofocus the stage so Space/arrows work without a click.
+  if (id === 'runner' && runnerApi) runnerApi.focusStage();
   document.getElementById('start-menu').hidden = true;
 }
 function closeWindow(id) {
