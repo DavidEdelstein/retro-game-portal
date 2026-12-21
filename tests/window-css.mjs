@@ -427,10 +427,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-dungeon') &&
-    html.includes('app.js?v=20261221-dungeon') &&
-    js.includes('rover.js?v=20261221-dungeon') &&
-    js.includes('lightsout.js?v=20261221-dungeon')],
+    html.includes('styles.css?v=20261221-dungeon-fixes') &&
+    html.includes('app.js?v=20261221-dungeon-fixes') &&
+    js.includes('rover.js?v=20261221-dungeon-fixes') &&
+    js.includes('lightsout.js?v=20261221-dungeon-fixes')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -591,7 +591,18 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-dungeon')],
+    js.includes('runner.js?v=20261221-dungeon-fixes')],
+  ['dungeon phone: help collapsed below actions, board fits, plain par labels',
+    dungeon.includes('<details class="dungeon-help">') &&
+    dungeon.includes('How it works &amp; stars') &&
+    dungeon.includes("help.open = window.matchMedia('(min-width: 760px)').matches") &&
+    css.includes('.dungeon .board { width: min(100%, 44dvh);') &&
+    css.includes('.dungeon-help { order: 3;') &&
+    dungeon.includes('Escape par ${fl.par} · Perfect run ${fl.perfectPar}') &&
+    dungeon.includes('Escape in ${f.par} moves.') &&
+    dungeon.includes('${f.perfectPar} moves + all gold + no damage.') &&
+    css.includes('.dungeon-hero-sword { right: -2%; bottom: -2%; }') &&
+    !css.includes('.dungeon-hero-sword { right: -8%; top: -6%; }')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&

@@ -1,11 +1,11 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-dungeon';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-dungeon';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-dungeon';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-dungeon';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-dungeon-fixes';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-dungeon-fixes';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-dungeon-fixes';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-dungeon-fixes';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-dungeon';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-dungeon-fixes';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -2036,8 +2036,8 @@ function renderLeaderboard() {
       <section class="rule-card" aria-label="Dungeon Crawler stars">
         <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>Dungeon Crawler</h4>
         <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
-        <div class="star-row"><span class="star-mark">★★</span><span>Within par + 4 moves</span></div>
-        <div class="star-row"><span class="star-mark">★★★</span><span>Perfect: perfect par, every gold coin, no damage</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Escape within Escape par + 4 moves</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Perfect run: Perfect-run moves or fewer, every gold coin, no damage</span></div>
       </section>
     </div>
     <div class="rule-notes">

@@ -439,9 +439,9 @@ const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SPRITES = {
-  hero: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 46 20v24l-14 12L18 44V20Z" fill="#2f6fd0" stroke="#dbeafe" stroke-width="3"/><circle cx="32" cy="26" r="9" fill="#ffd9a8"/><path d="M23 24a9 9 0 0 1 18 0l-4-8H27Z" fill="#8a5a2b"/><circle cx="28.5" cy="26" r="1.8" fill="#17202b"/><circle cx="35.5" cy="26" r="1.8" fill="#17202b"/><path d="M27 32q5 4 10 0" stroke="#17202b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M24 44h16" stroke="#ffd83d" stroke-width="4" stroke-linecap="round"/></svg>`,
-  skeleton: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="24" rx="15" ry="14" fill="#eef2e4" stroke="#9aa58c" stroke-width="2.5"/><circle cx="26" cy="24" r="4" fill="#17202b"/><circle cx="38" cy="24" r="4" fill="#17202b"/><path d="M28 34h8M29 34v5M35 34v5" stroke="#7c8770" stroke-width="2.4"/><path d="M22 46h20M24 52h16M32 40v14" stroke="#dfe6d2" stroke-width="4" stroke-linecap="round"/></svg>`,
-  slime: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50c0-18 10-32 22-32s22 14 22 32Z" fill="#35c46a" stroke="#b9ffd2" stroke-width="2.5"/><ellipse cx="24" cy="34" rx="6" ry="4" fill="#d9ffe6" opacity=".75"/><circle cx="26" cy="42" r="2.6" fill="#0b3520"/><circle cx="39" cy="42" r="2.6" fill="#0b3520"/><path d="M28 48q4 3 9 0" stroke="#0b3520" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
+  hero: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3c10 2 16 9 15 22l-3 10H20l-3-10C16 12 22 5 32 3Z" fill="#33507a" stroke="#a8c4e8" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="24" rx="10" ry="11.5" fill="#c98d5f"/><path d="M22 22c2-7 18-7 20 0l-2-7c-5-4-11-4-16 0Z" fill="#241a12"/><path d="M25 23l5 1.5M39 23l-5 1.5" stroke="#241a12" stroke-width="2" stroke-linecap="round"/><circle cx="27.5" cy="26" r="1.6" fill="#1c1410"/><circle cx="36.5" cy="26" r="1.6" fill="#1c1410"/><path d="M29 32.5h6" stroke="#6e4530" stroke-width="2" stroke-linecap="round"/><path d="M19 38h26l4 23H15Z" fill="#3d5f8f" stroke="#a8c4e8" stroke-width="2.5" stroke-linejoin="round"/><path d="M23 38v23M41 38v23" stroke="#c8d6ea" stroke-width="2.5"/><path d="M32 42l4 6-4 6-4-6Z" fill="#ffd23f" stroke="#9a7414" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+  skeleton: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24c0-11 6-18 14-18s14 7 14 18c0 6-3 10-7 12v6H25v-6c-4-2-7-6-7-12Z" fill="#d8dbe2" stroke="#7e8798" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="26" cy="24" rx="4.5" ry="5.5" fill="#10131c"/><ellipse cx="38" cy="24" rx="4.5" ry="5.5" fill="#10131c"/><path d="M32 28l-2.5 6h5Z" fill="#10131c"/><path d="M25 38h14M28 38v5M32 38v5M36 38v5" stroke="#596274" stroke-width="2" stroke-linecap="round"/><path d="M32 45v16M21 49c4 3 18 3 22 0M23 55c3.5 2.5 14.5 2.5 18 0" stroke="#d8dbe2" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  slime: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 53c-1-13 4-25 12-32 5-4 9-8 13-8 7 0 10 6 14 11 5 6 8 15 7 29Z" fill="#0f7a42" stroke="#8ff0b3" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="50" rx="20" ry="7" fill="#075c31" opacity=".55"/><ellipse cx="23" cy="29" rx="7" ry="4" fill="#eafff0" opacity=".8" transform="rotate(-24 23 29)"/><circle cx="43" cy="38" r="2.4" fill="#b9ffd2" opacity=".65"/><circle cx="18" cy="45" r="1.8" fill="#b9ffd2" opacity=".55"/><path d="M21 40l7 2.5M43 40l-7 2.5" stroke="#042b18" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="45" r="2.2" fill="#042b18"/><circle cx="38" cy="45" r="2.2" fill="#042b18"/><path d="M27 52l3-2 3 2 3-2 3 2" stroke="#042b18" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   key: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="12" fill="none" stroke="#ffd83d" stroke-width="6"/><path d="M33 33 52 52M44 44l8-2M50 50l7-2" stroke="#ffd83d" stroke-width="6" stroke-linecap="round"/></svg>`,
   gold: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="40" r="13" fill="#ffd83d" stroke="#b8860b" stroke-width="3"/><circle cx="41" cy="32" r="13" fill="#ffe873" stroke="#b8860b" stroke-width="3"/><path d="M41 24v16M36 29h10" stroke="#b8860b" stroke-width="3" stroke-linecap="round"/></svg>`,
   potion: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 8h10v12l9 12v20a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V32l9-12Z" fill="#3b1450" stroke="#e9d5ff" stroke-width="2.5"/><path d="M21 40h22v12a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4Z" fill="#ff3b6b"/><circle cx="28" cy="47" r="3" fill="#ffd3e0"/><circle cx="38" cy="51" r="2" fill="#ffd3e0"/></svg>`,
@@ -495,6 +495,8 @@ export function mountDungeon(root, hooks) {
             <button type="button" data-act="restart">↺ Restart</button>
             <button type="button" data-act="next" hidden>▶ Next floor</button>
           </div>
+          <details class="dungeon-help">
+            <summary>How it works &amp; stars</summary>
           <section class="rule-card dungeon-rules" aria-label="Dungeon Crawler rules">
             <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>How it works</h4>
             <div class="info-row"><span class="info-key">Move</span><span>Tap a glowing square (or arrow/WASD keys). Monsters move after you.</span></div>
@@ -508,16 +510,20 @@ export function mountDungeon(root, hooks) {
           </section>
           <section class="rule-card dungeon-stars" aria-label="Dungeon Crawler stars">
             <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+            <div class="info-row dungeon-par-note"></div>
             <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
-            <div class="star-row"><span class="star-mark">★★</span><span>Within par + 4 moves</span></div>
-            <div class="star-row"><span class="star-mark">★★★</span><span>Perfect: perfect par, every gold coin, no damage</span></div>
+            <div class="star-row"><span class="star-mark">★★</span><span>Escape within Escape par + 4 moves</span></div>
+            <div class="star-row"><span class="star-mark">★★★</span><span>Perfect run: Perfect-run moves or fewer, every gold coin, no damage</span></div>
             <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each floor. Undo is free and unlimited.</span></div>
           </section>
+          </details>
         </div>
       </div>
     </div>`;
 
   const $ = sel => root.querySelector(sel);
+  const helpEl = $('.dungeon-help');
+  if (helpEl) helpEl.addEventListener('toggle', () => { helpEl.dataset.touched = '1'; });
 
   function startFloor(index) {
     floorIndex = index;
@@ -585,10 +591,11 @@ export function mountDungeon(root, hooks) {
       if (floorIndex === 0)
         return `<b>${f.name}.</b> Tap a glowing square to step there. ` +
           `Grab the <b>key</b>, avoid ending a turn on <b>red squares</b> (the slime ` +
-          `patrols its row), then reach the exit. Par ${f.par} moves.` +
+          `patrols its row), then reach the exit. Escape par ${f.par} = escape in ${f.par} moves. ` +
+          `Perfect run ${f.perfectPar} = ${f.perfectPar} moves + all gold + no damage.` +
           (rec?.best ? ` ${bestLabel()}: ${rec.best.moves} moves.` : '');
-      return `<b>${f.name}.</b> ${f.blurb} Par ${f.par} · perfect ${f.perfectPar} ` +
-        `(every coin, no damage).` +
+      return `<b>${f.name}.</b> ${f.blurb} Escape par ${f.par} = escape in ${f.par} moves. ` +
+        `Perfect run ${f.perfectPar} = ${f.perfectPar} moves + all gold + no damage.` +
         (rec?.best
           ? ` ${bestLabel()}: ${rec.best.moves} moves` +
             (rec.last ? ` · last escape ${rec.last.moves}` : '') + '.'
@@ -602,7 +609,7 @@ export function mountDungeon(root, hooks) {
       return `<b>Find the key.</b> Skeletons step toward you each turn; slimes patrol. ` +
         `Red squares show where hits land.`;
     return `<b>Key in hand — escape!</b> ${state.goldTaken}/${p.gold.length} gold. ` +
-      `Par ${f.par}, you are at ${state.moves}.`;
+      `Escape par ${f.par} moves; you are at ${state.moves}.`;
   }
 
   function cellContent(x, y) {
@@ -681,17 +688,25 @@ export function mountDungeon(root, hooks) {
       b.className = 'level-tab' + (i === floorIndex ? ' active' : '');
       const st = hooks.getStars(fl.id);
       b.innerHTML = `<span class="lane-main">${fl.name}${st ? ' ' + '★'.repeat(st) : ''}</span>` +
-        `<span class="lane-sub">par ${fl.par} · perfect ${fl.perfectPar}</span>`;
+        `<span class="lane-sub">Escape par ${fl.par} · Perfect run ${fl.perfectPar}</span>`;
       b.title = fl.blurb;
       b.onclick = () => { hooks.beep('tap'); startFloor(i); };
       tabs.appendChild(b);
     });
     $('.coach').innerHTML = coachText();
+    const help = $('.dungeon-help');
+    if (help && !help.dataset.touched)
+      help.open = window.matchMedia('(min-width: 760px)').matches;
+    const parNote = $('.dungeon-par-note');
+    if (parNote) parNote.innerHTML =
+      `<span class="info-key">Escape par ${f.par}</span><span>Escape in ${f.par} moves.</span>` +
+      `<span class="info-key">Perfect run ${f.perfectPar}</span>` +
+      `<span>${f.perfectPar} moves + all gold + no damage.</span>`;
     const rec = record();
     $('.dungeon-hud').innerHTML =
       `<span class="hud-chip dungeon-hearts" aria-label="${state.hp} of ${MAX_HP} hearts">` +
       `${'❤️'.repeat(state.hp)}${'🖤'.repeat(MAX_HP - state.hp)}</span>` +
-      `<span class="hud-chip">Moves ${state.moves} · par ${f.par}</span>` +
+      `<span class="hud-chip">Moves ${state.moves} · Escape par ${f.par}</span>` +
       `<span class="hud-chip">🪙 ${state.goldTaken}/${p.gold.length}</span>` +
       `<span class="hud-chip">${state.hasKey ? '🔑 Key' : '🔒 No key'}</span>` +
       (state.hasSword ? '<span class="hud-chip">🗡️ Sword</span>' : '') +
