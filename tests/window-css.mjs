@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-board-fix') &&
-    html.includes('app.js?v=20261221-board-fix') &&
-    js.includes('rover.js?v=20261221-board-fix') &&
-    js.includes('lightsout.js?v=20261221-board-fix')],
+    html.includes('styles.css?v=20261221-board-fit') &&
+    html.includes('app.js?v=20261221-board-fit') &&
+    js.includes('rover.js?v=20261221-board-fit') &&
+    js.includes('lightsout.js?v=20261221-board-fit')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-board-fix')],
+    js.includes('runner.js?v=20261221-board-fit')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -663,7 +663,7 @@ const checks = [
     css.includes('.board-main > .board-wrap {') &&
     css.includes('container-type: size;') &&
     css.includes('overflow: hidden;') &&
-    css.includes('width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),') &&
+    css.includes('calc((100cqh - var(--hud-reserve)) * var(--board-ratio, 1))') &&
     css.includes('.board-main > .board-wrap::before { display: none; }') &&
     css.includes('.window-body:has(> .board-game) { overflow: hidden; }')],
   ['divider in all five games with separator role and grip',
@@ -688,7 +688,7 @@ const checks = [
     css.includes('.board-game.side-hidden .board-main { grid-template-columns: minmax(0, 1fr); }')],
   ['phone horizontal divider sets board height budget',
     css.includes('.split-divider { height: 20px; margin: 0 0 8px; cursor: row-resize; }') &&
-    css.includes('width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh));') &&
+    css.includes('width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh *') &&
     css.includes('.dungeon { --phone-board-cap: 44; }') &&
     js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;') &&
     js.includes("(e.clientY - activeSplit.startY) / window.innerHeight * 100")],
@@ -1016,8 +1016,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['tiny kingdom asset version bumped beyond synthwave',
-    html.includes('styles.css?v=20261221-board-fix') &&
-    html.includes('app.js?v=20261221-board-fix')],
+    html.includes('styles.css?v=20261221-board-fit') &&
+    html.includes('app.js?v=20261221-board-fit')],
 
   ['kingdom window, icon, Start, taskbar wired as a game',
     html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&
@@ -1044,9 +1044,26 @@ const checks = [
   ['board pane stretches, fallback sizing cannot collapse',
     css.includes('.board-game .board-main { container-type: normal; }') &&
     /\.board-main > \.board-wrap \{[^}]*justify-self: stretch; align-self: stretch;[^}]*min-height: 260px;/s.test(css) &&
-    css.includes('width: min(100%, var(--board-max, 980px));') &&
-    css.indexOf('width: min(100%, var(--board-max, 980px));') <
+    css.includes('width: min(calc(100% - 6px), var(--board-max, 980px));') &&
+    css.indexOf('width: min(calc(100% - 6px), var(--board-max, 980px));') <
       css.indexOf('@supports (width: 1cqw)')],
+  // Always-fit regression (David Dec 21): Kingdom/Dungeon borders
+  // clipped until window grew large. HUD reserve must cover 3
+  // wrapped chip lines, board height exact via aspect-ratio, and
+  // the sizing formula must fit every pane size x board ratio.
+  ['board always fits pane: HUD reserve, exact aspect, math sweep',
+    css.includes('.board-main { --hud-reserve: 112px; }') &&
+    css.includes('aspect-ratio: var(--board-ratio, 1) / 1;') &&
+    css.includes('grid-auto-rows: minmax(0, 1fr);') &&
+    css.includes('width: min(calc(100cqw - 6px),') &&
+    css.includes('max-height: calc(var(--hud-reserve) - 7px);') &&
+    [230,320,480,700,1100].every(pw =>
+      [260,360,500,700,950].every(ph =>
+        [1, 8/6, 14/10, 2].every(ratio => {
+          const bw = Math.min(pw - 6, (ph - 112) * ratio, 1440);
+          return bw > 0 && bw <= pw - 6 && bw / ratio + 112 <= ph + 0.001;
+        }))) &&
+    css.includes('calc(var(--phone-board-cap, 42) * 1dvh *')],
   ['kingdom phone sticky board and End turn, synthwave surface',
     css.includes('.kingdom .board-wrap {') &&
     css.includes('.kingdom .kingdom-actions {') &&

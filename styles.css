@@ -5916,27 +5916,55 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
     border: 1px solid rgba(127, 127, 127, .28);
   }
   .board-main > .board-wrap::before { display: none; }
+  /* Always-fit (David Dec 21): board + HUD must sit ENTIRELY
+     inside the pane border at any window/split size, shrinking
+     as needed — Kingdom/Dungeon borders were clipped until the
+     window grew large. Causes: HUD chips wrap to 2-3 lines at
+     narrow widths (Kingdom/Dungeon carry up to 8 chips), far
+     past the old 58px reserve, and non-square boards ran a few
+     px taller than width/ratio from padding+gap. Fixes: reserve
+     112px for HUD (3 chip lines + margin), HUD scrolls internally
+     past that instead of pushing the board out, board height is
+     exactly width/ratio (aspect-ratio + 1fr rows, cells stretch),
+     and 6px safety inside the pane so border+glow stay in view. */
+  .board-main { --hud-reserve: 112px; }
+  .board-main .board {
+    aspect-ratio: var(--board-ratio, 1) / 1;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .board-main .cell, .board-main .lamp,
+  .board-main .dungeon-cell, .board-main .kingdom-cell {
+    aspect-ratio: auto; min-height: 0;
+  }
+  .board-main .hud {
+    max-height: calc(var(--hud-reserve) - 7px);
+    overflow-y: auto; scrollbar-width: thin;
+  }
   /* Fallback first: plain percentage sizing can never collapse.
      Container-unit sizing (pane-height aware) layers on top only
      where supported. */
   .board-main .board, .board-main .runner-canvas, .board-main .hud {
-    width: min(100%, var(--board-max, 980px));
-    max-height: calc(100% - 58px);
+    width: min(calc(100% - 6px), var(--board-max, 980px));
+    max-height: calc(100% - var(--hud-reserve));
     flex: none;
   }
+  .board-main .hud { max-height: calc(var(--hud-reserve) - 7px); }
   .board-main .runner-overlay {
     inset: auto; left: 50%; top: 50%;
-    width: min(100%, 1440px);
-    aspect-ratio: 2 / 1; transform: translate(-50%, -56%);
+    width: min(calc(100% - 6px), 1440px);
+    aspect-ratio: 2 / 1; transform: translate(-50%, calc(-50% - 24px));
   }
   @supports (width: 1cqw) {
     .board-main .board, .board-main .runner-canvas, .board-main .hud {
-      width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),
+      width: min(calc(100cqw - 6px),
+        calc((100cqh - var(--hud-reserve)) * var(--board-ratio, 1)),
         var(--board-max, 980px));
       max-height: none;
     }
+    .board-main .hud { max-height: calc(var(--hud-reserve) - 7px); }
     .board-main .runner-overlay {
-      width: min(100cqw, calc((100cqh - 58px) * 2), 1440px);
+      width: min(calc(100cqw - 6px),
+        calc((100cqh - var(--hud-reserve)) * 2), 1440px);
     }
   }
   .board-main .board-side { padding: 2px 2px 2px 12px; }
@@ -5960,7 +5988,18 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
   .board-game.splitting, .board-game.splitting * { cursor: row-resize !important; }
   /* Board height budget from the divider; sticky board + solid
      background means coach/actions are never covered. */
-  .board-game .board { width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh)); }
+  /* Ratio-aware: board HEIGHT stays within the divider budget
+     for wide (Dungeon) and square boards alike. */
+  .board-game .board {
+    width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh *
+      var(--board-ratio, 1)));
+    aspect-ratio: var(--board-ratio, 1) / 1;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .board-game .cell, .board-game .lamp,
+  .board-game .dungeon-cell, .board-game .kingdom-cell {
+    aspect-ratio: auto; min-height: 0;
+  }
   .runner .runner-canvas {
     width: min(100%, calc(var(--phone-board-cap, 40) * 2dvh));
     max-height: calc(var(--phone-board-cap, 40) * 1dvh);
