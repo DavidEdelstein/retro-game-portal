@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-tiny-kingdom') &&
-    html.includes('app.js?v=20261221-tiny-kingdom') &&
-    js.includes('rover.js?v=20261221-tiny-kingdom') &&
-    js.includes('lightsout.js?v=20261221-tiny-kingdom')],
+    html.includes('styles.css?v=20261221-split-pane') &&
+    html.includes('app.js?v=20261221-split-pane') &&
+    js.includes('rover.js?v=20261221-split-pane') &&
+    js.includes('lightsout.js?v=20261221-split-pane')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,19 +648,50 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-tiny-kingdom')],
-  // Board auto-size + side toggle (David Dec 21): board column is
-  // flexible, side panel fixed/scrolling, board sized by column,
-  // height x aspect, and max-tile cap; toggle hides the side.
-  ['boards scale with window: flexible board column, fixed side',
-    css.includes('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);') &&
+    js.includes('runner.js?v=20261221-split-pane')],
+  // Split pane (David Dec 21): IDE-style draggable divider, split is
+  // a percentage so window resize grows both panes proportionally;
+  // board contained in its pane, sized by pane width and height.
+  ['split pane: percentage columns, divider track, both sides grow',
+    css.includes('minmax(230px, min(var(--split), calc(100% - 227px))) 12px minmax(215px, 1fr);') &&
+    css.includes('.board-main { --split: 58%; }') &&
+    css.includes('.runner-main { --split: 68%; }') &&
+    css.includes('.dungeon-main, .kingdom-main { --split: 60%; }') &&
+    css.indexOf('minmax(230px, min(var(--split)') >
+      css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);')],
+  ['board contained in pane: pane-sized, overflow hidden, no cover',
+    css.includes('.board-main > .board-wrap {') &&
     css.includes('container-type: size;') &&
-    css.includes('width: min(100%, calc((100cqh - 54px) * var(--board-ratio, 1)),') &&
-    css.includes('var(--board-max, 980px));') &&
-    css.includes('.window-body:has(> .board-game) { overflow: hidden; }') &&
-    css.includes('.board-side {') &&
-    css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);') >
-      css.indexOf('.dungeon-main { display: grid; gap: 10px; }')],
+    css.includes('overflow: hidden;') &&
+    css.includes('width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),') &&
+    css.includes('.board-main > .board-wrap::before { display: none; }') &&
+    css.includes('.window-body:has(> .board-game) { overflow: hidden; }')],
+  ['divider in all five games with separator role and grip',
+    [rover, lights, runner, dungeon, kingdom].every(src =>
+      src.includes('class="split-divider" role="separator" tabindex="0"') &&
+      src.includes('aria-label="Resize game view and side panel"') &&
+      src.includes('class="split-grip"')) &&
+    css.includes('.split-divider {') && css.includes('cursor: col-resize;') &&
+    css.includes('touch-action: none;')],
+  ['divider drag: pointer capture, clamp, persist per game',
+    js.includes("e.target.closest('.split-divider')") &&
+    js.includes('divider.setPointerCapture(e.pointerId);') &&
+    js.includes('const SPLIT_MIN = 32, SPLIT_MAX = 78;') &&
+    js.includes("(e.clientX - rect.left) / rect.width * 100") &&
+    js.includes('store.splitPanes[id][phone ? \'p\' : \'d\']') &&
+    js.includes('applySavedSplits(); // restore each game\'s divider position')],
+  ['divider keyboard, reset, and side-hidden hides divider',
+    js.includes("e.key === 'ArrowRight' ? 2 : e.key === 'ArrowLeft' ? -2 : 0") &&
+    js.includes("if (e.key === 'Home') { e.preventDefault(); resetSplit(divider); return; }") &&
+    js.includes("document.addEventListener('dblclick'") &&
+    css.includes('.board-game.side-hidden .split-divider { display: none; }') &&
+    css.includes('.board-game.side-hidden .board-main { grid-template-columns: minmax(0, 1fr); }')],
+  ['phone horizontal divider sets board height budget',
+    css.includes('.split-divider { height: 20px; margin: 0 0 8px; cursor: row-resize; }') &&
+    css.includes('width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh));') &&
+    css.includes('.dungeon { --phone-board-cap: 44; }') &&
+    js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;') &&
+    js.includes("(e.clientY - activeSplit.startY) / window.innerHeight * 100")],
   ['side panel toggle in all five games, delegated, aria wired',
     [rover, lights, runner, dungeon, kingdom].every(src =>
       src.includes('class="side-toggle" aria-expanded="true">Hide side panel') &&
@@ -985,8 +1016,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['tiny kingdom asset version bumped beyond synthwave',
-    html.includes('styles.css?v=20261221-tiny-kingdom') &&
-    html.includes('app.js?v=20261221-tiny-kingdom')],
+    html.includes('styles.css?v=20261221-split-pane') &&
+    html.includes('app.js?v=20261221-split-pane')],
 
   ['kingdom window, icon, Start, taskbar wired as a game',
     html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&

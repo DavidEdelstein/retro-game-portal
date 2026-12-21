@@ -97,11 +97,14 @@ and who's playing is asked only when you open a game.
    too. In Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom the board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
-   scroll away from the board to press Run. On a computer, enlarging or
-   maximizing a game window grows the board/course to fill the space
-   (up to a sensible max tile size), and **Hide side panel** in every
-   game gives the board the whole window; **Show side panel** brings the
-   controls and instructions back. The taskbar switches between
+   scroll away from the board to press Run. On a computer, each game is
+   a split pane like an IDE: drag the divider between the game view and
+   the side panel to resize both (arrow keys work too, double-click
+   resets), and enlarging or maximizing the window grows both sides
+   proportionally with the board contained in its pane. On a phone the
+   divider is horizontal and sets the board's height. **Hide side panel**
+   in every game gives the board the whole window; **Show side panel**
+   brings the controls and instructions back. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you

@@ -450,6 +450,7 @@ export function mountRover(root, hooks) {
       <div class="rover-main board-main">
         <div class="board-wrap"><div class="board"></div>
           <div class="hud"></div></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="rover-side board-side">
           <div class="queue-label"></div>
           <div class="queue"></div>

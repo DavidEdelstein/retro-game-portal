@@ -262,6 +262,7 @@ export function mountRunner(root, hooks) {
           <div class="hud runner-hud"></div>
           <div class="runner-overlay" hidden></div>
         </div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="runner-side board-side">
           <div class="runner-rules rule-card" aria-label="Runner stars"></div>
           <div class="debug-row runner-actions">
@@ -791,7 +792,7 @@ export function mountRunner(root, hooks) {
   function isTypingTarget(e) {
     const el = e.target instanceof Element ? e.target : document.activeElement;
     return !!el && (el.matches('input, textarea, select') ||
-      el.isContentEditable);
+      el.isContentEditable || el.closest('.split-divider'));
   }
   const ACTION_KEYS = ['Space', 'ArrowUp', 'KeyW'];
   document.addEventListener('keydown', e => {

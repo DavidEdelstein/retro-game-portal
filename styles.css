@@ -5845,3 +5845,103 @@ html[data-theme="synthwave"] .kingdom-actions button[data-act="replay"] {
   .kingdom > .kingdom-head { flex: none; }
   .board-game .kingdom-cell { min-height: 0; }
 }
+
+/* ===== Split pane: draggable divider (David Dec 21) =====
+   IDE-style: game view | divider | side panel. The split is a
+   percentage, so resizing or maximizing the window expands BOTH
+   panes proportionally; the board is contained in its own pane
+   (sized by pane width AND pane height) and can never cover the
+   side panel text. Drag the divider, use arrow keys when it is
+   focused, double-click or Home resets. Hide side panel still
+   gives the board the whole window. Phone: horizontal divider
+   sets the sticky board's height budget. */
+.board-main { --split: 58%; }
+.dungeon-main, .kingdom-main { --split: 60%; }
+.runner-main { --split: 68%; }
+.split-divider {
+  position: relative; z-index: 5;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; outline: none;
+}
+.split-divider::before {
+  content: ""; position: absolute; background: var(--accent, #888);
+  opacity: .35; border-radius: 2px;
+}
+.split-grip {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--accent, #888); opacity: .55; border-radius: 999px;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.split-divider:hover .split-grip, .split-divider:focus-visible .split-grip,
+.split-divider.dragging .split-grip { opacity: 1; }
+.split-divider:focus-visible { outline: 2px solid var(--accent, #888); outline-offset: -2px; }
+.board-game.side-hidden .split-divider { display: none; }
+.board-game.splitting, .board-game.splitting * { user-select: none !important; }
+html[data-theme="pixel"] .split-grip,
+html[data-theme="terminal"] .split-grip { border-radius: 0; }
+
+@media (min-width: 760px) {
+  .board-game .board-main {
+    grid-template-columns:
+      minmax(230px, min(var(--split), calc(100% - 227px))) 12px minmax(215px, 1fr);
+    gap: 0; align-items: stretch;
+  }
+  .board-game.side-hidden .board-main { grid-template-columns: minmax(0, 1fr); }
+  .split-divider { cursor: col-resize; }
+  .split-divider::before { left: 50%; top: 6px; bottom: 6px; width: 2px; transform: translateX(-50%); }
+  .split-grip { width: 5px; height: 46px; }
+  .split-divider:hover .split-grip, .split-divider.dragging .split-grip {
+    transform: translate(-50%, -50%) scaleX(1.5);
+  }
+  .board-game.splitting, .board-game.splitting * { cursor: col-resize !important; }
+  /* The board pane: contained, integrated panel. Board + HUD are
+     sized by the PANE (cqw/cqh), never by the window, so they
+     cannot spill over the divider or the instructions. */
+  .board-main > .board-wrap {
+    container-type: size;
+    min-width: 0; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8px; border-radius: 10px;
+    background: rgba(127, 127, 127, .08);
+    border: 1px solid rgba(127, 127, 127, .28);
+  }
+  .board-main > .board-wrap::before { display: none; }
+  .board-main .board, .board-main .runner-canvas, .board-main .hud {
+    width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),
+      var(--board-max, 980px));
+    flex: none;
+  }
+  .board-main .runner-overlay {
+    inset: auto; left: 50%; top: 50%;
+    width: min(100cqw, calc((100cqh - 58px) * 2), 1440px);
+    aspect-ratio: 2 / 1; transform: translate(-50%, -56%);
+  }
+  .board-main .board-side { padding: 2px 2px 2px 12px; }
+  html[data-theme="pixel"] .board-main > .board-wrap,
+  html[data-theme="terminal"] .board-main > .board-wrap { border-radius: 0; }
+  html[data-theme="retro"] .board-main > .board-wrap { border-radius: 2px; }
+}
+
+@media (max-width: 759px) {
+  .rover { --phone-board-cap: 36; }
+  .lights { --phone-board-cap: 38; }
+  .runner { --phone-board-cap: 40; }
+  .dungeon { --phone-board-cap: 44; }
+  .kingdom { --phone-board-cap: 46; }
+  .split-divider { height: 20px; margin: 0 0 8px; cursor: row-resize; }
+  .split-divider::before { top: 50%; left: 18%; right: 18%; height: 2px; transform: translateY(-50%); }
+  .split-grip { width: 46px; height: 5px; }
+  .split-divider:hover .split-grip, .split-divider.dragging .split-grip {
+    transform: translate(-50%, -50%) scaleY(1.5);
+  }
+  .board-game.splitting, .board-game.splitting * { cursor: row-resize !important; }
+  /* Board height budget from the divider; sticky board + solid
+     background means coach/actions are never covered. */
+  .board-game .board { width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh)); }
+  .runner .runner-canvas {
+    width: min(100%, calc(var(--phone-board-cap, 40) * 2dvh));
+    max-height: calc(var(--phone-board-cap, 40) * 1dvh);
+  }
+}

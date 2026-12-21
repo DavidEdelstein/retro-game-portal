@@ -593,6 +593,7 @@ export function mountDungeon(root, hooks) {
           <div class="board dungeon-board"></div>
           <div class="hud dungeon-hud"></div>
         </div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="dungeon-side board-side">
           <div class="dungeon-choice" hidden>
             <b>🧪 Potion found!</b>
@@ -1038,7 +1039,8 @@ export function mountDungeon(root, hooks) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (!dungeonIsTopmost()) return;
     const el = e.target instanceof Element ? e.target : document.activeElement;
-    if (el && (el.matches('input, textarea, select') || el.isContentEditable))
+    if (el && (el.matches('input, textarea, select') || el.isContentEditable ||
+        el.closest('.split-divider')))
       return;
     if (KEY_DIRS[e.code]) {
       e.preventDefault();

@@ -190,6 +190,7 @@ export function mountLightsOut(root, hooks) {
       <div class="lights-main board-main">
         <div class="board-wrap lights-board-wrap"><div class="board lights-board"></div>
           <div class="hud lights-hud"></div></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="lights-side board-side">
           <div class="lights-rules rule-card" aria-label="Lights Out stars">
             <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>

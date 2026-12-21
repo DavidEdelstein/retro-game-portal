@@ -1,12 +1,12 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-tiny-kingdom';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-tiny-kingdom';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-tiny-kingdom';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-tiny-kingdom';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-tiny-kingdom';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-split-pane';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-split-pane';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-split-pane';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-split-pane';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-split-pane';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-tiny-kingdom';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-split-pane';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1350,6 +1350,164 @@ document.addEventListener('click', e => {
   btn.setAttribute('aria-expanded', String(!hidden));
   btn.textContent = hidden ? 'Show side panel' : 'Hide side panel';
 });
+
+// Split pane (David Dec 21): IDE-style draggable divider between the
+// game view and the side panel in every game. Desktop: the split is
+// a percentage, so resizing/maximizing the window grows BOTH panes
+// proportionally and the board stays contained in its pane. Phone:
+// the divider is horizontal and sets the board's height budget
+// (dvh), so the sticky board never covers coach or actions.
+// Drag, arrow keys, or double-click/Home to reset. The chosen split
+// persists per game, desktop and phone separately.
+const SPLIT_MIN = 32, SPLIT_MAX = 78;
+const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;
+const SPLIT_DEFAULTS = { rover: 58, lights: 58, runner: 68, dungeon: 60, kingdom: 60 };
+const PHONE_BOARD_DEFAULTS = { rover: 36, lights: 38, runner: 40, dungeon: 44, kingdom: 46 };
+const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function splitGameId(el) {
+  const win = el.closest('.window');
+  return win ? win.id.replace(/^win-/, '') : null;
+}
+function applySplit(divider, value, phone) {
+  const game = divider.closest('.board-game');
+  const main = divider.closest('.board-main');
+  if (!game || !main) return;
+  if (phone) {
+    game.style.setProperty('--phone-board-cap', String(value));
+    divider.setAttribute('aria-orientation', 'horizontal');
+    divider.setAttribute('aria-valuemin', String(PHONE_BOARD_MIN));
+    divider.setAttribute('aria-valuemax', String(PHONE_BOARD_MAX));
+  } else {
+    main.style.setProperty('--split', value + '%');
+    divider.setAttribute('aria-orientation', 'vertical');
+    divider.setAttribute('aria-valuemin', String(SPLIT_MIN));
+    divider.setAttribute('aria-valuemax', String(SPLIT_MAX));
+  }
+  divider.setAttribute('aria-valuenow', String(Math.round(value)));
+}
+function persistSplit(divider, value, phone) {
+  const id = splitGameId(divider);
+  if (!id) return;
+  if (!store.splitPanes || typeof store.splitPanes !== 'object') store.splitPanes = {};
+  if (!store.splitPanes[id]) store.splitPanes[id] = {};
+  store.splitPanes[id][phone ? 'p' : 'd'] = Math.round(value * 10) / 10;
+  save();
+}
+function resetSplit(divider) {
+  const id = splitGameId(divider);
+  const game = divider.closest('.board-game');
+  const main = divider.closest('.board-main');
+  if (main) main.style.removeProperty('--split');
+  if (game) game.style.removeProperty('--phone-board-cap');
+  if (id && store.splitPanes) { delete store.splitPanes[id]; save(); }
+  const phone = isPhone();
+  divider.setAttribute('aria-orientation', phone ? 'horizontal' : 'vertical');
+  divider.setAttribute('aria-valuenow',
+    String(phone ? (PHONE_BOARD_DEFAULTS[id] || 42) : (SPLIT_DEFAULTS[id] || 58)));
+}
+function applySavedSplits() {
+  document.querySelectorAll('.split-divider').forEach(divider => {
+    const id = splitGameId(divider);
+    const saved = (store.splitPanes && store.splitPanes[id]) || {};
+    if (Number.isFinite(saved.d))
+      applySplit(divider, clampNum(saved.d, SPLIT_MIN, SPLIT_MAX), false);
+    if (Number.isFinite(saved.p))
+      applySplit(divider, clampNum(saved.p, PHONE_BOARD_MIN, PHONE_BOARD_MAX), true);
+    if (!Number.isFinite(saved.d) && !Number.isFinite(saved.p)) {
+      resetSplit(divider);
+      return;
+    }
+    // Aria describes the divider in the current form factor, even
+    // when only the other form factor has a saved split.
+    const phone = isPhone();
+    const current = phone ? saved.p : saved.d;
+    divider.setAttribute('aria-orientation', phone ? 'horizontal' : 'vertical');
+    divider.setAttribute('aria-valuemin',
+      String(phone ? PHONE_BOARD_MIN : SPLIT_MIN));
+    divider.setAttribute('aria-valuemax',
+      String(phone ? PHONE_BOARD_MAX : SPLIT_MAX));
+    divider.setAttribute('aria-valuenow', String(Math.round(
+      Number.isFinite(current) ? current
+        : (phone ? (PHONE_BOARD_DEFAULTS[id] || 42)
+                 : (SPLIT_DEFAULTS[id] || 58)))));
+  });
+}
+let activeSplit = null;
+document.addEventListener('pointerdown', e => {
+  const divider = e.target.closest('.split-divider');
+  if (!divider) return;
+  const game = divider.closest('.board-game');
+  const main = divider.closest('.board-main');
+  if (!game || !main || game.classList.contains('side-hidden')) return;
+  e.preventDefault();
+  divider.focus({ preventScroll: true });
+  const phone = isPhone();
+  const id = splitGameId(divider);
+  const saved = (store.splitPanes && store.splitPanes[id]) || {};
+  activeSplit = {
+    divider, main, game, phone, id,
+    startX: e.clientX, startY: e.clientY,
+    startValue: phone
+      ? (Number.isFinite(saved.p) ? saved.p : (PHONE_BOARD_DEFAULTS[id] || 42))
+      : (Number.isFinite(saved.d) ? saved.d : (SPLIT_DEFAULTS[id] || 58)),
+    value: null,
+  };
+  divider.setPointerCapture(e.pointerId);
+  divider.classList.add('dragging');
+  game.classList.add('splitting');
+});
+document.addEventListener('pointermove', e => {
+  if (!activeSplit) return;
+  const { divider, main, phone } = activeSplit;
+  let value;
+  if (phone) {
+    value = clampNum(activeSplit.startValue +
+      (e.clientY - activeSplit.startY) / window.innerHeight * 100,
+      PHONE_BOARD_MIN, PHONE_BOARD_MAX);
+  } else {
+    const rect = main.getBoundingClientRect();
+    if (!rect.width) return;
+    value = clampNum((e.clientX - rect.left) / rect.width * 100,
+      SPLIT_MIN, SPLIT_MAX);
+  }
+  activeSplit.value = value;
+  applySplit(divider, value, phone);
+});
+function endSplitDrag() {
+  if (!activeSplit) return;
+  const { divider, game, phone, value } = activeSplit;
+  divider.classList.remove('dragging');
+  game.classList.remove('splitting');
+  if (value != null) persistSplit(divider, value, phone);
+  activeSplit = null;
+}
+document.addEventListener('pointerup', endSplitDrag);
+document.addEventListener('pointercancel', endSplitDrag);
+document.addEventListener('dblclick', e => {
+  const divider = e.target.closest('.split-divider');
+  if (divider) resetSplit(divider);
+});
+document.addEventListener('keydown', e => {
+  const divider = e.target.closest && e.target.closest('.split-divider');
+  if (!divider) return;
+  const phone = isPhone();
+  const id = splitGameId(divider);
+  const saved = (store.splitPanes && store.splitPanes[id]) || {};
+  let value = phone
+    ? (Number.isFinite(saved.p) ? saved.p : (PHONE_BOARD_DEFAULTS[id] || 42))
+    : (Number.isFinite(saved.d) ? saved.d : (SPLIT_DEFAULTS[id] || 58));
+  if (e.key === 'Home') { e.preventDefault(); resetSplit(divider); return; }
+  const step = phone
+    ? (e.key === 'ArrowDown' ? 2 : e.key === 'ArrowUp' ? -2 : 0)
+    : (e.key === 'ArrowRight' ? 2 : e.key === 'ArrowLeft' ? -2 : 0);
+  if (!step) return;
+  e.preventDefault();
+  value = phone
+    ? clampNum(value + step, PHONE_BOARD_MIN, PHONE_BOARD_MAX)
+    : clampNum(value + step, SPLIT_MIN, SPLIT_MAX);
+  applySplit(divider, value, phone);
+  persistSplit(divider, value, phone);
+});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !startMenu.hidden) {
     startMenu.hidden = true;
@@ -2347,6 +2505,7 @@ ensureLightsMounted();
 ensureRunnerMounted();
 ensureDungeonMounted();
 ensureKingdomMounted();
+applySavedSplits(); // restore each game's divider position
 
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
