@@ -97,4 +97,4 @@ collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
 - Cross-device sync ever, or is one main machine the arcade cabinet?
 
 ## Style reference (David, 2026-12-20)
-Retro desktop-OS portal, after Multiplier.fm (https://multiplier.fm/episodes/mfm-004/): simulated Windows 95-style desktop — game icons on a desktop, games/leaderboard/profiles open as windows with title bars, taskbar/start/clock. Take the style, not the chaos: tidy, big tap targets, readable type, phone-first. Capture only; shell build still waits on Memory Chip verdict + skin decision.
+Retro desktop-OS portal, after Multiplier.fm (https://multiplier.fm/episodes/mfm-004/): desktop-OS structure (icons, windows, taskbar/start/clock) with vaporwave colors — David clarified Dec 20 night that retro meant Multiplier's cool colors, not gray/teal office look; first shipped version read boring for kids and was restyled (sunset gradient, synthwave grid, chrome title, per-game accent title bars, candy buttons). Take the style, not the chaos: tidy, big tap targets, readable type, phone-first.

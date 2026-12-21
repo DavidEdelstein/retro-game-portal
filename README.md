@@ -1,9 +1,10 @@
 # Retro Game Portal
 
-A family game computer in the browser: a tidy simulated Windows 95 desktop
-(teal background, icons, windows with title bars, taskbar, Start menu, clock)
-holding arcade and brain-burner games for kids ages 6–15. Phone-first, big
-tap targets, readable type — retro style, not retro chaos.
+A family game computer in the browser: a vaporwave retro desktop — sunset
+gradient, synthwave grid, chrome title, glowing game icons, windows with
+colorful gradient title bars, taskbar, Start menu, clock — holding arcade and
+brain-burner games for kids ages 6–15. Phone-first, big tap targets, readable
+type: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
 ready for GitHub Pages as-is.
@@ -43,7 +44,7 @@ backlog for what ships next.
 
 ```
 index.html        desktop, icons, windows, taskbar
-styles.css        retro desktop theme, phone-first
+styles.css        vaporwave retro desktop theme, phone-first
 app.js            window manager, profiles, leaderboard, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
