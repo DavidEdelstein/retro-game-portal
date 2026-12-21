@@ -2354,3 +2354,104 @@ html[data-theme="cyberdeck"] .lights-actions button[data-act="new"]::before {
 @media (prefers-reduced-motion: reduce) {
   .lamp.on .lamp-halo, .lamp.flipped svg, .lamp.hinted { animation: none; }
 }
+
+/* ---- Phone game layout: board + actions always in view ----
+   David Dec 21: on a phone, bigger Rover levels forced a scroll
+   fight — scroll down to commands/Run, then scroll back up fast
+   to watch the rover. Desktop side-by-side is fine and unchanged.
+   On phone the board (with HUD) sticks to the top of the window
+   body and the action bar sticks to the bottom, so building,
+   stepping, and running all happen with the board in view.
+   rover-main/lights-main become block flow on phone: as grid
+   items the board would be trapped in its own row and sticky
+   could not travel while the commands scroll beneath it. */
+@media (max-width: 759px) {
+  #win-rover .window-body, #win-lights .window-body { padding: 10px; }
+  .rover, .lights { --sticky-bg: #ffe9f8; }
+  .rover-levels, .lights-lanes { padding-bottom: 6px; margin-bottom: 2px; }
+  .level-tab { min-height: 44px; padding: 5px 11px; font-size: 14px; }
+  .rover .coach, .lights .coach {
+    padding: 7px 10px; margin-bottom: 8px;
+    font-size: 14px; line-height: 1.35;
+  }
+  .rover-main, .lights-main { display: block; }
+
+  /* Sticky board + HUD. Solid theme background (below) so commands
+     scrolling underneath never show through; negative margins bleed
+     it across the window-body padding. Board size is budgeted in
+     dvh so board + HUD + action bar + titlebar + taskbar always
+     leave a usable strip of commands visible. */
+  .rover .board-wrap, .lights .board-wrap {
+    position: sticky; top: -10px; z-index: 20;
+    margin: 0 -10px 10px; padding: 8px 10px 9px;
+    background: var(--sticky-bg);
+    box-shadow: 0 10px 18px rgba(10, 0, 40, .35);
+  }
+  .rover .board {
+    width: min(100%, 44dvh); margin-inline: auto;
+    padding: 9px; gap: 3px;
+  }
+  .lights .board {
+    width: min(100%, 46dvh); margin-inline: auto;
+    padding: 9px; gap: 5px;
+  }
+  .rover .cell { min-height: 0; }
+  .lights .lamp { min-height: 0; }
+  .hud {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin-top: 7px; padding: 5px 8px; font-size: 13px; gap: 5px;
+  }
+  .hud::-webkit-scrollbar { display: none; }
+  .hud-chip { padding: 1px 7px; }
+
+  /* Commands scroll beneath the board; the note moves above the
+     action bar so the sticky bar is the last thing in flow. */
+  .rover-side, .lights-side { display: flex; flex-direction: column; }
+  .queue-label { order: 1; margin-bottom: 4px; font-size: 14px; }
+  .queue { order: 2; min-height: 48px; padding: 7px; margin-bottom: 8px; gap: 5px; }
+  .chip { padding: 5px 9px; font-size: 13.5px; }
+  .cmds {
+    order: 3; display: grid; gap: 7px; padding: 8px; margin-bottom: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));
+  }
+  .cmd { min-height: 52px; padding: 7px 8px; font-size: 14.5px; }
+  .loop-row { order: 4; padding: 8px; margin-bottom: 8px; gap: 6px; }
+  .rover-note { order: 5; margin: 2px 0 8px; font-size: 13.5px; }
+  .lights-rules { order: 1; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; }
+  .lights-tips { order: 2; padding: 9px 11px; margin-bottom: 8px; font-size: 14px; }
+  .lights-side .rover-note { order: 3; }
+
+  /* Sticky action bar: RUN hero + Step + Reset (+ Hint/Undo) always
+     reachable above the taskbar, board already in view on press —
+     no scroll jump. Solid background, above scrolling commands,
+     below the sticky board if they ever meet. */
+  .rover .debug-row, .lights .lights-actions {
+    order: 6; position: sticky; bottom: -10px; z-index: 21;
+    margin: 0 -10px -10px; padding: 8px 10px 12px;
+    background: var(--sticky-bg);
+    box-shadow: 0 -10px 18px rgba(10, 0, 40, .35);
+    display: grid; gap: 6px; align-items: stretch;
+  }
+  .rover .debug-row { grid-template-columns: .82fr .95fr 1.55fr .95fr .95fr; }
+  .lights .lights-actions { grid-template-columns: 1.55fr .95fr .95fr .95fr; margin-bottom: -10px; }
+  .rover .debug-row button, .lights .lights-actions button {
+    min-width: 0; min-height: 54px; padding: 7px 4px;
+    font-size: 14px; gap: 4px;
+  }
+  .rover .debug-row button::before, .lights .lights-actions button::before { display: none; }
+  .rover .debug-row button[data-act="run"] {
+    min-height: 60px; padding: 8px 6px; font-size: 19px;
+  }
+  .lights .lights-actions button[data-act="new"] {
+    min-height: 60px; padding: 8px 6px; font-size: 17px;
+  }
+  .rover .debug-row button[data-act="step"],
+  .lights .lights-actions button[data-act="tips"] { min-height: 54px; padding: 7px 4px; font-size: 14px; }
+}
+/* Sticky surfaces match each theme's window background. */
+@media (max-width: 759px) {
+  html[data-theme="sleek"] .rover, html[data-theme="sleek"] .lights { --sticky-bg: #101a2a; }
+  html[data-theme="terminal"] .rover, html[data-theme="terminal"] .lights { --sticky-bg: #1c2520; }
+  html[data-theme="arcade"] .rover, html[data-theme="arcade"] .lights { --sticky-bg: #141a3a; }
+  html[data-theme="cyberdeck"] .rover, html[data-theme="cyberdeck"] .lights { --sticky-bg: #08131a; }
+}

@@ -22,8 +22,12 @@ ready for GitHub Pages as-is.
    maximize/restore with the ▢ button (or double-click the title bar). Every
    window opens at its full content height, on first open and on reopen, and
    always stays above the taskbar; taller content scrolls inside, so every
-   control is reachable. On a phone they open near-fullscreen above the taskbar. The
-   taskbar switches between open windows.
+   control is reachable. On a phone they open near-fullscreen above the taskbar,
+   and in Rover Commands and Lights Out the board sticks to the top of the
+   window while the action bar (Run/Step/Reset/Hint/Undo, or New/Hint/Tips/
+   Reset) sticks to the bottom — commands scroll between them, so you never
+   scroll away from the board to press Run. The taskbar switches between
+   open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you
    can debug. The red chip is the command that bumped. **Reset** keeps your

@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-phone-windows';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-phone-windows';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-phone-rover';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-phone-rover';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];

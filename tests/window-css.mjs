@@ -258,6 +258,36 @@ const checks = [
   ['freeform icon layer lets desktop clicks through',
     /#icons\.freeform \{[^}]*pointer-events: none;/s.test(css) &&
     css.includes('#icons.freeform .icon {')],
+  // Phone Rover layout (David Dec 21): no scroll fight between board
+  // and commands/Run. Board+HUD sticky top, action bar sticky bottom,
+  // desktop side-by-side untouched.
+  ['phone rover board sticks to top of window body',
+    /@media \(max-width: 759px\) \{[\s\S]*?\.rover \.board-wrap, \.lights \.board-wrap \{\s*position: sticky; top: -10px; z-index: 20;/s.test(css)],
+  ['phone rover action bar sticks to bottom above taskbar',
+    /\.rover \.debug-row, \.lights \.lights-actions \{\s*order: 6; position: sticky; bottom: -10px; z-index: 21;/s.test(css)],
+  ['phone main is block flow so sticky board can travel',
+    css.includes('.rover-main, .lights-main { display: block; }') &&
+    css.includes('@media (min-width: 760px) { .rover-main { grid-template-columns: minmax(300px, 420px) 1fr; } }')],
+  ['phone board size budgeted in dvh, cells can shrink',
+    css.includes('width: min(100%, 44dvh);') &&
+    css.includes('width: min(100%, 46dvh);') &&
+    css.includes('.rover .cell { min-height: 0; }')],
+  ['phone sticky surfaces solid in every theme',
+    css.includes('--sticky-bg: #ffe9f8;') &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      css.includes(`html[data-theme="${id}"] .rover, html[data-theme="${id}"] .lights { --sticky-bg:`)) &&
+    css.includes('background: var(--sticky-bg);')],
+  ['phone RUN stays hero in sticky bar, all actions one row',
+    css.includes('grid-template-columns: .82fr .95fr 1.55fr .95fr .95fr;') &&
+    /\.rover \.debug-row button\[data-act="run"\] \{\s*min-height: 60px; padding: 8px 6px; font-size: 19px;/s.test(css)],
+  ['phone command palette is a big-target grid',
+    css.includes('grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));') &&
+    css.includes('.cmd { min-height: 52px;')],
+  ['asset version bumped for phone rover layout',
+    html.includes('styles.css?v=20261221-phone-rover') &&
+    html.includes('app.js?v=20261221-phone-rover') &&
+    js.includes('rover.js?v=20261221-phone-rover') &&
+    js.includes('lightsout.js?v=20261221-phone-rover')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
