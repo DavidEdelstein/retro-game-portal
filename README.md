@@ -109,7 +109,7 @@ on that device only.
    results; guest play earns no saved stars or bests, only session bests. Nothing is locked; stars are for
    chasing. The **Leaderboard** window shows family totals up top, then
    one retro file-folder per game — Rover per-level, Lights Out per-lane,
-   Runner per-mechanic-and-lane — tap a folder tab to open its chart.
+   Runner per-mechanic-and-lane — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
 7. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
    instantly, no reload. Eleven looks, each with its own desktop scene:

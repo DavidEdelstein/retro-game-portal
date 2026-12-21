@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-minimize';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-minimize';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-minimize';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-readable-rules';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-readable-rules';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-readable-rules';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1714,9 +1714,15 @@ function renderLeaderboard() {
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
   const leader = game => {
-    const top = ranked.reduce((best, p) =>
-      gameStars(p, game) > gameStars(best, game) ? p : best, ranked[0]);
-    return `${escapeHtml(top.name)} ★ ${gameStars(top, game)}`;
+    const scores = ranked.map(p => ({ p, stars: gameStars(p, game) }));
+    const topStars = Math.max(...scores.map(score => score.stars));
+    if (topStars === 0) return 'No stars yet';
+    const leaders = scores.filter(score => score.stars === topStars)
+      .map(score => escapeHtml(score.p.name));
+    if (leaders.length === 1) return `${leaders[0]} ★ ${topStars}`;
+    const shown = leaders.slice(0, 2).join(' + ');
+    const rest = leaders.length > 2 ? ` + ${leaders.length - 2} more` : '';
+    return `Tied: ${shown}${rest} ★ ${topStars}`;
   };
   let html = '<h3>🏆 Family total stars</h3><div class="board-scroll">' +
     '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th></tr>';
@@ -1765,7 +1771,32 @@ function renderLeaderboard() {
   html += boardFolder('runner', '🏃', 'Runner — best stars and distance per mechanic and lane',
     `${leader('runner')} · ${MECHANICS.length * RUNNER_LANES.length} boards`, runnerTable);
 
-  html += '<p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Every game also tracks your own best and last result — beat your best. Everything is always open — stars are for chasing, not gating.</p>';
+  html += `<h3 class="info-section-title">How stars work</h3>
+    <div class="rule-cards">
+      <section class="rule-card" aria-label="Rover Commands stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">🤖</span>Rover Commands</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Finish the mission</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Finish at or under par chips</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Par chips, no bumps</span></div>
+      </section>
+      <section class="rule-card" aria-label="Lights Out stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">◉</span>Lights Out</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
+      </section>
+      <section class="rule-card" aria-label="Runner stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">🏃</span>Runner</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Chill 100m · Normal 150m · Turbo 200m</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Chill 250m · Normal 350m · Turbo 450m</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Chill 500m · Normal 700m · Turbo 900m</span></div>
+        <p class="rule-card-note">Same distances in Flip, Jump, and Hold.</p>
+      </section>
+    </div>
+    <div class="rule-notes">
+      <p class="mini-note"><span aria-hidden="true">🎯</span><span><b>Beat your best.</b> Every game saves your best and last result.</span></p>
+      <p class="mini-note"><span aria-hidden="true">🔓</span><span><b>Nothing is locked.</b> Stars are for chasing, not gating.</span></p>
+    </div>`;
   root.innerHTML = html;
   root.querySelectorAll('[data-board-folder]').forEach(head => {
     head.addEventListener('click', () => {

@@ -190,11 +190,12 @@ export function mountLightsOut(root, hooks) {
         <div class="board-wrap lights-board-wrap"><div class="board lights-board"></div>
           <div class="hud lights-hud"></div></div>
         <div class="lights-side">
-          <div class="lights-rules">
-            <b>Stars:</b> solve = ★ · within par + 3 moves = ★★ ·
-            par or better with no hints = ★★★<br>
-            <b>Beat your best:</b> fewest moves on each lane (guests chase
-            a session best).
+          <div class="lights-rules rule-card" aria-label="Lights Out stars">
+            <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+            <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
+            <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
+            <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
+            <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each lane. Guests chase a session best.</span></div>
           </div>
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
@@ -202,23 +203,20 @@ export function mountLightsOut(root, hooks) {
             <button type="button" data-act="tips" aria-expanded="false">${orbMini} Tips</button>
             <button type="button" data-act="reset">↺ Reset</button>
           </div>
-          <div class="lights-tips" hidden>
-            <b>Chase the lights down.</b>
-            <ul>
-              <li>Work from the top row down: tap the lamp <b>below</b> each lit
-              lamp in the row above. That turns the row above off.</li>
-              <li>Keep going down, row by row. Don't go back up — you'd relight
-              finished rows.</li>
-              <li>Corner lamps flip 3 lamps, edge lamps flip 4, middle lamps
-              flip 5. Corners are gentle; middles are chaos.</li>
-              <li>Tapping the same lamp twice undoes it completely. No move is
-              ever permanent.</li>
-              <li>The bottom row is the hard part: what's left there decides
-              which lamps to tap in the top row, then chase down again.</li>
-            </ul>
+          <div class="lights-tips rule-card" hidden aria-label="Lights Out tips">
+            <h4><span class="rule-card-icon" aria-hidden="true">◉</span>Chase the lights down</h4>
+            <ol class="tip-steps">
+              <li><span class="tip-num">1</span><span>Start at the top. Tap the lamp <b>below</b> each lit lamp.</span></li>
+              <li><span class="tip-num">2</span><span>Keep moving down, row by row. Don't go back up.</span></li>
+              <li><span class="tip-num">3</span><span><b>Flip counts:</b> corner 3 · edge 4 · middle 5.</span></li>
+              <li><span class="tip-num">4</span><span>Tap the same lamp twice to undo it.</span></li>
+              <li><span class="tip-num">5</span><span>Bottom row left over? Use it to choose the top-row taps, then chase down again.</span></li>
+            </ol>
           </div>
-          <p class="rover-note">Reset puts this same puzzle back to the start.
-          Hint rings one tap from a best-possible solution — hints are counted.</p>
+          <div class="rule-card game-note-card" aria-label="Lights Out reminders">
+            <div class="info-row"><span class="info-key">↺ Reset</span><span>Same puzzle, back to the start.</span></div>
+            <div class="info-row"><span class="info-key">✦ Hint</span><span>Rings one best-possible tap. Hints are counted.</span></div>
+          </div>
         </div>
       </div>
     </div>`;

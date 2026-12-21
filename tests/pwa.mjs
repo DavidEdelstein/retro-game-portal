@@ -107,7 +107,7 @@ const checks = [
     js.includes("getElementById('readme-install-btn')")],
   ['fallback install instructions cover desktop, Android, iOS',
     html.includes('install icon at the right end of the address bar') &&
-    html.includes('Android Chrome') && html.includes('Install app') &&
+    html.includes('>Android</span><span>Chrome') && html.includes('Install app') &&
     html.includes('Add to Home Screen')],
   ['installed app hides install UI and says offline-ready',
     js.includes("matchMedia('(display-mode: standalone)')") &&

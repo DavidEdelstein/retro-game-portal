@@ -21,7 +21,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-minimize">
+<link rel="stylesheet" href="styles.css?v=20261221-readable-rules">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
@@ -87,17 +87,50 @@ try {
     <header class="titlebar"><span>📄 README.txt — Notepad</span>
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close README">✕</button></span></header>
     <div class="window-body notepad">
-      <p><b>Game Portal</b></p>
-      <p>A family game computer. Open a game and it asks <b>Who's playing?</b> — pick your name so stars and bests save to the right person. The name chip in a game's title bar switches player mid-session. Windows minimize with the _ button to the taskbar and restore exactly as left; closing a window resets it to its default size and spot, and maximize is for that open session only. Drag icons to move them — on a phone, press and hold an icon to lift it; tap opens.</p>
-      <p><b>Rover Commands:</b> build a program out of command chips, press Run, and watch the rover obey. Step one command at a time to debug. Red chip = the command that bumped. The HUD tracks your best (stars, chips, bumps) and last result on each level.</p>
-      <p><b>Lights Out:</b> tap a lamp and it flips, along with the lamps above, below, left, and right. Turn every lamp off. Starter and Easy share the 3×3 board — Starter puzzles solve in 1–2 taps, Easy puzzles take 3 or more — then Medium 4×4 and Hard 5×5, with a Hint button and strategy tips. The HUD tracks your best (fewest moves) and last solve on each lane.</p>
-      <p><b>Runner:</b> one-button arcade running in three mechanics — <b>Flip</b> gravity to run on the ceiling, <b>Jump</b> the pillars, or <b>Hold</b> to rise and release to sink through the gaps. Chill, Normal, and Turbo lanes; obstacles are spaced fairly for top speed, so crashes are timing, not luck. Best distance and stars are saved per mechanic and lane, and the HUD counts down to your best.</p>
-      <p>Scores live on this device only — they do not sync between phones and computers yet.</p>
-      <p><b>Install Game Portal:</b> installed, it opens in its own window like an app and plays offline after the first load.</p>
-      <p><button type="button" class="primary install-btn" id="readme-install-btn">⬇ Install app</button></p>
-      <p class="install-status" id="readme-install-status" role="status"></p>
-      <p><b>Chrome / Edge on a computer:</b> click the install icon at the right end of the address bar (or ⋮ menu → <b>Install Game Portal</b> / <b>Apps → Install this site as an app</b>). <b>Android Chrome:</b> ⋮ menu → <b>Install app</b> (or <b>Add to Home screen</b>). <b>iPhone / iPad Safari:</b> Share → <b>Add to Home Screen</b>. If the Install button above is available, it does the same thing in one tap.</p>
-      <p class="muted">More games are on the backlog: a dungeon crawler, Tiny Kingdom, tactics, a card battler, Sokoban, and Picross.</p>
+      <p class="readme-title"><b>Game Portal</b> <span>A family game computer</span></p>
+      <section class="rule-card readme-card" aria-label="Getting started">
+        <h4><span class="rule-card-icon" aria-hidden="true">👥</span>Start here</h4>
+        <div class="info-row"><span class="info-key">Who's playing?</span><span>Pick your name when a game opens, so stars and bests save to the right person.</span></div>
+        <div class="info-row"><span class="info-key">Switch player</span><span>Tap the name chip in the game's title bar.</span></div>
+        <div class="info-row"><span class="info-key">Windows</span><span><b>_</b> minimizes to the taskbar and restores as left. Closing resets size and spot.</span></div>
+        <div class="info-row"><span class="info-key">Icons</span><span>Drag to move them. On a phone, press and hold to lift; tap opens.</span></div>
+      </section>
+      <div class="rule-cards readme-games">
+        <section class="rule-card" aria-label="Rover Commands">
+          <h4><span class="rule-card-icon" aria-hidden="true">🤖</span>Rover Commands</h4>
+          <p class="rule-card-lede">Build a program. Press Run. Watch the rover obey.</p>
+          <div class="info-row"><span class="info-key">Debug</span><span>Step one command at a time.</span></div>
+          <div class="info-row"><span class="info-key">Red chip</span><span>That command bumped.</span></div>
+          <div class="info-row"><span class="info-key">Best</span><span>Stars, then fewer chips, then fewer bumps.</span></div>
+        </section>
+        <section class="rule-card" aria-label="Lights Out">
+          <h4><span class="rule-card-icon" aria-hidden="true">◉</span>Lights Out</h4>
+          <p class="rule-card-lede">Tap a lamp to flip it and its neighbors. Turn every lamp off.</p>
+          <div class="info-row"><span class="info-key">Starter</span><span>3×3 · solves in 1–2 taps</span></div>
+          <div class="info-row"><span class="info-key">Easy</span><span>3×3 · takes 3+ taps</span></div>
+          <div class="info-row"><span class="info-key">Then</span><span>Medium 4×4 · Hard 5×5</span></div>
+          <div class="info-row"><span class="info-key">Help</span><span>Hint button + strategy tips.</span></div>
+        </section>
+        <section class="rule-card" aria-label="Runner">
+          <h4><span class="rule-card-icon" aria-hidden="true">🏃</span>Runner</h4>
+          <p class="rule-card-lede">One button. Three ways to run.</p>
+          <div class="info-row"><span class="info-key">Flip</span><span>Reverse gravity; run on the ceiling.</span></div>
+          <div class="info-row"><span class="info-key">Jump</span><span>Leap pillars — or run under ceiling blocks.</span></div>
+          <div class="info-row"><span class="info-key">Hold</span><span>Hold to rise, release to sink.</span></div>
+          <div class="info-row"><span class="info-key">Lanes</span><span>Chill · Normal · Turbo</span></div>
+        </section>
+      </div>
+      <p class="mini-note readme-note"><span aria-hidden="true">💾</span><span><b>Scores stay on this device.</b> They do not sync between phones and computers yet.</span></p>
+      <section class="rule-card readme-card" aria-label="Install Game Portal">
+        <h4><span class="rule-card-icon" aria-hidden="true">⬇</span>Install Game Portal</h4>
+        <p class="rule-card-lede">Installed, it opens in its own window like an app and plays offline after the first load.</p>
+        <p><button type="button" class="primary install-btn" id="readme-install-btn">⬇ Install app</button></p>
+        <p class="install-status" id="readme-install-status" role="status"></p>
+        <div class="info-row"><span class="info-key">Computer</span><span>Chrome / Edge: install icon at the right end of the address bar, or ⋮ → <b>Install Game Portal</b>.</span></div>
+        <div class="info-row"><span class="info-key">Android</span><span>Chrome ⋮ → <b>Install app</b> or <b>Add to Home screen</b>.</span></div>
+        <div class="info-row"><span class="info-key">iPhone / iPad</span><span>Safari Share → <b>Add to Home Screen</b>.</span></div>
+      </section>
+      <p class="mini-note readme-note"><span aria-hidden="true">🗂️</span><span><b>On the backlog:</b> dungeon crawler · Tiny Kingdom · tactics · card battler · Sokoban · Picross.</span></p>
     </div>
   </section>
 </main>
@@ -127,6 +160,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-minimize"></script>
+<script type="module" src="app.js?v=20261221-readable-rules"></script>
 </body>
 </html>

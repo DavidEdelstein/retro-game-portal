@@ -250,16 +250,17 @@ export function mountRunner(root, hooks) {
           <div class="runner-overlay" hidden></div>
         </div>
         <div class="runner-side">
-          <div class="runner-rules"></div>
+          <div class="runner-rules rule-card" aria-label="Runner stars"></div>
           <div class="debug-row runner-actions">
             <button type="button" data-act="go"></button>
             <button type="button" data-act="pause">❚❚ Pause</button>
             <button type="button" data-act="restart">↺ Restart</button>
           </div>
-          <p class="rover-note">Tap the course, tap the big button, or press
-          Space or ↑. P pauses. The HUD tracks your best and last run on this
-          mechanic and lane — beat your best and it flashes. Bests and stars
-          save under the current player; guests chase a session best.</p>
+          <div class="rule-card game-note-card" aria-label="Runner reminders">
+            <div class="info-row"><span class="info-key">Play</span><span>Tap the course or big button, or press Space / ↑.</span></div>
+            <div class="info-row"><span class="info-key">Pause</span><span>Press P.</span></div>
+            <div class="info-row"><span class="info-key">🎯 Best</span><span>HUD counts down to your best and flashes when you pass it. Guests chase a session best.</span></div>
+          </div>
         </div>
       </div>
     </div>`;
@@ -650,11 +651,13 @@ export function mountRunner(root, hooks) {
       `<span class="hud-chip${passedBest || prog.passed ? ' best-flash' : ''}">${progressText}</span>` +
       `<span class="hud-chip">${stars ? '★'.repeat(stars) : '☆'} Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m</span>`;
     $('.runner-rules').innerHTML =
-      `<b>Stars (${lane().name}):</b> ${lane().stars[0]}m = ★ · ` +
-      `${lane().stars[1]}m = ★★ · ${lane().stars[2]}m = ★★★<br>` +
-      `<b>Fair course:</b> gaps start roomy and condense every ` +
-      `${DENSITY_STEP_METERS}m down to a fairness floor — every gap can ` +
-      `still be crossed, landed, or threaded. Deaths are timing, not luck.`;
+      `<h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars · ${lane().name}</h4>` +
+      `<div class="star-row"><span class="star-mark">★</span><span>Reach ${lane().stars[0]}m</span></div>` +
+      `<div class="star-row"><span class="star-mark">★★</span><span>Reach ${lane().stars[1]}m</span></div>` +
+      `<div class="star-row"><span class="star-mark">★★★</span><span>Reach ${lane().stars[2]}m</span></div>` +
+      `<div class="info-row"><span class="info-key">Fair course</span>` +
+      `<span>Gaps condense every ${DENSITY_STEP_METERS}m to a fairness floor. ` +
+      `Every gap can still be crossed — deaths are timing, not luck.</span></div>`;
 
     const go = root.querySelector('[data-act="go"]');
     go.textContent = phase === 'running' ? `▶ ${mech().action}`

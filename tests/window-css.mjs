@@ -168,7 +168,7 @@ const checks = [
     lights.includes('Same 3×3 board as Easy') &&
     lights.includes('Same 3×3 board as Starter') &&
     lights.includes('lane-sub') && css.includes('.lane-sub') &&
-    html.includes('Starter puzzles solve in 1–2 taps')],
+    html.includes('3×3 · solves in 1–2 taps') && html.includes('3×3 · takes 3+ taps')],
   // Theme lab: eleven themes, instant switch, persisted, default vaporwave.
   ['eleven themes defined with names and vibes, no candy pop',
     ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro',
@@ -241,7 +241,7 @@ const checks = [
     html.includes('<title>Game Portal</title>') &&
     html.includes('<span class="chrome">Game Portal</span>') &&
     html.includes('<div class="start-head">Game Portal</div>') &&
-    html.includes('<p><b>Game Portal</b></p>') &&
+    html.includes('<p class="readme-title"><b>Game Portal</b>') &&
     readme.startsWith('# Game Portal')],
   ['old portal name is gone from user-facing files',
     !html.includes('Retro Game Portal') && !css.includes('Retro Game Portal') &&
@@ -312,7 +312,7 @@ const checks = [
     ['starter', 'easy', 'medium', 'hard'].every(id => lights.includes(`id: '${id}'`)) &&
     lights.includes('export function solveBoard') &&
     lights.includes('Chase the lights down') &&
-    lights.includes('within par + 3 moves = ★★')],
+    lights.includes('<span>Within par + 3 moves</span>')],
   ['lights stars save per lane, guest earns none, totals include lights',
     js.includes('p.stars.lights[laneId] = result.stars;') &&
     js.includes('guest play earns no saved stars or bests') &&
@@ -390,11 +390,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for minimize',
-    html.includes('styles.css?v=20261221-minimize') &&
-    html.includes('app.js?v=20261221-minimize') &&
-    js.includes('rover.js?v=20261221-minimize') &&
-    js.includes('lightsout.js?v=20261221-minimize')],
+  ['asset version bumped for readable rules',
+    html.includes('styles.css?v=20261221-readable-rules') &&
+    html.includes('app.js?v=20261221-readable-rules') &&
+    js.includes('rover.js?v=20261221-readable-rules') &&
+    js.includes('lightsout.js?v=20261221-readable-rules')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -555,7 +555,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-minimize')],
+    js.includes('runner.js?v=20261221-readable-rules')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -646,7 +646,7 @@ const checks = [
   ['leaderboard shows rover chips/bumps and lights best moves',
     js.includes('${best.chips} chips · ${best.bumps} bump') &&
     js.includes('best ${best.moves} moves') &&
-    js.includes('beat your best')],
+    js.includes('<b>Beat your best.</b>')],
   // QA Dec 21: batch player entry, auto-growing picker, board folders.
   ['batch entry keeps picker open, focus back in cleared box',
     js.includes('showPlayerGate(gameId, { focusAdd: true });') &&
@@ -736,6 +736,43 @@ const checks = [
   ['phone titlebar fits three 40px buttons plus player chip',
     css.includes('.win-close, .win-max, .win-min { width: 40px; height: 40px;') &&
     css.includes('.player-chip { max-width: 34%; }')],
+  // Leaderboard readability (David Dec 21): no zero-star leader,
+  // ties plain, star rules as infographic cards not a text wall.
+  ['folder subtitle: no leader crowned at zero stars',
+    js.includes("if (topStars === 0) return 'No stars yet';") &&
+    js.includes("`${leader('rover')} · ${LEVELS.length} levels`") &&
+    !js.includes('return `${escapeHtml(top.name)} ★ ${gameStars(top, game)}`;')],
+  ['folder subtitle: leader only above zero, ties named plainly',
+    js.includes('const topStars = Math.max(...scores.map(score => score.stars));') &&
+    js.includes('if (leaders.length === 1)') &&
+    js.includes('return `Tied: ${shown}${rest} ★ ${topStars}`;')],
+  ['leaderboard star rules are three infographic cards',
+    js.includes('How stars work') &&
+    js.includes('class="rule-cards"') &&
+    js.includes('aria-label="Rover Commands stars"') &&
+    js.includes('aria-label="Lights Out stars"') &&
+    js.includes('aria-label="Runner stars"') &&
+    js.includes('Chill 500m · Normal 700m · Turbo 900m') &&
+    !js.includes('Rover stars: finish = 1')],
+  ['rule cards scannable, theme-variable, phone single column',
+    css.includes('.rule-cards {') && css.includes('.star-row, .info-row {') &&
+    css.includes('background: var(--paper); color: var(--ink);') &&
+    css.includes('border: 2px solid var(--accent); border-radius: 10px;') &&
+    css.includes('.rule-cards, .rule-notes { grid-template-columns: 1fr; }') &&
+    css.includes('html[data-theme="pixel"] .rule-card')],
+  ['README window uses cards, install hooks preserved',
+    html.includes('class="rule-card readme-card"') &&
+    html.includes('class="rule-cards readme-games"') &&
+    html.includes('id="readme-install-btn"') &&
+    html.includes('id="readme-install-status"') &&
+    !html.includes('A family game computer. Open a game')],
+  ['game rule panels use star/info rows, no text walls',
+    lights.includes('class="lights-rules rule-card"') &&
+    lights.includes('class="tip-steps"') &&
+    runner.includes('class="runner-rules rule-card"') &&
+    runner.includes('Reach ${lane().stars[2]}m') &&
+    rover.includes('class="rule-card game-note-card"') &&
+    !lights.includes('solve = ★') && !runner.includes('= ★ ·')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

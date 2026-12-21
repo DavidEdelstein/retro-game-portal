@@ -460,7 +460,11 @@ export function mountRover(root, hooks) {
             <button type="button" data-act="reset"><span aria-hidden="true">↺</span> Reset</button>
             <button type="button" data-act="hint">✦ Hint</button>
           </div>
-          <p class="rover-note">Reset keeps your program. The red chip is the command that bumped. Beat your best: more stars, then fewer chips, then fewer bumps (guests chase a session best).</p>
+          <div class="rule-card game-note-card" aria-label="Rover reminders">
+            <div class="info-row"><span class="info-key">↺ Reset</span><span>Keeps your program.</span></div>
+            <div class="info-row"><span class="info-key">Red chip</span><span>The command that bumped.</span></div>
+            <div class="info-row"><span class="info-key">🎯 Best</span><span>More stars, then fewer chips, then fewer bumps. Guests chase a session best.</span></div>
+          </div>
         </div>
       </div>
     </div>`;
