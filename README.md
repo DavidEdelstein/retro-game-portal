@@ -48,8 +48,12 @@ on that device only.
    Phone and computer layouts are remembered separately;
    **Start → Reset icon layout** tidies both back to the grid. Windows:
    they drag by their title bar, resize from the bottom-right corner, and
-   maximize/restore with the ▢ button (or double-click the title bar).
-   Closing a window forgets its maximized/resized/dragged geometry —
+   maximize/restore with the ▢ button (or double-click the title bar),
+   and minimize with the _ button: a minimized window parks on the
+   taskbar (dimmed, dashed underline) and restores to its exact size,
+   spot, and maximized state, game state intact (Runner and Rover
+   pause while minimized). Closing a window forgets its
+   maximized/resized/dragged geometry —
    reopening always lands at the default size and spot (icon
    positions still persist). Every
    window opens at its full content height, and
@@ -201,7 +205,7 @@ node --check games/runner.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
-node tests/window-css.mjs # window fit/reset, who's-playing picker, music + theme checks
+node tests/window-css.mjs # window fit/minimize/reset, who's-playing picker, music + theme checks
 node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
 python3 -m http.server    # then open http://localhost:8000
 ```

@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-qa-folders';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-qa-folders';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-qa-folders';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-minimize';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-minimize';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-minimize';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -910,6 +910,8 @@ function placeWindow(win) {
 function resetWindowGeometry(win) {
   const state = winState.get(win.id);
   win.classList.remove('maximized');
+  win.classList.remove('minimized');
+  if (state) state.minimized = false;
   clearInlineGeometry(win);
   if (state) {
     state.placed = false;
@@ -927,8 +929,74 @@ function updateMaxButton(win) {
   btn.title = maxed ? 'Restore' : 'Maximize';
 }
 
+// Minimize is the authentic third title-bar button (_ ▢ ✕): the
+// window hides to the taskbar without closing. Unlike close, it
+// forgets nothing — size, spot, maximized state, scroll, player
+// picker, and game state all come back exactly as left. Runner and
+// Rover pause while minimized, same as on close.
+function isMinimized(id) {
+  const win = windows.get(id);
+  const state = win && winState.get(win.id);
+  return !!(win && state && state.minimized);
+}
+function pauseGame(id) {
+  if (id === 'runner' && runnerApi) runnerApi.pause();
+  if (id === 'rover' && roverApi) roverApi.pause();
+}
+function minimizeWindow(id) {
+  const win = windows.get(id);
+  const state = win && winState.get(win.id);
+  if (!win || win.hidden || !state || state.minimized) return;
+  pauseGame(id);
+  state.minimized = true;
+  win.classList.add('minimized');
+  win.classList.remove('focused');
+  win.hidden = true;
+  // Focus passes to the next visible window, like a real desktop;
+  // if none is left, focus lands on this window's taskbar button.
+  let nextId = null, nextZ = -1;
+  windows.forEach((other, otherId) => {
+    if (other.hidden || isMinimized(otherId)) return;
+    const z = parseInt(other.style.zIndex, 10) || 0;
+    if (z > nextZ) { nextZ = z; nextId = otherId; }
+  });
+  if (nextId) focusWindow(nextId); else renderTaskButtons();
+  const taskBtn = document.querySelector(`.task-btn[data-window-id="${id}"]`);
+  if (taskBtn) taskBtn.focus({ preventScroll: true });
+}
+function restoreWindow(id) {
+  const win = windows.get(id);
+  const state = win && winState.get(win.id);
+  if (!win || !state || !state.minimized) return false;
+  const body = win.querySelector('.window-body');
+  const scrollTop = body ? body.scrollTop : 0;
+  state.minimized = false;
+  win.classList.remove('minimized');
+  win.hidden = false;
+  // Refresh dynamic lists (scores may have moved while minimized)
+  // without touching geometry: no place/fit/grow on restore, so the
+  // window returns to its exact prior size, spot, and maximized
+  // state. Game windows are not re-rendered — their state is live.
+  if (id === 'leaderboard') renderLeaderboard();
+  if (id === 'players') renderPlayers();
+  if (id === 'themes') renderThemes();
+  if (id === 'music') renderMusic();
+  if (body) body.scrollTop = scrollTop;
+  focusWindow(id);
+  if (id === 'runner' && runnerApi && !playerGateOpen(id)) runnerApi.focusStage();
+  else if (playerGateOpen(id)) {
+    const first = win.querySelector('.player-gate .play-as-current, .player-gate .player-gate-chip');
+    if (first) first.focus({ preventScroll: true });
+  } else {
+    const minBtn = win.querySelector('.win-min');
+    if (minBtn) minBtn.focus({ preventScroll: true });
+  }
+  return true;
+}
+
 function toggleMaximize(id) {
   const win = windows.get(id);
+  if (!win || win.hidden || isMinimized(id)) return;
   const state = winState.get(win.id);
   if (win.classList.contains('maximized')) {
     win.classList.remove('maximized');
@@ -952,8 +1020,15 @@ function toggleMaximize(id) {
 document.querySelectorAll('.window').forEach((win, index) => {
   const id = win.id.replace('win-', '');
   windows.set(id, win);
-  winState.set(win.id, { placed: false, prevRect: null, cascade: index % 4 });
+  winState.set(win.id, { placed: false, prevRect: null, cascade: index % 4, minimized: false });
   const btns = win.querySelector('.win-btns');
+  const minBtn = document.createElement('button');
+  minBtn.type = 'button';
+  minBtn.className = 'win-min';
+  minBtn.textContent = '_';
+  minBtn.title = 'Minimize';
+  minBtn.setAttribute('aria-label', 'Minimize ' + win.dataset.title);
+  minBtn.addEventListener('click', () => minimizeWindow(id));
   const maxBtn = document.createElement('button');
   maxBtn.type = 'button';
   maxBtn.className = 'win-max';
@@ -961,7 +1036,9 @@ document.querySelectorAll('.window').forEach((win, index) => {
   maxBtn.title = 'Maximize';
   maxBtn.setAttribute('aria-label', 'Maximize ' + win.dataset.title);
   maxBtn.addEventListener('click', () => toggleMaximize(id));
+  // Authentic order: minimize, maximize/restore, close (_ ▢ ✕).
   btns.insertBefore(maxBtn, btns.firstChild);
+  btns.insertBefore(minBtn, btns.firstChild);
   const handle = document.createElement('div');
   handle.className = 'resize-handle';
   handle.title = 'Drag to resize';
@@ -974,6 +1051,7 @@ document.querySelectorAll('.window').forEach((win, index) => {
   makeResizable(win, handle);
 });
 function focusWindow(id) {
+  if (isMinimized(id)) return;
   windows.forEach((win, wid) => win.classList.toggle('focused', wid === id));
   const win = windows.get(id);
   if (win) win.style.zIndex = ++zTop;
@@ -982,6 +1060,14 @@ function focusWindow(id) {
 function openWindow(id) {
   const win = windows.get(id);
   if (!win) return;
+  // A minimized window is still open: restoring it (taskbar, icon, or
+  // Start) brings back its exact geometry and game state, and never
+  // re-asks who's playing. Only a closed window opens fresh.
+  if (isMinimized(id)) {
+    restoreWindow(id);
+    document.getElementById('start-menu').hidden = true;
+    return;
+  }
   const wasHidden = win.hidden;
   win.hidden = false;
   // Render dynamic content before measuring, or an empty window body
@@ -1007,11 +1093,11 @@ function openWindow(id) {
 }
 function closeWindow(id) {
   const win = windows.get(id);
-  if (id === 'runner' && runnerApi) runnerApi.pause();
-  if (id === 'rover' && roverApi) roverApi.pause();
+  pauseGame(id);
   hidePlayerGate(id);
   if (win) {
     win.hidden = true;
+    win.classList.remove('focused');
     resetWindowGeometry(win); // reopen at default size/spot, never maximized
   }
   renderTaskButtons();
@@ -1020,15 +1106,22 @@ function renderTaskButtons() {
   const bar = document.getElementById('task-buttons');
   bar.innerHTML = '';
   windows.forEach((win, id) => {
-    if (win.hidden) return;
+    const minimized = isMinimized(id);
+    if (win.hidden && !minimized) return; // closed: no button; minimized: stays
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'task-btn' + (win.classList.contains('focused') ? ' active' : '');
+    b.dataset.windowId = id;
+    b.className = 'task-btn' +
+      (minimized ? ' minimized' : win.classList.contains('focused') ? ' active' : '');
     const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner',
       leaderboard: '🏆 Board', players: '👥 Players', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
-    b.title = win.dataset.title;
-    b.onclick = () => openWindow(id); // restore/focus, never hides under taskbar
+    b.title = minimized ? `Restore ${win.dataset.title} (minimized)` : win.dataset.title;
+    b.setAttribute('aria-label', minimized
+      ? `Restore ${win.dataset.title}, minimized`
+      : `Focus ${win.dataset.title}`);
+    if (minimized) b.setAttribute('aria-pressed', 'true');
+    b.onclick = () => openWindow(id); // restore minimized / focus open
     bar.appendChild(b);
   });
 }

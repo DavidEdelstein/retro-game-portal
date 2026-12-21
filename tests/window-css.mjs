@@ -390,11 +390,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for player gate',
-    html.includes('styles.css?v=20261221-qa-folders') &&
-    html.includes('app.js?v=20261221-qa-folders') &&
-    js.includes('rover.js?v=20261221-qa-folders') &&
-    js.includes('lightsout.js?v=20261221-qa-folders')],
+  ['asset version bumped for minimize',
+    html.includes('styles.css?v=20261221-minimize') &&
+    html.includes('app.js?v=20261221-minimize') &&
+    js.includes('rover.js?v=20261221-minimize') &&
+    js.includes('lightsout.js?v=20261221-minimize')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -555,7 +555,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-qa-folders')],
+    js.includes('runner.js?v=20261221-minimize')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -674,6 +674,68 @@ const checks = [
     css.includes('background: var(--face); color: var(--ink);') &&
     css.includes('border: 2px solid var(--accent); border-radius: 8px;') &&
     css.includes('.board-folder-sub { display: none; }')],
+  // Minimize (David Dec 21, authenticity): _ ▢ ✕ order, parks on
+  // taskbar, restores exact geometry/state; close still resets.
+  ['minimize button first in authentic _ max close order, labelled',
+    js.includes("minBtn.className = 'win-min';") &&
+    js.includes("minBtn.textContent = '_';") &&
+    js.includes("minBtn.setAttribute('aria-label', 'Minimize ' + win.dataset.title);") &&
+    js.indexOf('btns.insertBefore(maxBtn, btns.firstChild);') <
+      js.indexOf('btns.insertBefore(minBtn, btns.firstChild);') &&
+    js.includes('Authentic order: minimize, maximize/restore, close')],
+  ['minimize hides without closing, pauses runner and rover',
+    js.includes('function minimizeWindow(id)') &&
+    js.includes('state.minimized = true;') &&
+    js.includes("win.classList.add('minimized');") &&
+    /function minimizeWindow\(id\) \{[\s\S]*?pauseGame\(id\);/.test(js) &&
+    js.includes("if (id === 'runner' && runnerApi) runnerApi.pause();") &&
+    js.includes("if (id === 'rover' && roverApi) roverApi.pause();") &&
+    css.includes('.window.minimized { display: none !important; }')],
+  ['minimize forgets nothing: no geometry reset on minimize/restore',
+    !js.slice(js.indexOf('function minimizeWindow'), js.indexOf('function toggleMaximize'))
+      .includes('resetWindowGeometry') &&
+    !js.slice(js.indexOf('function restoreWindow'), js.indexOf('function toggleMaximize'))
+      .includes('placeWindow') &&
+    js.includes('no place/fit/grow on restore')],
+  ['restore returns exact size, spot, and maximized state',
+    js.includes('function restoreWindow(id)') &&
+    js.includes('state.minimized = false;') &&
+    js.includes("win.classList.remove('minimized');") &&
+    js.includes('exact prior size, spot, and maximized') &&
+    !js.slice(js.indexOf('function restoreWindow'), js.indexOf('function toggleMaximize'))
+      .includes("classList.remove('maximized')")],
+  ['taskbar keeps minimized button, dimmed, labelled restore',
+    js.includes('if (win.hidden && !minimized) return; // closed: no button; minimized: stays') &&
+    js.includes("(minimized ? ' minimized' :") &&
+    js.includes('`Restore ${win.dataset.title}, minimized`') &&
+    js.includes('b.dataset.windowId = id;') &&
+    css.includes('.task-btn.minimized {') &&
+    css.includes('opacity: .58; font-style: italic;') &&
+    css.includes('text-decoration: underline dashed')],
+  ['open from icon/start/taskbar restores minimized, no re-ask',
+    js.includes('if (isMinimized(id)) {\n    restoreWindow(id);') &&
+    js.includes('never') && js.includes("re-asks who's playing") &&
+    js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);')],
+  ['close still resets geometry and clears minimized state',
+    /function resetWindowGeometry\(win\) \{[\s\S]*?win\.classList\.remove\('minimized'\);[\s\S]*?state\.minimized = false;/.test(js) &&
+    js.includes('resetWindowGeometry(win); // reopen at default size/spot, never maximized')],
+  ['minimized window cannot be focused or maximized behind taskbar',
+    js.includes('function focusWindow(id) {\n  if (isMinimized(id)) return;') &&
+    js.includes('if (!win || win.hidden || isMinimized(id)) return;')],
+  ['minimize focus management: taskbar button, restore refocuses',
+    js.includes('taskBtn.focus({ preventScroll: true });') &&
+    js.includes("win.querySelector('.win-min')") &&
+    js.includes('runnerApi.focusStage();')],
+  ['min button styled in base and all ten non-default themes',
+    css.includes('.win-close, .win-max, .win-min {') &&
+    css.includes('.win-min {') &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+      css.includes(`html[data-theme="${id}"] .win-min`)) &&
+    css.includes('html[data-theme="retro"] .win-min:active') &&
+    css.includes('background: #c0c0c0; color: #111;')],
+  ['phone titlebar fits three 40px buttons plus player chip',
+    css.includes('.win-close, .win-max, .win-min { width: 40px; height: 40px;') &&
+    css.includes('.player-chip { max-width: 34%; }')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

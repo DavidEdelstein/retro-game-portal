@@ -21,7 +21,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-qa-folders">
+<link rel="stylesheet" href="styles.css?v=20261221-minimize">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
@@ -88,7 +88,7 @@ try {
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close README">✕</button></span></header>
     <div class="window-body notepad">
       <p><b>Game Portal</b></p>
-      <p>A family game computer. Open a game and it asks <b>Who's playing?</b> — pick your name so stars and bests save to the right person. The name chip in a game's title bar switches player mid-session. Closing a window resets it to its default size and spot; maximize is for that open session only. Drag icons to move them — on a phone, press and hold an icon to lift it; tap opens.</p>
+      <p>A family game computer. Open a game and it asks <b>Who's playing?</b> — pick your name so stars and bests save to the right person. The name chip in a game's title bar switches player mid-session. Windows minimize with the _ button to the taskbar and restore exactly as left; closing a window resets it to its default size and spot, and maximize is for that open session only. Drag icons to move them — on a phone, press and hold an icon to lift it; tap opens.</p>
       <p><b>Rover Commands:</b> build a program out of command chips, press Run, and watch the rover obey. Step one command at a time to debug. Red chip = the command that bumped. The HUD tracks your best (stars, chips, bumps) and last result on each level.</p>
       <p><b>Lights Out:</b> tap a lamp and it flips, along with the lamps above, below, left, and right. Turn every lamp off. Starter and Easy share the 3×3 board — Starter puzzles solve in 1–2 taps, Easy puzzles take 3 or more — then Medium 4×4 and Hard 5×5, with a Hint button and strategy tips. The HUD tracks your best (fewest moves) and last solve on each lane.</p>
       <p><b>Runner:</b> one-button arcade running in three mechanics — <b>Flip</b> gravity to run on the ceiling, <b>Jump</b> the pillars, or <b>Hold</b> to rise and release to sink through the gaps. Chill, Normal, and Turbo lanes; obstacles are spaced fairly for top speed, so crashes are timing, not luck. Best distance and stars are saved per mechanic and lane, and the HUD counts down to your best.</p>
@@ -127,6 +127,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-qa-folders"></script>
+<script type="module" src="app.js?v=20261221-minimize"></script>
 </body>
 </html>
