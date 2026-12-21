@@ -3,6 +3,7 @@
    big tap targets, readable type, windows that behave. */
 * { box-sizing: border-box; }
 :root {
+  --taskbar-h: 52px;
   --ink: #22103d;
   --paper: #fff7ff;
   --face: #ffe3f6;
@@ -36,7 +37,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 
 /* ---- Desktop: vaporwave sunset + synthwave grid ---- */
 #desktop {
-  position: fixed; inset: 0 0 52px 0;
+  position: fixed; inset: 0 0 var(--taskbar-h) 0;
   overflow: hidden;
   background:
     radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
@@ -139,8 +140,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   box-shadow: 0 0 0 2px rgba(42,10,82,.55), 0 14px 44px rgba(10,0,40,.6), 0 0 34px rgba(255,46,154,.35);
   display: flex; flex-direction: column;
   width: min(880px, calc(100vw - 16px));
-  max-height: calc(100dvh - 68px);
-  top: 8px; left: 50%; transform: translateX(-50%);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - var(--taskbar-h) - 16px);
+  top: 8px; left: 8px;
   overflow: hidden;
 }
 #win-rover { --accent: #00a8e8; --accent-2: #2456e0; }
@@ -151,9 +153,30 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 #win-about { --accent: #8a6bff; --accent-2: #3d0a72; }
 .window.small { width: min(460px, calc(100vw - 16px)); }
 .window[hidden] { display: none; }
-@media (min-width: 760px) {
-  .window { top: 36px; }
-  .window.dragged { transform: none; }
+@media (max-width: 759px) {
+  .window {
+    left: 8px !important; right: 8px; top: 8px !important;
+    width: auto !important;
+    max-height: calc(100dvh - var(--taskbar-h) - 16px);
+  }
+  #win-rover, #win-leaderboard { height: calc(100dvh - var(--taskbar-h) - 16px); }
+  .resize-handle { display: none; }
+}
+.window.maximized {
+  left: 8px !important; top: 8px !important;
+  width: calc(100vw - 16px) !important;
+  height: calc(100dvh - var(--taskbar-h) - 16px) !important;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - var(--taskbar-h) - 16px);
+}
+.window.maximized .resize-handle { display: none; }
+.resize-handle {
+  position: absolute; right: 0; bottom: 0; width: 26px; height: 26px;
+  cursor: nwse-resize; touch-action: none; z-index: 5;
+  background:
+    linear-gradient(135deg, transparent 0 46%, rgba(255,255,255,.95) 47% 54%, transparent 55% 66%, rgba(122,43,150,.9) 67% 74%, transparent 75%),
+    linear-gradient(135deg, transparent 0 62%, rgba(255,46,154,.9) 63% 72%, transparent 73%);
+  border-bottom-right-radius: 9px;
 }
 .titlebar {
   background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--accent-2));
@@ -162,19 +185,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   text-shadow: 0 1px 3px rgba(20,0,60,.7);
   padding: 8px 8px 8px 14px;
   display: flex; justify-content: space-between; align-items: center;
-  user-select: none; touch-action: none; flex: none;
+  user-select: none; touch-action: none; flex: none; cursor: grab;
   border-bottom: 2px solid rgba(255,255,255,.65);
 }
 .window:not(.focused) .titlebar { filter: saturate(.45) brightness(1.12); }
-.win-close {
+.win-btns { display: flex; gap: 6px; flex: none; }
+.win-close, .win-max {
   background: linear-gradient(180deg, #ff7eb0, #e01e63); color: #fff; font-weight: 900;
   border: 2px solid; border-color: #fff #7a0f3d #7a0f3d #fff; border-radius: 6px;
   width: 38px; height: 34px; line-height: 1; font-size: 16px;
   box-shadow: 0 2px 0 rgba(20,0,60,.4);
 }
-.win-close:active { border-color: #7a0f3d #fff #fff #7a0f3d; }
+.win-close:active, .win-max:active { border-color: #7a0f3d #fff #fff #7a0f3d; }
 .window-body {
-  padding: 14px; overflow-y: auto; font-size: 16px; line-height: 1.45;
+  padding: 14px; overflow-y: auto; overflow-x: hidden;
+  flex: 1 1 auto; min-height: 0;
+  font-size: 16px; line-height: 1.45;
   -webkit-overflow-scrolling: touch;
 }
 .window-body p { margin: 0 0 10px; }
@@ -187,7 +213,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 
 /* ---- Taskbar ---- */
 #taskbar {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 52px;
+  position: fixed; left: 0; right: 0; bottom: 0; height: var(--taskbar-h);
   background: linear-gradient(180deg, #4a1478, #2a0a52);
   border-top: 3px solid var(--pink);
   box-shadow: 0 -4px 24px rgba(255,46,154,.45);
@@ -224,7 +250,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 #tray-player { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 560px) { #tray-player { display: none; } }
 #start-menu {
-  position: fixed; left: 6px; bottom: 56px; z-index: 1001;
+  position: fixed; left: 6px; bottom: calc(var(--taskbar-h) + 4px); z-index: 1001;
   background: linear-gradient(180deg, #fff0fb, #ffd9f2); width: 260px; padding: 5px;
   border: 3px solid; border-color: #ffffff #7a2b96 #7a2b96 #ffffff; border-radius: 10px;
   box-shadow: 0 14px 44px rgba(10,0,40,.6), 0 0 30px rgba(255,46,154,.4);

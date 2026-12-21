@@ -14,9 +14,12 @@ ready for GitHub Pages as-is.
 1. Tap **Who's Playing** and pick your name (or add a player). No passwords —
    profiles and stars live in `localStorage` on this device only and do not
    sync between devices.
-2. Open a game from its desktop icon or the Start menu. Windows can be
-   dragged on a computer; on a phone they open near-fullscreen. The taskbar
-   switches between open windows.
+2. Open a game from its desktop icon or the Start menu. On a computer,
+   windows drag by their title bar, resize from the bottom-right corner, and
+   maximize/restore with the ▢ button (or double-click the title bar). Windows
+   always stay above the taskbar and scroll inside, so every control is
+   reachable. On a phone they open near-fullscreen above the taskbar. The
+   taskbar switches between open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you
    can debug. The red chip is the command that bumped. **Reset** keeps your

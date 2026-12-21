@@ -73,13 +73,102 @@ document.getElementById('music-btn').addEventListener('click', () => setMusic(st
 
 // ---------- Window manager ----------
 const windows = new Map();
+const winState = new Map();
 let zTop = 10;
-document.querySelectorAll('.window').forEach(win => {
+const TASKBAR_H = 52;
+const WIN_MARGIN = 8;
+const isPhone = () => window.innerWidth < 760;
+const desktopHeight = () => Math.max(240, window.innerHeight - TASKBAR_H);
+
+function clampWindow(win) {
+  if (isPhone() || win.classList.contains('maximized') || win.hidden) return;
+  const maxW = Math.max(280, window.innerWidth - WIN_MARGIN * 2);
+  const maxH = Math.max(220, desktopHeight() - WIN_MARGIN * 2);
+  const rect = win.getBoundingClientRect();
+  const width = Math.min(rect.width, maxW);
+  const height = Math.min(rect.height, maxH);
+  if (width !== rect.width) win.style.width = width + 'px';
+  if (height !== rect.height) win.style.height = height + 'px';
+  // Keep at least 140px of title bar reachable horizontally, and the whole
+  // title bar above the taskbar vertically.
+  const minLeft = -(width - 140);
+  const maxLeft = window.innerWidth - 140;
+  const left = Math.max(minLeft, Math.min(maxLeft, rect.left));
+  const top = Math.max(0, Math.min(desktopHeight() - 48, rect.top));
+  win.style.left = left + 'px';
+  win.style.top = top + 'px';
+}
+
+function placeWindow(win) {
+  const state = winState.get(win.id);
+  if (state.placed) { clampWindow(win); return; }
+  state.placed = true;
+  if (isPhone()) return; // CSS pins phone windows above the taskbar.
+  const areaH = desktopHeight();
+  const cascade = (state.cascade || 0) * 28;
+  const desiredW = win.classList.contains('small') ? 460 : 880;
+  const width = Math.min(desiredW, window.innerWidth - WIN_MARGIN * 2);
+  win.style.width = width + 'px';
+  win.hidden = false;
+  const naturalH = win.getBoundingClientRect().height;
+  const desiredH = win.id === 'win-rover' ? 780 : naturalH;
+  const height = Math.min(desiredH, areaH - WIN_MARGIN * 2);
+  win.style.height = height + 'px';
+  win.style.left = Math.max(WIN_MARGIN,
+    Math.min(window.innerWidth - width - WIN_MARGIN,
+      Math.round((window.innerWidth - width) / 2) + cascade)) + 'px';
+  win.style.top = Math.max(WIN_MARGIN,
+    Math.min(areaH - height - WIN_MARGIN, 24 + cascade)) + 'px';
+}
+
+function toggleMaximize(id) {
+  const win = windows.get(id);
+  const state = winState.get(win.id);
+  if (win.classList.contains('maximized')) {
+    win.classList.remove('maximized');
+    if (state.prevRect) {
+      Object.assign(win.style, state.prevRect);
+    }
+    clampWindow(win);
+  } else {
+    state.prevRect = {
+      left: win.style.left, top: win.style.top,
+      width: win.style.width, height: win.style.height
+    };
+    win.classList.add('maximized');
+  }
+  const btn = win.querySelector('.win-max');
+  if (btn) {
+    const maxed = win.classList.contains('maximized');
+    btn.textContent = maxed ? '❐' : '▢';
+    btn.setAttribute('aria-label', (maxed ? 'Restore ' : 'Maximize ') + win.dataset.title);
+    btn.title = maxed ? 'Restore' : 'Maximize';
+  }
+  focusWindow(id);
+}
+
+document.querySelectorAll('.window').forEach((win, index) => {
   const id = win.id.replace('win-', '');
   windows.set(id, win);
+  winState.set(win.id, { placed: false, prevRect: null, cascade: index % 4 });
+  const btns = win.querySelector('.win-btns');
+  const maxBtn = document.createElement('button');
+  maxBtn.type = 'button';
+  maxBtn.className = 'win-max';
+  maxBtn.textContent = '▢';
+  maxBtn.title = 'Maximize';
+  maxBtn.setAttribute('aria-label', 'Maximize ' + win.dataset.title);
+  maxBtn.addEventListener('click', () => toggleMaximize(id));
+  btns.insertBefore(maxBtn, btns.firstChild);
+  const handle = document.createElement('div');
+  handle.className = 'resize-handle';
+  handle.title = 'Drag to resize';
+  handle.setAttribute('aria-hidden', 'true');
+  win.appendChild(handle);
   win.querySelector('.win-close').addEventListener('click', () => closeWindow(id));
   win.addEventListener('pointerdown', () => focusWindow(id));
   makeDraggable(win);
+  makeResizable(win, handle);
 });
 function focusWindow(id) {
   windows.forEach((win, wid) => win.classList.toggle('focused', wid === id));
@@ -91,6 +180,7 @@ function openWindow(id) {
   const win = windows.get(id);
   if (!win) return;
   win.hidden = false;
+  placeWindow(win);
   focusWindow(id);
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
@@ -110,34 +200,79 @@ function renderTaskButtons() {
     b.type = 'button';
     b.className = 'task-btn' + (win.classList.contains('focused') ? ' active' : '');
     b.textContent = win.dataset.title;
-    b.onclick = () => {
-      if (win.classList.contains('focused')) closeWindow(id);
-      else openWindow(id);
-    };
+    b.onclick = () => openWindow(id); // restore/focus, never hides under taskbar
     bar.appendChild(b);
   });
 }
 function makeDraggable(win) {
   const bar = win.querySelector('.titlebar');
+  bar.addEventListener('dblclick', e => {
+    if (!e.target.closest('button') && !isPhone()) toggleMaximize(win.id.replace('win-', ''));
+  });
   bar.addEventListener('pointerdown', e => {
-    if (window.innerWidth < 760 || e.target.closest('.win-close')) return;
+    if (isPhone() || win.classList.contains('maximized')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button, input, select, textarea, a')) return;
     const rect = win.getBoundingClientRect();
     const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-    win.classList.add('dragged');
+    win.style.width = rect.width + 'px';
+    win.style.height = rect.height + 'px';
     win.style.left = rect.left + 'px';
     win.style.top = rect.top + 'px';
+    bar.setPointerCapture(e.pointerId);
+    bar.style.cursor = 'grabbing';
     const move = ev => {
-      win.style.left = Math.max(0, Math.min(window.innerWidth - 120, ev.clientX - offX)) + 'px';
-      win.style.top = Math.max(0, Math.min(window.innerHeight - 100, ev.clientY - offY)) + 'px';
+      const width = win.getBoundingClientRect().width;
+      const left = Math.max(-(width - 140),
+        Math.min(window.innerWidth - 140, ev.clientX - offX));
+      const top = Math.max(0,
+        Math.min(desktopHeight() - 48, ev.clientY - offY));
+      win.style.left = left + 'px';
+      win.style.top = top + 'px';
     };
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
+      bar.style.cursor = '';
+      bar.removeEventListener('pointermove', move);
+      bar.removeEventListener('pointerup', up);
+      bar.removeEventListener('pointercancel', up);
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+    bar.addEventListener('pointercancel', up);
+    e.preventDefault();
   });
 }
+function makeResizable(win, handle) {
+  handle.addEventListener('pointerdown', e => {
+    if (isPhone() || win.classList.contains('maximized')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const rect = win.getBoundingClientRect();
+    const startX = e.clientX, startY = e.clientY;
+    const startW = rect.width, startH = rect.height;
+    handle.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const maxW = Math.max(300, window.innerWidth - rect.left - WIN_MARGIN);
+      const maxH = Math.max(240, desktopHeight() - rect.top - WIN_MARGIN);
+      win.style.width = Math.max(Math.min(320, maxW),
+        Math.min(maxW, startW + ev.clientX - startX)) + 'px';
+      win.style.height = Math.max(Math.min(260, maxH),
+        Math.min(maxH, startH + ev.clientY - startY)) + 'px';
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+    e.preventDefault();
+    e.stopPropagation();
+  });
+}
+window.addEventListener('resize', () => {
+  windows.forEach(win => { if (!win.hidden) clampWindow(win); });
+});
 document.querySelectorAll('[data-open]').forEach(el => {
   el.addEventListener('click', () => openWindow(el.dataset.open));
 });
