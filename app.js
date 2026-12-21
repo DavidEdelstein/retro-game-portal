@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-lights-orbs';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-lights-orbs';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-sleek-density';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-sleek-density';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -46,6 +46,9 @@ const THEMES = [
   { id: 'cyberdeck', name: 'Cyberdeck',
     vibe: 'Modern hacker deck: black glass, portal ring, HUD brackets, clipped corners.',
     music: 'Deep ambient pulse · 88 BPM' },
+  { id: 'retro', name: 'Retro Desktop',
+    vibe: 'Fun retro OS: gray beveled windows, navy title bars, teal wallpaper, retrowave accents.',
+    music: 'Soft retro synth keys · 90 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -201,6 +204,19 @@ const TRACKS = {
       { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
       { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 69], arp: [69, 76, 72, 81, 76, 72, 69, 65] },
       { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [64, 71, 67, 74, 71, 67, 64, 59] },
+    ],
+  },
+  retro: { // soft retro synth keys: warm electric-piano-ish chords, gentle groove
+    bpm: 90, style: 'retrokeys',
+    delay: { wet: 0.18, feedback: 0.36, filter: 2200 },
+    pad: { type: 'triangle', filter: 1300, gain: 0.04, attack: 0.35, detune: 5, send: 0.35 },
+    arp: { type: 'triangle', filter: 2100, gain: 0.026, attack: 0.015, send: 0.6, shimmer: true },
+    bass: { type: 'triangle', filter: 560, gain: 0.13 },
+    chords: [
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
+      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
     ],
   },
 };
@@ -377,6 +393,17 @@ function startMusic(themeId = currentTheme()) {
       if (s === 0 || s === 8 || s === 10) kick(t, 0.17);
       if (s === 4 || s === 12) snare(t, 0.045);
       if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.022 : 0.012, 0.05);
+    } else if (def.style === 'retrokeys') { // Retro Desktop: soft synth keys
+      if (s === 0) padChord(chord, t);
+      if ([0, 7, 10].includes(s)) // gentle electric-piano chord touches
+        [chord.pad[1], chord.pad[2], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.65));
+      if ([4, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.55);
+      if (s === 0) bassNote(chord.bass, t, 0.8);
+      if (s === 8) bassNote(chord.bass, t, 0.6);
+      if (s === 11) bassNote(chord.bass + 7, t, 0.35);
+      if (s === 0 || s === 8) kick(t, 0.15);
+      if (s === 4 || s === 12) snare(t, 0.035);
+      if (s % 4 === 2) hat(t, 0.016, 0.06);
     } else { // Cyberdeck: deep ambient pulse, long space
       if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.016); }
       if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.0);
@@ -427,7 +454,7 @@ function setMusic(on) {
 }
 function updateMusicBtn() {
   const btn = document.getElementById('music-btn');
-  btn.textContent = store.muted ? '🔇 Music off' : '🔊 Music on';
+  btn.textContent = store.muted ? '♪ Off' : '♪ On';
   btn.title = store.muted ? 'Turn music on' : 'Turn music off';
   btn.setAttribute('aria-pressed', String(!store.muted));
 }
@@ -437,13 +464,24 @@ document.getElementById('music-btn').addEventListener('click', () => setMusic(st
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
-const TASKBAR_H = 52;
+const TASKBAR_H = 44;
 const WIN_MARGIN = 8;
 const isPhone = () => window.innerWidth < 760;
 const desktopHeight = () => Math.max(240, window.innerHeight - TASKBAR_H);
 
 function clampWindow(win) {
-  if (isPhone() || win.classList.contains('maximized') || win.hidden) return;
+  if (win.classList.contains('maximized') || win.hidden) return;
+  if (isPhone()) {
+    // Phone windowed mode: CSS vars own width/height; clamp only the
+    // dragged position so the title bar stays reachable above taskbar.
+    const rect = win.getBoundingClientRect();
+    const left = Math.max(-(rect.width - 120),
+      Math.min(window.innerWidth - 120, rect.left));
+    const top = Math.max(0, Math.min(desktopHeight() - 40, rect.top));
+    win.style.left = left + 'px';
+    win.style.top = top + 'px';
+    return;
+  }
   const maxW = Math.max(280, window.innerWidth - WIN_MARGIN * 2);
   const maxH = Math.max(220, desktopHeight() - WIN_MARGIN * 2);
   const rect = win.getBoundingClientRect();
@@ -480,7 +518,7 @@ function fitWindowToContent(win) {
   // taller content simply scrolls inside a full-height window.
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
-  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights') ? 780 : naturalH;
+  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights') ? 700 : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -500,28 +538,33 @@ function fitWindowToContent(win) {
 function clearInlineGeometry(win) {
   win.style.left = ''; win.style.top = '';
   win.style.width = ''; win.style.height = '';
+  win.style.removeProperty('--phone-win-w');
+  win.style.removeProperty('--phone-win-h');
 }
 function placeWindow(win) {
   const state = winState.get(win.id);
   if (isPhone()) {
-    // Phone windows are CSS-sized near-fullscreen. Drop any inline
-    // geometry from a desktop-width session so it cannot override the
-    // phone height and collapse the window to a sliver.
-    clearInlineGeometry(win);
-    state.prevRect = null;
+    // Phone windows open windowed (94% x ~80%, CSS-sized). First phone
+    // open drops stale desktop geometry; reopen preserves the user's
+    // dragged position and resized vars, clamped above the taskbar.
+    if (!state.phonePlaced) {
+      state.phonePlaced = true;
+      clearInlineGeometry(win);
+      state.prevRect = null;
+    } else clampWindow(win);
     return;
   }
   if (!state.placed) {
     state.placed = true;
     if (!isPhone()) {
-      const cascade = (state.cascade || 0) * 28;
-      const desiredW = win.classList.contains('small') ? 460 : 880;
+      const cascade = (state.cascade || 0) * 24;
+      const desiredW = win.classList.contains('small') ? 420 : 820;
       const width = Math.min(desiredW, window.innerWidth - WIN_MARGIN * 2);
       win.style.width = width + 'px';
       win.style.left = Math.max(WIN_MARGIN,
         Math.min(window.innerWidth - width - WIN_MARGIN,
           Math.round((window.innerWidth - width) / 2) + cascade)) + 'px';
-      win.style.top = (24 + cascade) + 'px';
+      win.style.top = (18 + cascade) + 'px';
     }
   }
   // First open and reopen alike: refit height to content. On a phone
@@ -535,8 +578,7 @@ function toggleMaximize(id) {
   if (win.classList.contains('maximized')) {
     win.classList.remove('maximized');
     if (isPhone()) {
-      clearInlineGeometry(win); // phone restore = CSS near-fullscreen
-      state.prevRect = null;
+      clampWindow(win); // phone restore = back to windowed size/spot
     } else if (state.prevRect) {
       Object.assign(win.style, state.prevRect);
     }
@@ -615,7 +657,10 @@ function renderTaskButtons() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'task-btn' + (win.classList.contains('focused') ? ' active' : '');
-    b.textContent = win.dataset.title;
+    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner',
+      leaderboard: '🏆 Board', players: '👥 Players', themes: '🎨 Themes', about: '📄 README' };
+    b.textContent = SHORT[id] || win.dataset.title;
+    b.title = win.dataset.title;
     b.onclick = () => openWindow(id); // restore/focus, never hides under taskbar
     bar.appendChild(b);
   });
@@ -623,26 +668,29 @@ function renderTaskButtons() {
 function makeDraggable(win) {
   const bar = win.querySelector('.titlebar');
   bar.addEventListener('dblclick', e => {
-    if (!e.target.closest('button') && !isPhone()) toggleMaximize(win.id.replace('win-', ''));
+    if (!e.target.closest('button')) toggleMaximize(win.id.replace('win-', ''));
   });
   bar.addEventListener('pointerdown', e => {
-    if (isPhone() || win.classList.contains('maximized')) return;
+    if (win.classList.contains('maximized')) return;
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest('button, input, select, textarea, a')) return;
     const rect = win.getBoundingClientRect();
     const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-    win.style.width = rect.width + 'px';
-    win.style.height = rect.height + 'px';
+    if (!isPhone()) {
+      win.style.width = rect.width + 'px';
+      win.style.height = rect.height + 'px';
+    }
     win.style.left = rect.left + 'px';
     win.style.top = rect.top + 'px';
     bar.setPointerCapture(e.pointerId);
     bar.style.cursor = 'grabbing';
     const move = ev => {
       const width = win.getBoundingClientRect().width;
-      const left = Math.max(-(width - 140),
-        Math.min(window.innerWidth - 140, ev.clientX - offX));
+      const reach = isPhone() ? 120 : 140;
+      const left = Math.max(-(width - reach),
+        Math.min(window.innerWidth - reach, ev.clientX - offX));
       const top = Math.max(0,
-        Math.min(desktopHeight() - 48, ev.clientY - offY));
+        Math.min(desktopHeight() - 40, ev.clientY - offY));
       win.style.left = left + 'px';
       win.style.top = top + 'px';
     };
@@ -660,7 +708,7 @@ function makeDraggable(win) {
 }
 function makeResizable(win, handle) {
   handle.addEventListener('pointerdown', e => {
-    if (isPhone() || win.classList.contains('maximized')) return;
+    if (win.classList.contains('maximized')) return;
     if (e.button !== undefined && e.button !== 0) return;
     const rect = win.getBoundingClientRect();
     const startX = e.clientX, startY = e.clientY;
@@ -669,10 +717,17 @@ function makeResizable(win, handle) {
     const move = ev => {
       const maxW = Math.max(300, window.innerWidth - rect.left - WIN_MARGIN);
       const maxH = Math.max(240, desktopHeight() - rect.top - WIN_MARGIN);
-      win.style.width = Math.max(Math.min(320, maxW),
-        Math.min(maxW, startW + ev.clientX - startX)) + 'px';
-      win.style.height = Math.max(Math.min(260, maxH),
-        Math.min(maxH, startH + ev.clientY - startY)) + 'px';
+      const w = Math.max(Math.min(280, maxW),
+        Math.min(maxW, startW + ev.clientX - startX));
+      const h = Math.max(Math.min(240, maxH),
+        Math.min(maxH, startH + ev.clientY - startY));
+      if (isPhone()) {
+        win.style.setProperty('--phone-win-w', w + 'px');
+        win.style.setProperty('--phone-win-h', h + 'px');
+      } else {
+        win.style.width = w + 'px';
+        win.style.height = h + 'px';
+      }
     };
     const up = () => {
       handle.removeEventListener('pointermove', move);
@@ -689,8 +744,7 @@ function makeResizable(win, handle) {
 window.addEventListener('resize', () => {
   windows.forEach(win => {
     if (win.hidden) return;
-    if (isPhone()) clearInlineGeometry(win);
-    else clampWindow(win);
+    clampWindow(win);
   });
 });
 document.querySelectorAll('[data-open]').forEach(el => {

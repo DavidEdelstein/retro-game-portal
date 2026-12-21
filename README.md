@@ -3,8 +3,9 @@
 A family game computer in the browser: a vaporwave desktop — sunset
 gradient, synthwave grid, chrome title, glowing game icons, windows with
 colorful gradient title bars, taskbar, Start menu, clock — holding arcade and
-brain-burner games for kids ages 6–15. Phone-first, big tap targets, readable
-type: retro colors, not retro chaos, and not gray office software.
+brain-burner games. Sleek, compact desktop proportions on phone and
+computer — readable type and safe tap targets without the kid-kiosk
+bubbly scale: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
 ready for GitHub Pages as-is.
@@ -22,8 +23,11 @@ ready for GitHub Pages as-is.
    maximize/restore with the ▢ button (or double-click the title bar). Every
    window opens at its full content height, on first open and on reopen, and
    always stays above the taskbar; taller content scrolls inside, so every
-   control is reachable. On a phone they open near-fullscreen above the taskbar,
-   and in Rover Commands and Lights Out the board sticks to the top of the
+   control is reachable. On a phone windows open as windows — about 94%
+   wide and 80% of the desktop height, centered with desktop visible
+   around them (smaller windows shorter) — and maximize only when you
+   tap ▢; they drag by the title bar and resize from the corner there
+   too. In Rover Commands and Lights Out the board sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, or New/Hint/Tips/
    Reset) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. The taskbar switches between
@@ -48,23 +52,26 @@ ready for GitHub Pages as-is.
    Lights Out per-lane breakdowns.
 6. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
-   instantly, no reload. Five looks, each with its own desktop scene:
+   instantly, no reload. Six looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
    (deep slate city grid, glass panels, diagonal light streaks),
    **Exapunks Terminal** (charcoal code panels, phosphor-green glyph
    columns, amber, sharp corners), **Arcade Cabinet** (black starfield,
    marquee stripes, confetti pixels, primary neon), and **Cyberdeck**
    (modern hacker deck: black glass, a faint portal ring with HUD ticks,
-   clipped corners, hot-accent Run button). The choice is remembered on
+   clipped corners, hot-accent Run button), and **Retro Desktop**
+   (fun retro OS: gray beveled windows and taskbar, navy title bars,
+   teal wallpaper with retrowave pink/cyan accents). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
    Music matches the theme and switches live when the theme changes.
-7. Music is off until you tap **Music off** in the taskbar tray. Each
+7. Music is off until you tap **♪ Off** in the taskbar tray. Each
    theme has its own synthesized ambient-electronic track, generated
    with WebAudio — no audio files, nothing buzzy: warm detuned pads,
    soft filtered arpeggios, round bass, drums low in the mix.
    Vaporwave dreamy pads/arp (96 BPM), Sleek chill synthwave glide
    (92 BPM), Terminal ambient industrial pad (84 BPM), Arcade warm
-   synth-funk groove (98 BPM), Cyberdeck deep ambient pulse (88 BPM).
+   synth-funk groove (98 BPM), Cyberdeck deep ambient pulse (88 BPM),
+   Retro Desktop soft retro synth keys (90 BPM).
    Tap again to stop it; the choice is remembered.
 
 ### Rover Commands instruction ladder

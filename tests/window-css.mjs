@@ -10,7 +10,7 @@ const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), '
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
-  ['taskbar height variable', css.includes('--taskbar-h: 52px')],
+  ['taskbar height variable', css.includes('--taskbar-h: 44px')],
   ['window max-height is taskbar-safe',
     css.includes('max-height: calc(100dvh - var(--taskbar-h) - 16px)')],
   ['window body scrolls internally',
@@ -40,8 +40,8 @@ const checks = [
     !js.includes('if (state.placed) { clampWindow(win); return; }')],
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
-  ['rover keeps its larger desired height up to 780',
-    js.includes("win.id === 'win-rover' || win.id === 'win-lights') ? 780 : naturalH;")],
+  ['rover keeps its larger desired height up to 700',
+    js.includes("win.id === 'win-rover' || win.id === 'win-lights') ? 700 : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
@@ -64,16 +64,16 @@ const checks = [
   ['remove re-renders leaderboard when it exists',
     js.includes("if (windows.get('leaderboard')) renderLeaderboard();")],
   // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
-  ['five per-theme tracks with their tempos',
-    ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {']
+  ['six per-theme tracks with their tempos',
+    ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {']
       .every(k => js.includes(k)) &&
-    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88']
+    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88', 'bpm: 90']
       .every(b => js.includes(b))],
   ['non-vaporwave tempos stay in the ambient 84-100 range',
     (() => {
       const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
       const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
-      return bpms.length === 5 && bpms.slice(1).every(b => b >= 84 && b <= 100);
+      return bpms.length === 6 && bpms.slice(1).every(b => b >= 84 && b <= 100);
     })()],
   ['no square-wave voices anywhere in the music tracks',
     !js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz')).includes('square')],
@@ -84,7 +84,7 @@ const checks = [
   ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
-    ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'"]
+    ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'", "style: 'retrokeys'"]
       .every(st => js.includes(st))],
   ['arps are filtered and drums sit low in the mix',
     js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
@@ -103,13 +103,13 @@ const checks = [
     js.includes('if (state.timer) clearInterval(state.timer);') &&
     js.includes('state.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);')],
   ['music button label and pressed state are explicit',
-    js.includes("'🔇 Music off'") && js.includes("'🔊 Music on'") &&
+    js.includes("'♪ Off'") && js.includes("'♪ On'") &&
     html.includes('id="music-btn" title="Turn music on" aria-pressed="false"')],
   // Theme lab: five themes, instant switch, persisted, default vaporwave.
-  ['five themes defined with names and vibes',
-    ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck']
+  ['six themes defined with names and vibes',
+    ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro']
       .every(id => js.includes(`id: '${id}'`)) &&
-    ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck']
+    ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck', 'Retro Desktop']
       .every(name => js.includes(`name: '${name}'`))],
   ['default theme is vaporwave',
     js.includes("const DEFAULT_THEME = 'vaporwave';")],
@@ -129,17 +129,17 @@ const checks = [
     js.includes("card.setAttribute('aria-pressed', String(t.id === active));") &&
     js.includes('theme-cycle')],
   ['each non-default theme has CSS overrides and a preview swatch',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       css.includes(`html[data-theme="${id}"]`) && css.includes(`.sw-${id}`)) &&
     css.includes('.sw-vaporwave')],
   ['every theme restyles desktop, windows, taskbar, and board',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       css.includes(`html[data-theme="${id}"] #desktop`) &&
       css.includes(`html[data-theme="${id}"] .window {`) &&
       css.includes(`html[data-theme="${id}"] #taskbar`) &&
       css.includes(`html[data-theme="${id}"] .board {`))],
   ['every theme keeps a hero RUN button',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       css.includes(`html[data-theme="${id}"] .debug-row button[data-act="run"]`))],
   ['cyberdeck has clipped corners and HUD brackets',
     css.includes('html[data-theme="cyberdeck"] .window::before') &&
@@ -183,16 +183,16 @@ const checks = [
   ['tagline sits on a dark pill backdrop',
     /#portal-title \.tagline \{[^}]*background: rgba\(12, 2, 36, \.78\);[^}]*border-radius: 999px;/s.test(css)],
   ['every theme tints the tagline pill, none removes it',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] #portal-title \\.tagline \\{[^}]*background: rgba`).test(css))],
   // Icon fit: desktop wraps to a second column, phone scrolls, both
   // stopping above the taskbar so no icon hides behind it.
   ['desktop icons wrap into columns within a capped height',
     css.includes('grid-auto-flow: column;') &&
-    css.includes('grid-template-rows: repeat(auto-fill, 92px);') &&
-    css.includes('height: calc(100% - 32px);')],
+    css.includes('grid-template-rows: repeat(auto-fill, 78px);') &&
+    css.includes('height: calc(100% - 24px);')],
   ['phone icon grid scrolls above the taskbar',
-    css.includes('max-height: calc(100% - 134px); overflow-y: auto;')],
+    css.includes('max-height: calc(100% - 104px); overflow-y: auto;')],
   // Movable icons: drag vs click, persist, clamp, snap, reset.
   ['icon drag uses threshold, pointer capture, and click suppression',
     js.includes('if (Math.hypot(dx, dy) < 6) return; // still a click') &&
@@ -227,7 +227,7 @@ const checks = [
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
   ['every theme styles lamps and the New puzzle hero',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       css.includes(`html[data-theme="${id}"] .lamp.on`) &&
       css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
     css.includes('.lamp.hinted') && css.includes('.lamp.flipped .orb')],
@@ -235,19 +235,32 @@ const checks = [
     js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
     !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
   ['lights window fits like rover on open and phone',
-    js.includes("win.id === 'win-lights') ? 780")],
+    js.includes("win.id === 'win-lights') ? 700")],
   // Phone sliver regression (David screenshot Dec 21): every window
   // near-fullscreen with !important height, inline geometry cleared,
   // games mount-checked on open, assets versioned against mixed cache.
-  ['phone every window near-fullscreen height important',
-    /@media \(max-width: 759px\) \{[\s\S]*?\.window \{[\s\S]*?height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;[\s\S]*?max-height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;/s.test(css)],
+  ['phone windows open windowed 94vw by 80 percent, not fullscreen',
+    css.includes('width: var(--phone-win-w, 94vw) !important;') &&
+    css.includes('height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .8)) !important;') &&
+    css.includes('left: 3vw; top: calc((100dvh - var(--taskbar-h)) * .08);')],
+  ['phone small windows default shorter than games',
+    css.includes("#win-players { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .62)) !important; }") &&
+    css.includes("#win-themes { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }") &&
+    css.includes("#win-about { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .56)) !important; }")],
+  ['phone maximize fills above taskbar, restore returns windowed',
+    /\.window\.maximized \{[^}]*height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;/s.test(css) &&
+    js.includes('phone restore = back to windowed size/spot')],
+  ['phone drag and resize enabled, clamped above taskbar',
+    !js.includes('if (isPhone() || win.classList.contains') &&
+    js.includes("win.style.setProperty('--phone-win-w', w + 'px');") &&
+    js.includes('desktopHeight() - 40, ev.clientY - offY')],
   ['phone window body flexes and scrolls',
     /@media \(max-width: 759px\) \{[\s\S]*?\.window-body \{ flex: 1 1 0; min-height: 0; \}/s.test(css)],
-  ['phone open clears inline geometry',
+  ['phone first open clears stale geometry, reopen preserves drag',
     js.includes('function clearInlineGeometry(win)') &&
-    /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?clearInlineGeometry\(win\);/.test(js)],
-  ['phone maximize restore clears inline geometry',
-    js.includes('phone restore = CSS near-fullscreen')],
+    /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?if \(!state\.phonePlaced\) \{[\s\S]*?clearInlineGeometry\(win\);[\s\S]*?else clampWindow\(win\);/.test(js)],
+  ['phone maximize restore keeps windowed geometry',
+    js.includes('phone restore = back to windowed size/spot')],
   ['lights and rover mount-checked before measuring on open',
     js.indexOf("if (id === 'lights') ensureLightsMounted();") < placeAt &&
     js.indexOf("if (id === 'rover') ensureRoverMounted();") < placeAt &&
@@ -262,32 +275,32 @@ const checks = [
   // and commands/Run. Board+HUD sticky top, action bar sticky bottom,
   // desktop side-by-side untouched.
   ['phone rover board sticks to top of window body',
-    /@media \(max-width: 759px\) \{[\s\S]*?\.rover \.board-wrap, \.lights \.board-wrap \{\s*position: sticky; top: -10px; z-index: 20;/s.test(css)],
+    /@media \(max-width: 759px\) \{[\s\S]*?\.rover \.board-wrap, \.lights \.board-wrap \{\s*position: sticky; top: -8px; z-index: 20;/s.test(css)],
   ['phone rover action bar sticks to bottom above taskbar',
-    /\.rover \.debug-row, \.lights \.lights-actions \{\s*order: 6; position: sticky; bottom: -10px; z-index: 21;/s.test(css)],
+    /\.rover \.debug-row, \.lights \.lights-actions \{\s*order: 6; position: sticky; bottom: -8px; z-index: 21;/s.test(css)],
   ['phone main is block flow so sticky board can travel',
     css.includes('.rover-main, .lights-main { display: block; }') &&
-    css.includes('@media (min-width: 760px) { .rover-main { grid-template-columns: minmax(300px, 420px) 1fr; } }')],
+    css.includes('@media (min-width: 760px) { .rover-main { grid-template-columns: minmax(280px, 380px) 1fr; } }')],
   ['phone board size budgeted in dvh, cells can shrink',
-    css.includes('width: min(100%, 44dvh);') &&
-    css.includes('width: min(100%, 46dvh);') &&
+    css.includes('width: min(100%, 36dvh);') &&
+    css.includes('width: min(100%, 38dvh);') &&
     css.includes('.rover .cell { min-height: 0; }')],
   ['phone sticky surfaces solid in every theme',
     css.includes('--sticky-bg: #ffe9f8;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro'].every(id =>
       css.includes(`html[data-theme="${id}"] .rover, html[data-theme="${id}"] .lights { --sticky-bg:`)) &&
     css.includes('background: var(--sticky-bg);')],
   ['phone RUN stays hero in sticky bar, all actions one row',
     css.includes('grid-template-columns: .82fr .95fr 1.55fr .95fr .95fr;') &&
-    /\.rover \.debug-row button\[data-act="run"\] \{\s*min-height: 60px; padding: 8px 6px; font-size: 19px;/s.test(css)],
+    /\.rover \.debug-row button\[data-act="run"\] \{\s*min-height: 52px; padding: 6px 5px; font-size: 16px;/s.test(css)],
   ['phone command palette is a big-target grid',
-    css.includes('grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));') &&
-    css.includes('.cmd { min-height: 52px;')],
-  ['asset version bumped for lights orbs',
-    html.includes('styles.css?v=20261221-lights-orbs') &&
-    html.includes('app.js?v=20261221-lights-orbs') &&
-    js.includes('rover.js?v=20261221-lights-orbs') &&
-    js.includes('lightsout.js?v=20261221-lights-orbs')],
+    css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
+    css.includes('.cmd { min-height: 44px;')],
+  ['asset version bumped for sleek density',
+    html.includes('styles.css?v=20261221-sleek-density') &&
+    html.includes('app.js?v=20261221-sleek-density') &&
+    js.includes('rover.js?v=20261221-sleek-density') &&
+    js.includes('lightsout.js?v=20261221-sleek-density')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -312,9 +325,33 @@ const checks = [
     (html.match(/orb orb-mini/g) || []).length >= 2 &&
     css.includes('.icon-art-orb .orb') && css.includes('.orb-mini')],
   ['orb tap targets unchanged phone and desktop',
-    css.includes('.lamp {') && /\.lamp \{[^}]*min-height: 56px;/s.test(css) &&
+    css.includes('.lamp {') && /\.lamp \{[^}]*min-height: 48px;/s.test(css) &&
     css.includes('.lights .lamp { min-height: 0; }') &&
-    css.includes('width: min(100%, 46dvh);')],
+    css.includes('width: min(100%, 38dvh);')],
+  // Sleek density (David Dec 21): smaller chrome both surfaces,
+  // compact taskbar that cannot clip at ~390px, single-line commands.
+  ['compact title, tagline, icons, and taskbar',
+    css.includes('font-size: clamp(24px, 5.2vw, 44px)') &&
+    css.includes('.icon-art { width: 40px; height: 40px;') &&
+    css.includes('--taskbar-h: 44px;') &&
+    css.includes('#start-btn { min-height: 38px; padding: 3px 8px; font-size: 13px; }')],
+  ['phone taskbar short labels, music short, clock small',
+    js.includes("rover: '🤖 Rover'") && js.includes("leaderboard: '🏆 Board'") &&
+    js.includes("'♪ Off'") && css.includes('#clock { font-size: 12px; }') &&
+    css.includes('.task-btn { min-height: 38px;')],
+  ['compact window chrome and body type',
+    css.includes('.titlebar { font-size: 13.5px; }') &&
+    css.includes('width: 40px; height: 40px; min-width: 40px; min-height: 40px;') &&
+    css.includes('font-size: 14.5px; line-height: 1.4;')],
+  ['command labels single-line, hero RUN not giant',
+    css.includes('.cmd { min-height: 44px; padding: 5px 6px; font-size: 13px; white-space: nowrap; }') &&
+    css.includes('min-height: 52px; padding: 7px 20px;')],
+  ['retro desktop theme: gray bevels, navy title, teal wallpaper, accents',
+    css.includes('html[data-theme="retro"] .window {') &&
+    css.includes('background: linear-gradient(90deg, #000080, #1084d0);') &&
+    css.includes('linear-gradient(160deg, #00a8a8 0%, #008080 46%') &&
+    css.includes('.sw-retro') && js.includes('Soft retro synth keys · 90 BPM') &&
+    html.includes("'retro']")],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
