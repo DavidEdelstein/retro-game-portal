@@ -168,7 +168,6 @@ export function mountLightsOut(root, hooks) {
   let hintTap = -1;
   let lastFlipped = [];   // indices flipped by the latest tap (ripple)
   let lastTap = -1;
-  let tipsOpen = false;
   // Beat-your-best: session records per player+lane (guest included,
   // never leaking across players); saved records come via hooks.
   const sessionRecords = {};
@@ -187,6 +186,7 @@ export function mountLightsOut(root, hooks) {
       <div class="game-toolbar">
         <div class="lights-lanes" role="tablist" aria-label="Difficulty lanes"></div>
         <div class="coach" aria-live="polite"></div>
+        <button type="button" class="info-btn" aria-haspopup="dialog" aria-label="How to play, stars and tips" title="How to play, stars and tips">ⓘ</button>
         <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
       <div class="lights-main board-main">
@@ -197,33 +197,37 @@ export function mountLightsOut(root, hooks) {
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
             <button type="button" data-act="hint">✦ Hint</button>
-            <button type="button" data-act="tips" aria-expanded="false">${orbMini} Tips</button>
             <button type="button" data-act="reset">↺ Reset</button>
           </div>
-          <div class="lights-tips rule-card" hidden aria-label="Lights Out tips">
-            <h4><span class="rule-card-icon" aria-hidden="true">◉</span>Chase the lights down</h4>
-            <ol class="tip-steps">
-              <li><span class="tip-num">1</span><span>Start at the top. Tap the lamp <b>below</b> each lit lamp.</span></li>
-              <li><span class="tip-num">2</span><span>Keep moving down, row by row. Don't go back up.</span></li>
-              <li><span class="tip-num">3</span><span><b>Flip counts:</b> corner 3 · edge 4 · middle 5.</span></li>
-              <li><span class="tip-num">4</span><span>Tap the same lamp twice to undo it.</span></li>
-              <li><span class="tip-num">5</span><span>Bottom row left over? Use it to choose the top-row taps, then chase down again.</span></li>
-            </ol>
-          </div>
-          <details class="game-help">
-            <summary>Stars &amp; reminders</summary>
-            <div class="lights-rules rule-card" aria-label="Lights Out stars">
-              <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
-              <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
-              <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
-              <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
-              <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each lane. Guests chase a session best.</span></div>
+        </div>
+      </div>
+      <div class="info-modal" hidden role="dialog" aria-modal="true" aria-label="Lights Out help">
+        <div class="info-backdrop" data-info-close></div>
+        <div class="info-card">
+          <div class="info-head"><strong>Lights Out</strong><button type="button" class="info-close" data-info-close aria-label="Close help">✕</button></div>
+          <p class="info-stats" aria-live="polite"></p>
+            <div class="lights-tips rule-card" aria-label="Lights Out tips">
+              <h4><span class="rule-card-icon" aria-hidden="true">◉</span>Chase the lights down</h4>
+              <ol class="tip-steps">
+                <li><span class="tip-num">1</span><span>Start at the top. Tap the lamp <b>below</b> each lit lamp.</span></li>
+                <li><span class="tip-num">2</span><span>Keep moving down, row by row. Don't go back up.</span></li>
+                <li><span class="tip-num">3</span><span><b>Flip counts:</b> corner 3 · edge 4 · middle 5.</span></li>
+                <li><span class="tip-num">4</span><span>Tap the same lamp twice to undo it.</span></li>
+                <li><span class="tip-num">5</span><span>Bottom row left over? Use it to choose the top-row taps, then chase down again.</span></li>
+              </ol>
             </div>
-            <div class="rule-card game-note-card" aria-label="Lights Out reminders">
-              <div class="info-row"><span class="info-key">↺ Reset</span><span>Same puzzle, back to the start.</span></div>
-              <div class="info-row"><span class="info-key">✦ Hint</span><span>Rings one best-possible tap. Hints are counted.</span></div>
-            </div>
-          </details>
+              <div class="lights-rules rule-card" aria-label="Lights Out stars">
+                <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+                <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
+                <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
+                <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
+                <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each lane. Guests chase a session best.</span></div>
+              </div>
+              <div class="rule-card game-note-card" aria-label="Lights Out reminders">
+                <div class="info-row"><span class="info-key">↺ Reset</span><span>Same puzzle, back to the start.</span></div>
+                <div class="info-row"><span class="info-key">✦ Hint</span><span>Rings one best-possible tap. Hints are counted.</span></div>
+              </div>
+          <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
     </div>`;
@@ -275,22 +279,15 @@ export function mountLightsOut(root, hooks) {
     }
     if (moves === 0) {
       const rec = record();
-      return `<b>${lane().name}:</b> ${lane().blurb} Tap a lamp — it flips ` +
-        `itself and the lamps above, below, left, and right. ` +
-        `Turn all ${lit} lit lamps off in par ${puzzle.par} moves.` +
-        (rec?.best
-          ? ` ${bestLabel()}: ${rec.best.moves} moves` +
-            (rec.last ? ` · last solve ${rec.last.moves}` : '') +
-            ` — beat it in ${Math.max(1, rec.best.moves - 1)} or fewer.`
-          : ' Set your first best on this lane.');
+      return `<b>${lane().name}:</b> tap a lamp to flip it and its neighbors. ` +
+        `Turn all ${lit} lit lamps off — par ${puzzle.par} moves.` +
+        (rec?.best ? ` Beat your ${rec.best.moves}-move best.` : '');
     }
     const solution = solveBoard(board, lane().size);
     const left = solution ? solution.par : '?';
     return `<b>${lit} lamp${lit === 1 ? '' : 's'} still on.</b> ` +
-      `A perfect finish from here takes ${left} more move${left === 1 ? '' : 's'}. ` +
-      (moves > puzzle.par + 3
-        ? 'Past the ★★ line — Reset keeps the same puzzle if you want another run at par.'
-        : 'Chase the lights down, top row first.');
+      `Perfect finish: ${left} more move${left === 1 ? '' : 's'}.` +
+      (moves > puzzle.par + 3 ? ' Past the ★★ line — Reset retries this puzzle.' : '');
   }
 
   function render() {
@@ -315,12 +312,11 @@ export function mountLightsOut(root, hooks) {
     const rec = record();
     $('.lights-hud').innerHTML =
       `<span class="hud-chip">Moves ${moves}</span>` +
-      `<span class="hud-chip">Par ${puzzle.par}</span>` +
-      `<span class="hud-chip">${orbMini} On ${litCount(board)}</span>` +
-      `<span class="hud-chip">Hints ${hints}</span>` +
-      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
-      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'}</span>` +
-      `<span class="hud-chip">Last ${rec?.last ? rec.last.moves + ' moves' : '—'}</span>`;
+      `<span class="hud-chip">${orbMini} On ${litCount(board)}</span>`;
+    $('.info-stats').innerHTML =
+      `<b>${lane().name}</b> · Par ${puzzle.par} moves · Hints used ${hints} · ` +
+      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'} · ` +
+      `Last ${rec?.last ? rec.last.moves + ' moves' : '—'}`;
 
     const boardEl = $('.lights-board');
     boardEl.innerHTML = '';
@@ -385,8 +381,6 @@ export function mountLightsOut(root, hooks) {
     const btn = act => root.querySelector(`[data-act="${act}"]`);
     btn('hint').disabled = won;
     btn('hint').innerHTML = `<span aria-hidden="true">✦</span> Hint${hints ? ` (${hints})` : ''}`;
-    btn('tips').setAttribute('aria-expanded', String(tipsOpen));
-    $('.lights-tips').hidden = !tipsOpen;
     if (reducedMotion()) lastFlipped = [];
   }
 
@@ -416,9 +410,6 @@ export function mountLightsOut(root, hooks) {
 
   root.querySelector('[data-act="new"]').onclick = () => { hooks.beep('tap'); newPuzzle(); };
   root.querySelector('[data-act="reset"]').onclick = () => { hooks.beep('tap'); resetPuzzle(); };
-  root.querySelector('[data-act="tips"]').onclick = () => {
-    tipsOpen = !tipsOpen; hooks.beep('tap'); render();
-  };
   root.querySelector('[data-act="hint"]').onclick = () => {
     if (won) return;
     const solution = solveBoard(board, lane().size);

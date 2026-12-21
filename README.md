@@ -95,7 +95,7 @@ and who's playing is asked only when you open a game.
    around them (smaller windows shorter) — and maximize only when you
    tap ▢; they drag by the title bar and resize from the corner there
    too. In Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom the board/course sticks to the top of the
-   window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
+   window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. On a computer, each game is
    a split pane like an IDE: drag the divider between the game view and
@@ -107,8 +107,11 @@ and who's playing is asked only when you open a game.
    brings the controls and instructions back. Game headers are one
    compact toolbar (selectors, goal, panel toggle) with the coach as a
    full-width readable row under it, so the board and controls get the
-   room; rules and reminders sit collapsed below the controls in
-   every game. The taskbar switches between
+   room. Retro shell, modern inside: rules, stars, tips, and
+   goal/par/best live behind one ⓘ button per game (a clean modal,
+   Esc or backdrop tap closes it), the HUD keeps only live state,
+   and contextual controls (Use potion, Pause) appear only when
+   relevant. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you
@@ -122,10 +125,9 @@ and who's playing is asked only when you open a game.
    3 or more taps — then **Medium** 4×4 and **Hard** 5×5. Puzzles are generated
    from a solved board so they are always solvable, and par is the true
    optimal solution from a solver. **Hint** rings one tap from a
-   best-possible finish (counted), **Tips** teaches chasing the lights down,
-   **Reset** restarts the same puzzle, **New puzzle** deals another. The HUD
-   shows your best (fewest moves, then fewest hints) and last solve per
-   lane; guests chase a session best.
+   best-possible finish (counted), **Reset** restarts the same puzzle,
+   **New puzzle** deals another. Tips, par, and your best/last solve
+   per lane live behind ⓘ; guests chase a session best.
 5. **Runner** (playable): one-button arcade in three mechanics —
    **Flip** (tap to reverse gravity, run on the ceiling), **Jump** (tap
    to jump pillars; some ceiling blocks punish jumping — run under
@@ -138,8 +140,7 @@ and who's playing is asked only when you open a game.
    down to a fairness floor, never below it, so endless runs get
    denser but never impossible. Jump pillars stay well under the jump
    apex, and the hitbox is shrunk inside the orb-bot — crashes are
-   timing, never luck. The HUD shows your best and last run on the
-   current mechanic and lane, counts down the meters to your best,
+   timing, never luck. The HUD counts down the meters to your best
    and flashes NEW BEST when you pass it mid-run (guests chase a
    session best).
    Stars by distance: Chill 100/250/500m, Normal 150/350/700m,
@@ -160,7 +161,7 @@ and who's playing is asked only when you open a game.
    packs and tighter pars for adults; escaping floor 12 ends the
    dungeon with replay / back-to-floor-1 choices.
    Par and perfect par are solver-verified per floor; the HUD shows
-   hearts, moves vs par, gold, loot, and your best/last escape.
+   hearts, moves, gold, and loot, with par/best/last behind ⓘ.
 7. **Tiny Kingdom** (playable): a tiny engine-builder on a 7×7 island.
    Assign workers to plains/forest/hills (food/wood/stone), spend 3
    actions a turn, and raise houses, workshops, markets, and granaries

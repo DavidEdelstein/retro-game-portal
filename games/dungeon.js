@@ -588,6 +588,7 @@ export function mountDungeon(root, hooks) {
         <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
         <header class="dungeon-floor-head" aria-label="Current floor"></header>
         <div class="coach" aria-live="polite"></div>
+        <button type="button" class="info-btn" aria-haspopup="dialog" aria-label="How to play, stars and tips" title="How to play, stars and tips">ⓘ</button>
         <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
       <div class="dungeon-main board-main">
@@ -614,36 +615,45 @@ export function mountDungeon(root, hooks) {
             <button type="button" data-act="replay" hidden>↺ Replay floor</button>
             <button type="button" data-act="first" hidden>▶ Back to floor 1</button>
           </div>
-          <details class="dungeon-help">
-            <summary>How it works &amp; stars</summary>
-          <section class="rule-card dungeon-rules" aria-label="Dungeon Crawler rules">
-            <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>How it works</h4>
-            <div class="info-row"><span class="info-key">Move</span><span>Tap a glowing square (or arrow/WASD keys). Monsters move after you.</span></div>
-            <div class="info-row"><span class="info-key">🔴 Red</span><span>Danger — end your turn there and a monster hits you.</span></div>
-            <div class="info-row"><span class="info-key">💀 Skeleton</span><span>Chases you. Two hits to beat — one with the sword.</span></div>
-            <div class="info-row"><span class="info-key">🟢 Slime</span><span>Patrols its line back and forth. One hit.</span></div>
-            <div class="info-row"><span class="info-key">🗡️ Sword</span><span>Attacks hit twice as hard.</span></div>
-            <div class="info-row"><span class="info-key">🛡️ Shield</span><span>Blocks one hit, then it's gone.</span></div>
-            <div class="info-row"><span class="info-key">🧪 Potion</span><span>Heal now or save it. Using a saved one takes a turn.</span></div>
-            <div class="info-row"><span class="info-key">⚠️ Spikes</span><span>End a turn on them and you lose a heart. Monsters won't step on them.</span></div>
-            <div class="info-row"><span class="info-key">🔑 Key</span><span>Opens the door and the exit.</span></div>
-          </section>
-          <section class="rule-card dungeon-stars" aria-label="Dungeon Crawler stars">
-            <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
-            <div class="info-row dungeon-par-note"></div>
-            <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
-            <div class="star-row"><span class="star-mark">★★</span><span>Escape within Escape par + 4 moves</span></div>
-            <div class="star-row"><span class="star-mark">★★★</span><span>Perfect run: Perfect-run moves or fewer, every gold coin, no damage</span></div>
-            <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each floor. Undo is free and unlimited.</span></div>
-          </section>
-          </details>
+        </div>
+      </div>
+      <div class="info-modal" hidden role="dialog" aria-modal="true" aria-label="Dungeon Crawler help">
+        <div class="info-backdrop" data-info-close></div>
+        <div class="info-card">
+          <div class="info-head"><strong>Dungeon Crawler</strong><button type="button" class="info-close" data-info-close aria-label="Close help">✕</button></div>
+          <p class="info-stats" aria-live="polite"></p>
+            <section class="rule-card dungeon-rules" aria-label="Dungeon Crawler rules">
+              <h4><span class="rule-card-icon" aria-hidden="true">⚔️</span>How it works</h4>
+              <div class="info-row"><span class="info-key">Move</span><span>Tap a glowing square (or arrow/WASD keys). Monsters move after you.</span></div>
+              <div class="info-row"><span class="info-key">🔴 Red</span><span>Danger — end your turn there and a monster hits you.</span></div>
+              <div class="info-row"><span class="info-key">💀 Skeleton</span><span>Chases you. Two hits to beat — one with the sword.</span></div>
+              <div class="info-row"><span class="info-key">🟢 Slime</span><span>Patrols its line back and forth. One hit.</span></div>
+              <div class="info-row"><span class="info-key">🗡️ Sword</span><span>Attacks hit twice as hard.</span></div>
+              <div class="info-row"><span class="info-key">🛡️ Shield</span><span>Blocks one hit, then it's gone.</span></div>
+              <div class="info-row"><span class="info-key">🧪 Potion</span><span>Heal now or save it. Using a saved one takes a turn.</span></div>
+              <div class="info-row"><span class="info-key">⚠️ Spikes</span><span>End a turn on them and you lose a heart. Monsters won't step on them.</span></div>
+              <div class="info-row"><span class="info-key">🔑 Key</span><span>Opens the door and the exit.</span></div>
+            </section>
+            <section class="rule-card dungeon-stars" aria-label="Dungeon Crawler stars">
+              <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+              <div class="info-row dungeon-par-note"></div>
+              <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
+              <div class="star-row"><span class="star-mark">★★</span><span>Escape within Escape par + 4 moves</span></div>
+              <div class="star-row"><span class="star-mark">★★★</span><span>Perfect run: Perfect-run moves or fewer, every gold coin, no damage</span></div>
+              <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each floor. Undo is free and unlimited.</span></div>
+            </section>
+            <section class="rule-card" aria-label="Dungeon Crawler keys">
+              <h4><span class="rule-card-icon" aria-hidden="true">⌨️</span>Keys</h4>
+              <div class="info-row"><span class="info-key">Arrows / WASD</span><span>Move or attack.</span></div>
+              <div class="info-row"><span class="info-key">Space</span><span>Wait a turn.</span></div>
+              <div class="info-row"><span class="info-key">U</span><span>Undo (free, unlimited).</span></div>
+            </section>
+          <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
     </div>`;
 
   const $ = sel => root.querySelector(sel);
-  const helpEl = $('.dungeon-help');
-  if (helpEl) helpEl.addEventListener('toggle', () => { helpEl.dataset.touched = '1'; });
 
   function startFloor(index) {
     floorIndex = index;
@@ -715,15 +725,9 @@ export function mountDungeon(root, hooks) {
     if (state.moves === 0) {
       const rec = record();
       if (floorIndex === 0)
-        return `Tap a glowing square to step there. ` +
-          `Grab the <b>key</b>, avoid ending a turn on <b>red squares</b> (the slime ` +
-          `patrols its row), then reach the exit.` +
-          (rec?.best ? ` ${bestLabel()}: ${rec.best.moves} moves.` : '');
-      return `${f.blurb}` +
-        (rec?.best
-          ? ` ${bestLabel()}: ${rec.best.moves} moves` +
-            (rec.last ? ` · last escape ${rec.last.moves}` : '') + '.'
-          : ' Set your first best on this floor.');
+        return `Tap a glowing square. Grab the <b>key</b>, don't end a turn on ` +
+          `<b>red squares</b>, reach the exit.`;
+      return `${f.blurb}`;
     }
     const danger = dangerSquares(state).has(state.hero.x + ',' + state.hero.y);
     if (p.spikes.has(state.hero.x + ',' + state.hero.y))
@@ -835,16 +839,9 @@ export function mountDungeon(root, hooks) {
       `<div class="dungeon-floor-title">` +
       `<span class="dungeon-floor-kicker">Floor ${floorIndex + 1} of ${FLOORS.length}</span>` +
       `<strong class="dungeon-floor-name">${f.name}</strong></div>` +
-      `<div class="dungeon-floor-chips">` +
-      `<span class="dungeon-par-chip" title="Escape in ${f.par} moves">` +
-      `<span>Escape par</span><b>${f.par}</b></span>` +
-      `<span class="dungeon-par-chip perfect" ` +
-      `title="${f.perfectPar} moves + all gold + no damage">` +
-      `<span>Perfect run</span><b>${f.perfectPar}</b></span></div>`;
+      `<span class="dungeon-floor-meta" title="Escape par ${f.par} moves · Perfect run ${f.perfectPar} moves + all gold + no damage">` +
+      `Par ${f.par} · Perfect ${f.perfectPar}</span>`;
     $('.coach').innerHTML = coachText();
-    const help = $('.dungeon-help');
-    if (help && !help.dataset.touched)
-      help.open = false; // rules stay collapsed; board/controls get the room
     const parNote = $('.dungeon-par-note');
     if (parNote) parNote.innerHTML =
       `<span class="info-key">Escape par ${f.par}</span><span>Escape in ${f.par} moves.</span>` +
@@ -854,15 +851,16 @@ export function mountDungeon(root, hooks) {
     $('.dungeon-hud').innerHTML =
       `<span class="hud-chip dungeon-hearts" aria-label="${state.hp} of ${MAX_HP} hearts">` +
       `${'❤️'.repeat(state.hp)}${'🖤'.repeat(MAX_HP - state.hp)}</span>` +
-      `<span class="hud-chip">Moves ${state.moves} · Escape par ${f.par}</span>` +
+      `<span class="hud-chip">Moves ${state.moves}</span>` +
       `<span class="hud-chip">🪙 ${state.goldTaken}/${p.gold.length}</span>` +
       `<span class="hud-chip">${state.hasKey ? '🔑 Key' : '🔒 No key'}</span>` +
       (state.hasSword ? '<span class="hud-chip">🗡️ Sword</span>' : '') +
       (state.hasShield ? '<span class="hud-chip">🛡️ Shield</span>' : '') +
-      (state.savedPotions ? `<span class="hud-chip">🧪 ×${state.savedPotions}</span>` : '') +
-      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
-      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'}</span>` +
-      `<span class="hud-chip">Last ${rec?.last ? rec.last.moves + ' moves' : '—'}</span>`;
+      (state.savedPotions ? `<span class="hud-chip">🧪 ×${state.savedPotions}</span>` : '');
+    $('.info-stats').innerHTML =
+      `<b>${f.name}</b> · Escape par ${f.par} · Perfect run ${f.perfectPar} · ` +
+      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'} · ` +
+      `Last ${rec?.last ? rec.last.moves + ' moves' : '—'}`;
 
     const boardEl = $('.dungeon-board');
     boardEl.innerHTML = '';
@@ -934,8 +932,9 @@ export function mountDungeon(root, hooks) {
     const over = state.status !== 'playing';
     btn('wait').disabled = over || state.pendingPotion;
     btn('undo').disabled = !history.length;
+    btn('use-potion').hidden = state.savedPotions <= 0;
     btn('use-potion').disabled = over || state.pendingPotion ||
-      state.savedPotions <= 0 || state.hp >= MAX_HP;
+      state.hp >= MAX_HP;
     btn('use-potion').textContent =
       `🧪 Use potion${state.savedPotions ? ` (${state.savedPotions})` : ''}`;
     btn('next').hidden = !(state.status === 'escaped' &&
@@ -1042,7 +1041,7 @@ export function mountDungeon(root, hooks) {
     if (!dungeonIsTopmost()) return;
     const el = e.target instanceof Element ? e.target : document.activeElement;
     if (el && (el.matches('input, textarea, select') || el.isContentEditable ||
-        el.closest('.split-divider')))
+        el.closest('.split-divider') || el.closest('.info-modal')))
       return;
     if (KEY_DIRS[e.code]) {
       e.preventDefault();

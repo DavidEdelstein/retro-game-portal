@@ -1,12 +1,12 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-coach-readable';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-coach-readable';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-coach-readable';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-coach-readable';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-coach-readable';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-declutter';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-declutter';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-declutter';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-declutter';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-declutter';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-coach-readable';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-declutter';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1363,6 +1363,37 @@ document.addEventListener('click', e => {
   const hidden = game.classList.toggle('side-hidden');
   btn.setAttribute('aria-expanded', String(!hidden));
   btn.textContent = hidden ? 'Show side panel' : 'Hide side panel';
+});
+
+// Info modal (David Dec 21 declutter): rules/stars/tips and
+// goal/par/best live behind one ⓘ button per game instead of
+// permanent help panels and chip rows. Retro shell, modern
+// progressive disclosure inside. Delegated like the side toggle.
+let lastInfoBtn = null;
+function closeInfoModal(modal) {
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  if (lastInfoBtn) { lastInfoBtn.focus({ preventScroll: true }); lastInfoBtn = null; }
+}
+document.addEventListener('click', e => {
+  const openBtn = e.target.closest('.info-btn');
+  if (openBtn) {
+    const game = openBtn.closest('.board-game');
+    const modal = game && game.querySelector('.info-modal');
+    if (!modal) return;
+    lastInfoBtn = openBtn;
+    modal.hidden = false;
+    const close = modal.querySelector('.info-close');
+    if (close) close.focus({ preventScroll: true });
+    return;
+  }
+  const closeEl = e.target.closest('[data-info-close]');
+  if (closeEl) closeInfoModal(closeEl.closest('.info-modal'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const modal = document.querySelector('.info-modal:not([hidden])');
+  if (modal) { e.preventDefault(); closeInfoModal(modal); }
 });
 
 // Split pane (David Dec 21): IDE-style draggable divider between the

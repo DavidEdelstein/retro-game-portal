@@ -255,6 +255,7 @@ export function mountRunner(root, hooks) {
           <div class="runner-lanes" role="tablist" aria-label="Speed lane"></div>
         </div>
         <div class="coach" aria-live="polite"></div>
+        <button type="button" class="info-btn" aria-haspopup="dialog" aria-label="How to play, stars and tips" title="How to play, stars and tips">ⓘ</button>
         <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
       <div class="runner-main board-main">
@@ -271,15 +272,20 @@ export function mountRunner(root, hooks) {
             <button type="button" data-act="pause">❚❚ Pause</button>
             <button type="button" data-act="restart">↺ Restart</button>
           </div>
-          <details class="game-help">
-            <summary>Stars &amp; reminders</summary>
-            <div class="runner-rules rule-card" aria-label="Runner stars"></div>
-            <div class="rule-card game-note-card" aria-label="Runner reminders">
-              <div class="info-row"><span class="info-key">Play</span><span>Tap the course or big button, or press Space / ↑.</span></div>
-              <div class="info-row"><span class="info-key">Pause</span><span>Press P.</span></div>
-              <div class="info-row"><span class="info-key">🎯 Best</span><span>HUD counts down to your best and flashes when you pass it. Guests chase a session best.</span></div>
-            </div>
-          </details>
+        </div>
+      </div>
+      <div class="info-modal" hidden role="dialog" aria-modal="true" aria-label="Runner help">
+        <div class="info-backdrop" data-info-close></div>
+        <div class="info-card">
+          <div class="info-head"><strong>Runner</strong><button type="button" class="info-close" data-info-close aria-label="Close help">✕</button></div>
+          <p class="info-stats" aria-live="polite"></p>
+              <div class="runner-rules rule-card" aria-label="Runner stars"></div>
+              <div class="rule-card game-note-card" aria-label="Runner reminders">
+                <div class="info-row"><span class="info-key">Play</span><span>Tap the course or big button, or press Space / ↑.</span></div>
+                <div class="info-row"><span class="info-key">Pause</span><span>Press P.</span></div>
+                <div class="info-row"><span class="info-key">🎯 Best</span><span>HUD counts down to your best and flashes when you pass it. Guests chase a session best.</span></div>
+              </div>
+          <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
     </div>`;
@@ -682,15 +688,16 @@ export function mountRunner(root, hooks) {
           : `${crashPrevBest - crashMeters}m short of your ${crashPrevBest}m best. `) +
         (crashStars ? `${'★'.repeat(crashStars)} earned — ` : '') +
         `Tap to run again.`
-      : `<b>${mech().name} · ${lane().name}:</b> ${mech().blurb} ` +
-        (best ? `${bestLabel}: ${best}m${last != null ? ` · last run ${last}m` : ''}. ` : '') +
-        `Stars at ${lane().stars[0]}m ★ · ${lane().stars[1]}m ★★ · ${lane().stars[2]}m ★★★.`;
+      : `<b>${mech().name} · ${lane().name}:</b> ${mech().blurb}` +
+        (best ? ` Best ${best}m.` : '');
     $('.runner-hud').innerHTML =
       `<span class="hud-chip">${meters()}m</span>` +
-      `<span class="hud-chip">${bestLabel} ${best}m</span>` +
-      `<span class="hud-chip">Last ${last != null ? last + 'm' : '—'}</span>` +
       `<span class="hud-chip${passedBest || prog.passed ? ' best-flash' : ''}">${progressText}</span>` +
       `<span class="hud-chip">${stars ? '★'.repeat(stars) : '☆'} Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m</span>`;
+    $('.info-stats').innerHTML =
+      `<b>${mech().name} · ${lane().name}</b> · ${bestLabel} ${best}m · ` +
+      `Last ${last != null ? last + 'm' : '—'} · ` +
+      `Stars at ${lane().stars[0]}m ★ · ${lane().stars[1]}m ★★ · ${lane().stars[2]}m ★★★`;
     $('.runner-rules').innerHTML =
       `<h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars · ${lane().name}</h4>` +
       `<div class="star-row"><span class="star-mark">★</span><span>Reach ${lane().stars[0]}m</span></div>` +
@@ -704,8 +711,10 @@ export function mountRunner(root, hooks) {
     go.textContent = phase === 'running' ? `▶ ${mech().action}`
       : phase === 'paused' ? '▶ Keep running'
       : phase === 'crashed' ? '▶ Run again' : '▶ Start run';
-    root.querySelector('[data-act="pause"]').disabled =
-      phase !== 'running' && phase !== 'countdown';
+    const pauseBtn = root.querySelector('[data-act="pause"]');
+    pauseBtn.hidden = phase !== 'running' && phase !== 'countdown' &&
+      phase !== 'paused';
+    pauseBtn.textContent = phase === 'paused' ? '▶ Resume' : '❚❚ Pause';
 
     const overlay = $('.runner-overlay');
     if (phase === 'crashed') {
@@ -740,15 +749,15 @@ export function mountRunner(root, hooks) {
         // HUD meters tick without rebuilding the whole chrome.
         const chips = root.querySelectorAll('.runner-hud .hud-chip');
         if (chips[0]) chips[0].textContent = `${meters()}m`;
-        if (chips[3]) {
+        if (chips[1]) {
           const prog = bestProgress(meters(), targetBest);
-          chips[3].textContent = passedBest || prog.passed ? '★ New best!'
+          chips[1].textContent = passedBest || prog.passed ? '★ New best!'
             : !prog.hasBest ? 'Set a best!'
             : prog.remaining === 0 ? 'At your best — push!'
             : `${prog.remaining}m to best`;
-          chips[3].classList.toggle('best-flash', passedBest || prog.passed);
+          chips[1].classList.toggle('best-flash', passedBest || prog.passed);
         }
-        if (chips[4]) chips[4].textContent =
+        if (chips[2]) chips[2].textContent =
           `${(hooks.getStars(key()) ? '★'.repeat(hooks.getStars(key())) : '☆')} ` +
           `Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m`;
         raf = requestAnimationFrame(frame);
@@ -789,6 +798,8 @@ export function mountRunner(root, hooks) {
     // Space picks a player, it never starts a run behind the picker.
     const gate = win.querySelector('.player-gate');
     if (gate && !gate.hidden) return false;
+    const info = win.querySelector('.info-modal');
+    if (info && !info.hidden) return false;
     const z = el => parseInt(el.style.zIndex, 10) || 0;
     return [...document.querySelectorAll('.window')].every(other =>
       other === win || other.hidden || z(other) < z(win) ||

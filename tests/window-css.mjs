@@ -483,11 +483,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-coach-readable') &&
-    html.includes('app.js?v=20261221-coach-readable') &&
-    js.includes('rover.js?v=20261221-coach-readable') &&
-    js.includes('lightsout.js?v=20261221-coach-readable')],
+  ['asset version bumped for declutter pass',
+    html.includes('styles.css?v=20261221-declutter') &&
+    html.includes('app.js?v=20261221-declutter') &&
+    js.includes('rover.js?v=20261221-declutter') &&
+    js.includes('lightsout.js?v=20261221-declutter')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-coach-readable')],
+    js.includes('runner.js?v=20261221-declutter')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -717,29 +717,26 @@ const checks = [
     runner.includes('window.devicePixelRatio || 1') &&
     runner.includes('ctx.setTransform(canvas.width / WORLD.w, 0, 0,') &&
     !/\.runner-canvas \{[^}]*image-rendering: pixelated;/s.test(css)],
-  ['dungeon phone: help collapsed below actions, board fits, plain par labels',
-    dungeon.includes('<details class="dungeon-help">') &&
-    dungeon.includes('How it works &amp; stars') &&
-    dungeon.includes('help.open = false; // rules stay collapsed') &&
+  ['dungeon phone: help behind info modal, board fits, plain par labels',
+    dungeon.includes('class="info-modal" hidden role="dialog"') &&
+    !dungeon.includes('<details class="dungeon-help">') &&
     css.includes('.dungeon .board { width: min(100%, 44dvh);') &&
-    css.includes('.dungeon-help { order: 3;') &&
     dungeon.includes('Escape in ${f.par} moves.') &&
     dungeon.includes('${f.perfectPar} moves + all gold + no damage.') &&
     css.includes('.dungeon-hero-sword { right: -2%; bottom: -2%; }') &&
     !css.includes('.dungeon-hero-sword { right: -8%; top: -6%; }')],
-  // Floor header (David Dec 21): name prominent, par/perfect as
-  // separate pill chips; tabs carry the name only, never run together.
-  ['dungeon floor header: prominent name, separate par/perfect chips',
+  // Floor header (David Dec 21 declutter): name prominent, par/perfect
+  // as one compact plain line, not a row of pill chips.
+  ['dungeon floor header: prominent name, compact par line',
     dungeon.includes('<header class="dungeon-floor-head"') &&
     dungeon.includes('dungeon-floor-kicker">Floor ${floorIndex + 1} of ${FLOORS.length}') &&
     dungeon.includes('dungeon-floor-name">${f.name}') &&
-    dungeon.includes('<span>Escape par</span><b>${f.par}</b>') &&
-    dungeon.includes('<span>Perfect run</span><b>${f.perfectPar}</b>') &&
-    !dungeon.includes('Escape par ${fl.par} · Perfect run ${fl.perfectPar}') &&
+    dungeon.includes('dungeon-floor-meta"') &&
+    dungeon.includes('Par ${f.par} · Perfect ${f.perfectPar}') &&
+    !dungeon.includes('dungeon-par-chip') &&
     css.includes('.dungeon-floor-head {') &&
     css.includes('.game-toolbar .dungeon-floor-name { font-size: 15px;') &&
-    css.includes('.dungeon-par-chip {') &&
-    css.includes('border-radius: 999px') &&
+    css.includes('.kingdom-head-meta, .dungeon-floor-meta {') &&
     css.includes('.game-toolbar .kingdom-goal,')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
@@ -1018,9 +1015,9 @@ const checks = [
     css.includes('html[data-theme="synthwave"] #win-music') &&
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
-  ['coach readable asset version bumped',
-    html.includes('styles.css?v=20261221-coach-readable') &&
-    html.includes('app.js?v=20261221-coach-readable')],
+  ['declutter asset version bumped',
+    html.includes('styles.css?v=20261221-declutter') &&
+    html.includes('app.js?v=20261221-declutter')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1110,15 +1107,46 @@ const checks = [
     css.includes('flex-wrap: wrap; gap: 6px 12px;') &&
     css.includes('.game-toolbar .kingdom-goal,') &&
     css.includes('font-size: 15px; line-height: 1.2;')],
-  ['rules/reminders collapsed below controls in all five games',
-    [rover, lights, runner].every(src =>
-      src.includes('<details class="game-help">') &&
-      !src.includes('<details class="game-help" open')) &&
-    dungeon.includes('help.open = false; // rules stay collapsed') &&
-    kingdom.includes('help.open = false; // rules stay collapsed') &&
-    lights.indexOf('lights-actions') < lights.indexOf('game-help') &&
-    runner.indexOf('runner-actions') < runner.indexOf('game-help') &&
-    css.includes('.game-help > summary')],
+  // Declutter pass (David Dec 21): retro shell, modern inside.
+  // Rules/stars/tips + goal/par/best behind one info button/modal
+  // per game; no permanent help panels anywhere.
+  ['info modal in all five games, no permanent help panels',
+    [rover, lights, runner, dungeon, kingdom].every(src =>
+      src.includes('class="info-btn" aria-haspopup="dialog"') &&
+      src.includes('class="info-modal" hidden role="dialog" aria-modal="true"') &&
+      src.includes('class="info-stats"') &&
+      src.includes('data-info-close') &&
+      !src.includes('<details class="game-help">') &&
+      !src.includes('<details class="dungeon-help">') &&
+      !src.includes('<details class="kingdom-help">')) &&
+    js.includes("e.target.closest('.info-btn')") &&
+    js.includes("e.target.closest('[data-info-close]')") &&
+    js.includes("document.querySelector('.info-modal:not([hidden])')") &&
+    css.includes('.info-modal {') && css.includes('.info-card {') &&
+    css.includes('.game-toolbar .info-btn {')],
+  ['HUD live-only: best/last/par moved to info stats',
+    [rover, lights, runner, dungeon, kingdom].every(src =>
+      src.includes("$('.info-stats').innerHTML")) &&
+    !lights.includes('<span class="hud-chip">Par ${puzzle.par}</span>') &&
+    !rover.includes('<span class="hud-chip">Par ${lv.par}</span>') &&
+    !dungeon.includes('Moves ${state.moves} · Escape par') &&
+    !kingdom.includes('kingdom-chip') &&
+    runner.includes('chips[1].textContent') &&
+    runner.includes('chips[2].textContent')],
+  ['contextual controls: potion and pause only when relevant',
+    dungeon.includes("btn('use-potion').hidden = state.savedPotions <= 0;") &&
+    runner.includes('pauseBtn.hidden = phase !==') &&
+    !lights.includes('data-act="tips"')],
+  ['shortcuts discoverable, autosave noted, empty queue teaches',
+    dungeon.includes('Arrows / WASD') && dungeon.includes('Undo (free, unlimited)') &&
+    runner.includes('Press P.') &&
+    [rover, lights, runner, dungeon, kingdom].every(src =>
+      src.includes('Progress saves automatically for named players')) &&
+    rover.includes('Your program is empty — tap commands below to build it.')],
+  ['info modal keyboard-safe: runner/dungeon keys guarded, Esc closes',
+    runner.includes("win.querySelector('.info-modal')") &&
+    dungeon.includes("el.closest('.info-modal')") &&
+    js.includes("if (e.key !== 'Escape') return;")],
   ['player chip clear of minimize button, desktop and phone',
     css.includes('.titlebar { gap: 12px; padding-right: 8px; }') &&
     css.includes('.player-chip { margin-right: 14px; }') &&

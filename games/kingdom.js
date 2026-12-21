@@ -427,6 +427,7 @@ export function mountKingdom(root, hooks) {
         <div class="kingdom-lanes" role="tablist" aria-label="Difficulty"></div>
         <header class="kingdom-head" aria-label="Current scenario"></header>
         <div class="coach" aria-live="polite"></div>
+        <button type="button" class="info-btn" aria-haspopup="dialog" aria-label="How to play, stars and tips" title="How to play, stars and tips">ⓘ</button>
         <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
       <div class="kingdom-main board-main">
@@ -456,32 +457,35 @@ export function mountKingdom(root, hooks) {
             <button type="button" data-act="next" hidden>▶ Next scenario</button>
             <button type="button" data-act="replay" hidden>↺ Play again</button>
           </div>
-          <details class="kingdom-help">
-            <summary>How it works &amp; stars</summary>
-            <section class="rule-card" aria-label="Tiny Kingdom rules">
-              <h4><span class="rule-card-icon" aria-hidden="true">👑</span>How it works</h4>
-              <div class="info-row"><span class="info-key">Workers</span><span>Assign people to farms 🌾, forest 🌲, hills ⛰️. They gather every turn. Assigning costs 1 action; you get 3 per turn.</span></div>
-              <div class="info-row"><span class="info-key">Eat</span><span>The village eats food each turn. If the stores run empty, the village starves and you lose.</span></div>
-              <div class="info-row"><span class="info-key">Grow</span><span>With 12+ food stored and room in houses, a new family arrives (+1 person, −7 food).</span></div>
-              <div class="info-row"><span class="info-key">Build</span><span>Houses hold more people, workshops gather faster, markets trade, granaries store more food. Buildings rise on plains tiles.</span></div>
-              <div class="info-row"><span class="info-key">Events</span><span>Every few turns a card appears. One tap chooses.</span></div>
-              <div class="info-row"><span class="info-key">Win / lose</span><span>Reach the goal before the last turn — or the clock beats you. No score-chasing: win or fall.</span></div>
-            </section>
-            <section class="rule-card" aria-label="Tiny Kingdom stars">
-              <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
-              <div class="star-row"><span class="star-mark">★</span><span>Reach the goal in time</span></div>
-              <div class="star-row"><span class="star-mark">★★</span><span>Reach it by the par turn</span></div>
-              <div class="star-row"><span class="star-mark">★★★</span><span>Well before par, with a rich surplus</span></div>
-              <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest turns to win, per scenario and difficulty.</span></div>
-            </section>
-          </details>
+        </div>
+      </div>
+      <div class="info-modal" hidden role="dialog" aria-modal="true" aria-label="Tiny Kingdom help">
+        <div class="info-backdrop" data-info-close></div>
+        <div class="info-card">
+          <div class="info-head"><strong>Tiny Kingdom</strong><button type="button" class="info-close" data-info-close aria-label="Close help">✕</button></div>
+          <p class="info-stats" aria-live="polite"></p>
+              <section class="rule-card" aria-label="Tiny Kingdom rules">
+                <h4><span class="rule-card-icon" aria-hidden="true">👑</span>How it works</h4>
+                <div class="info-row"><span class="info-key">Workers</span><span>Assign people to farms 🌾, forest 🌲, hills ⛰️. They gather every turn. Assigning costs 1 action; you get 3 per turn.</span></div>
+                <div class="info-row"><span class="info-key">Eat</span><span>The village eats food each turn. If the stores run empty, the village starves and you lose.</span></div>
+                <div class="info-row"><span class="info-key">Grow</span><span>With 12+ food stored and room in houses, a new family arrives (+1 person, −7 food).</span></div>
+                <div class="info-row"><span class="info-key">Build</span><span>Houses hold more people, workshops gather faster, markets trade, granaries store more food. Buildings rise on plains tiles.</span></div>
+                <div class="info-row"><span class="info-key">Events</span><span>Every few turns a card appears. One tap chooses.</span></div>
+                <div class="info-row"><span class="info-key">Win / lose</span><span>Reach the goal before the last turn — or the clock beats you. No score-chasing: win or fall.</span></div>
+              </section>
+              <section class="rule-card" aria-label="Tiny Kingdom stars">
+                <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+                <div class="star-row"><span class="star-mark">★</span><span>Reach the goal in time</span></div>
+                <div class="star-row"><span class="star-mark">★★</span><span>Reach it by the par turn</span></div>
+                <div class="star-row"><span class="star-mark">★★★</span><span>Well before par, with a rich surplus</span></div>
+                <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest turns to win, per scenario and difficulty.</span></div>
+              </section>
+          <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
     </div>`;
 
   const $ = sel => root.querySelector(sel);
-  const helpEl = $('.kingdom-help');
-  if (helpEl) helpEl.addEventListener('toggle', () => { helpEl.dataset.touched = '1'; });
 
   function startGame() {
     state = createState(scenario().id, difficultyId);
@@ -538,10 +542,8 @@ export function mountKingdom(root, hooks) {
         `goal: ${sc.goalLabel} (${prog.value}/${prog.goal}) by turn ${state.maxTurns}.`;
     if (state.turn === 1 && assignedWorkers(state) === 0) {
       const rec = record();
-      return `${sc.blurb} Start by assigning workers: tap <b>+</b> beside ` +
-        `Farmers, Woodcutters, Miners — or tap a 🌾🌲⛰️ tile. ` +
-        `Then <b>End turn</b> to gather.` +
-        (rec?.best ? ` ${bestLabel()}: won in ${rec.best.turns} turns.` : '');
+      return `${sc.blurb} Assign workers with <b>+</b> or tap a 🌾🌲⛰️ tile, ` +
+        `then <b>End turn</b>.`;
     }
     const gather = projectedGather(state);
     const eat = consumption(state);
@@ -554,10 +556,9 @@ export function mountKingdom(root, hooks) {
         sc.goalType === 'population'
       ? ` Houses are full (${state.population}/${capacity(state)}) — build a house to grow.`
       : '';
-    return `Turn ${state.turn} of ${state.maxTurns} · goal ${prog.value}/${prog.goal}. ` +
-      `${state.ap} action${state.ap === 1 ? '' : 's'} left, ${idleWorkers(state)} idle. ` +
-      `End turn gathers 🌾+${gather.food} 🪵+${gather.wood} 🪨+${gather.stone}, ` +
-      `village eats ${eat}.${foodWarn}${roomWarn}`;
+    return `${state.ap} action${state.ap === 1 ? '' : 's'} left, ${idleWorkers(state)} idle. ` +
+      `End turn: 🌾+${gather.food} 🪵+${gather.wood} 🪨+${gather.stone}, eats ${eat}.` +
+      `${foodWarn}${roomWarn}`;
   }
 
   function cellLabel(x, y) {
@@ -614,14 +615,9 @@ export function mountKingdom(root, hooks) {
       `<div class="kingdom-head-title">` +
       `<span class="kingdom-kicker">${sc.name} · ${difficultyById(difficultyId).name}</span>` +
       `<strong class="kingdom-goal">👑 ${sc.goalLabel}</strong></div>` +
-      `<div class="kingdom-chips">` +
-      `<span class="kingdom-chip" title="Progress toward the goal"><span>Goal</span><b>${prog.value}/${prog.goal}</b></span>` +
-      `<span class="kingdom-chip" title="Win by this turn for two stars"><span>Par turn</span><b>${par}</b></span>` +
-      `<span class="kingdom-chip" title="The clock: win before the last turn ends"><span>Last turn</span><b>${state.maxTurns}</b></span></div>`;
+      `<span class="kingdom-head-meta" title="Goal progress · win by par turn for two stars · win before the last turn ends">` +
+      `Goal ${prog.value}/${prog.goal} · Par turn ${par} · Last turn ${state.maxTurns}</span>`;
     $('.coach').innerHTML = coachText();
-    const help = $('.kingdom-help');
-    if (help && !help.dataset.touched)
-      help.open = false; // rules stay collapsed; board/controls get the room
 
     const rec = record();
     $('.kingdom-hud').innerHTML =
@@ -630,10 +626,11 @@ export function mountKingdom(root, hooks) {
       `<span class="hud-chip">👥 ${state.population}/${capacity(state)}</span>` +
       `<span class="hud-chip">🌾 ${state.resources.food}/${foodCap(state)}</span>` +
       `<span class="hud-chip">🪵 ${state.resources.wood}</span>` +
-      `<span class="hud-chip">🪨 ${state.resources.stone}</span>` +
-      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
-      `${bestLabel()} ${rec?.best ? 'won in ' + rec.best.turns : '—'}</span>` +
-      `<span class="hud-chip">Last ${rec?.last ? (rec.last.won ? 'won in ' + rec.last.turns : 'fell turn ' + rec.last.turns) : '—'}</span>`;
+      `<span class="hud-chip">🪨 ${state.resources.stone}</span>`;
+    $('.info-stats').innerHTML =
+      `<b>${sc.name} · ${difficultyById(difficultyId).name}</b> · ` +
+      `${bestLabel()} ${rec?.best ? 'won in ' + rec.best.turns + ' turns' : '—'} · ` +
+      `Last ${rec?.last ? (rec.last.won ? 'won in ' + rec.last.turns : 'fell turn ' + rec.last.turns) : '—'}`;
 
     const boardEl = $('.kingdom-board');
     boardEl.innerHTML = '';

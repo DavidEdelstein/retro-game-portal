@@ -447,6 +447,7 @@ export function mountRover(root, hooks) {
       <div class="game-toolbar">
         <div class="rover-levels" role="tablist" aria-label="Levels"></div>
         <div class="coach" aria-live="polite"></div>
+        <button type="button" class="info-btn" aria-haspopup="dialog" aria-label="How to play, stars and tips" title="How to play, stars and tips">ⓘ</button>
         <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
       <div class="rover-main board-main">
@@ -465,14 +466,25 @@ export function mountRover(root, hooks) {
             <button type="button" data-act="reset"><span aria-hidden="true">↺</span> Reset</button>
             <button type="button" data-act="hint">✦ Hint</button>
           </div>
-          <details class="game-help">
-            <summary>Reminders &amp; best</summary>
-          <div class="rule-card game-note-card" aria-label="Rover reminders">
-            <div class="info-row"><span class="info-key">↺ Reset</span><span>Keeps your program.</span></div>
-            <div class="info-row"><span class="info-key">Red chip</span><span>The command that bumped.</span></div>
-            <div class="info-row"><span class="info-key">🎯 Best</span><span>More stars, then fewer chips, then fewer bumps. Guests chase a session best.</span></div>
-          </div>
-          </details>
+        </div>
+      </div>
+      <div class="info-modal" hidden role="dialog" aria-modal="true" aria-label="Rover Commands help">
+        <div class="info-backdrop" data-info-close></div>
+        <div class="info-card">
+          <div class="info-head"><strong>Rover Commands</strong><button type="button" class="info-close" data-info-close aria-label="Close help">✕</button></div>
+          <p class="info-stats" aria-live="polite"></p>
+            <div class="rule-card" aria-label="Rover stars">
+              <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+              <div class="star-row"><span class="star-mark">★</span><span>Finish the mission</span></div>
+              <div class="star-row"><span class="star-mark">★★</span><span>Finish within par chips</span></div>
+              <div class="star-row"><span class="star-mark">★★★</span><span>Par chips, no bumps</span></div>
+            </div>
+            <div class="rule-card game-note-card" aria-label="Rover reminders">
+              <div class="info-row"><span class="info-key">↺ Reset</span><span>Keeps your program.</span></div>
+              <div class="info-row"><span class="info-key">Red chip</span><span>The command that bumped.</span></div>
+              <div class="info-row"><span class="info-key">🎯 Best</span><span>More stars, then fewer chips, then fewer bumps. Guests chase a session best.</span></div>
+            </div>
+          <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
     </div>`;
@@ -567,12 +579,11 @@ export function mountRover(root, hooks) {
     const rec = record();
     $('.hud').innerHTML =
       `<span class="hud-chip">▦ Chips ${queue.length}/${lv.limit}</span>` +
-      `<span class="hud-chip">Par ${lv.par}</span>` +
-      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
-      `${bestLabel()} ${resultText(rec?.best)}</span>` +
-      `<span class="hud-chip">Last ${resultText(rec?.last)}</span>` +
       (lv.terminals ? `<span class="hud-chip">▣ Memory: ${sim.memory === null ? 'empty' : sim.memory}</span>` : '') +
       (lv.cargo ? `<span class="hud-chip">📦 Cargo: ${sim.cargoDelivered ? 'delivered' : sim.carrying ? 'carried' : 'waiting'}</span>` : '');
+    $('.info-stats').innerHTML =
+      `<b>${lv.name}</b> · Par ${lv.par} chips · ` +
+      `${bestLabel()} ${resultText(rec?.best)} · Last ${resultText(rec?.last)}`;
 
     // Board (capture old rover rect first for FLIP movement)
     const board = $('.board');
@@ -743,10 +754,11 @@ export function mountRover(root, hooks) {
     } else if (overlay) overlay.remove();
 
     // Queue
-    $('.queue-label').textContent =
-      (inLoop ? 'INSIDE LOOP — your program: ' : 'Your program: ') +
-      `${queue.length} / ${lv.limit} chips` +
-      (steps.length ? ` · runs ${steps.length} commands` : '');
+    $('.queue-label').textContent = queue.length === 0
+      ? 'Your program is empty — tap commands below to build it.'
+      : (inLoop ? 'INSIDE LOOP — your program: ' : 'Your program: ') +
+        `${queue.length} / ${lv.limit} chips` +
+        (steps.length ? ` · runs ${steps.length} commands` : '');
     const q = $('.queue');
     q.innerHTML = '';
     q.className = 'queue' + (inLoop ? ' in-loop' : '');
