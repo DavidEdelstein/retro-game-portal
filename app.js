@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner-fix';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner-fix';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner-fix';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner-tuning';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner-tuning';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner-tuning';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1295,6 +1295,10 @@ function ensureRunnerMounted() {
   if (runnerMounted && root.childElementCount) { runnerApi.refresh(); return; }
   runnerMounted = true;
   runnerApi = mountRunner(root, {
+    playerKey() {
+      const p = currentProfile();
+      return p ? p.id : 'guest';
+    },
     getBest(k) {
       const p = currentProfile();
       return p ? ((((p.bests || {}).runner) || {})[k] || 0) : 0;

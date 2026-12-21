@@ -5,11 +5,14 @@
 // Hold: hold to rise, release to sink; touching floor or ceiling crashes.
 //
 // Fairness is structural, from the Dec 16 POC lessons: spawning is
-// distance-based (never time-based), the minimum gap between obstacles
-// is derived from the lane's capped top speed plus the time the chosen
-// mechanic needs to cross or land, jump pillars stay well under the
-// jump apex, and the player's hitbox is shrunk inside the sprite.
-// Difficulty comes from speed and timing, never impossible spawns.
+// distance-based (never time-based), and the gap between obstacles is
+// a TIME window — react time plus the mechanic's crossing/landing
+// time — converted to pixels at current speed. The window starts
+// roomy and condenses every 150m down to that fairness floor, never
+// below it, so an endless run gets denser but never impossible.
+// Jump pillars stay well under the jump apex, and the player's
+// hitbox is shrunk inside the sprite. Difficulty comes from speed,
+// density, and timing, never impossible spawns.
 
 export const WORLD = { w: 720, h: 360, floor: 324, ceil: 36, playerX: 118 };
 export const PLAYER_R = 16;
@@ -34,25 +37,32 @@ export const MECHANICS = [
 export const LANES = [
   { id: 'chill', name: 'Chill', sublabel: 'gentle · ages 6+',
     startSpeed: 205, maxSpeed: 295, ramp: 3.5,
-    react: 0.95, gapJitter: 260,
-    pillar: [46, 88], holdGap: 196,
+    react: 0.95, gapExtra: 0.75, gapStep: 0.13, gapJitter: 140,
+    pillar: [46, 88], holdGap: 224,
     stars: [100, 250, 500] },
   { id: 'normal', name: 'Normal', sublabel: 'the real run',
     startSpeed: 275, maxSpeed: 425, ramp: 6.5,
-    react: 0.8, gapJitter: 230,
-    pillar: [58, 118], holdGap: 168,
+    react: 0.8, gapExtra: 0.32, gapStep: 0.10, gapJitter: 80,
+    pillar: [58, 118], holdGap: 196,
     stars: [150, 350, 700] },
   { id: 'turbo', name: 'Turbo', sublabel: 'teen speed',
     startSpeed: 355, maxSpeed: 545, ramp: 10,
-    react: 0.68, gapJitter: 200,
-    pillar: [70, 142], holdGap: 148,
+    react: 0.68, gapExtra: 0.22, gapStep: 0.09, gapJitter: 70,
+    pillar: [70, 142], holdGap: 172,
     stars: [200, 450, 900] },
 ];
 
 export const PHYS = {
-  flipGravity: 2250, flipMaxVy: 920,
+  // Flip: strong gravity + a small kick toward the new surface, so the
+  // response is near-immediate (transit ~0.31s, no slow ascent).
+  flipGravity: 4800, flipMaxVy: 1600, flipKick: 90,
   jumpGravity: 2450, jumpVel: 990,
-  holdAccel: 2700, holdMaxVy: 430,
+  // Hold: damped and asymmetric — gentle rise, slower sink — so it
+  // plays as steering, not frantic tapping. Braking (reversing
+  // vertical direction) is firmer so controls still answer.
+  holdRiseMax: 300, holdSinkMax: 240,
+  holdRiseAccel: 1500, holdSinkAccel: 850, holdBrakeAccel: 1900,
+  holdSpeedFactor: 0.84, // Hold lanes run a little slower overall
 };
 
 export function jumpApex() {
@@ -61,27 +71,88 @@ export function jumpApex() {
 export function jumpAirtime() {
   return (2 * PHYS.jumpVel) / PHYS.jumpGravity;
 }
-// Time for a flip to carry the player from one surface to the other.
+// Time for a flip to carry the player from one surface to the other,
+// including the kick toward the new surface.
 export function flipTransit() {
   const d = (WORLD.floor - PLAYER_R) - (WORLD.ceil + PLAYER_R);
-  return Math.sqrt((2 * d) / PHYS.flipGravity);
+  const g = PHYS.flipGravity, k = PHYS.flipKick;
+  return (-k + Math.sqrt(k * k + 2 * g * d)) / g;
 }
-// Worst-case vertical travel time in Hold: crossing the whole gap band.
+// Worst-case vertical adjustment in Hold: gate centers can shift by at
+// most the course minus the gap and spawn margins; add slack for being
+// off-center in the previous gate, at the (slow) sink speed, plus a
+// response allowance for the damped controls.
 export function holdCrossTime(lane) {
-  const d = Math.max(0, (WORLD.floor - WORLD.ceil) - lane.holdGap);
-  return d / PHYS.holdMaxVy + PHYS.holdMaxVy / PHYS.holdAccel;
+  const maxShift = Math.max(0, (WORLD.floor - WORLD.ceil) - lane.holdGap - 52);
+  return (maxShift + 48) / PHYS.holdSinkMax + 0.22;
 }
-// Minimum obstacle spacing (px, leading edge to leading edge). Derived
-// at the lane's capped top speed: react window + the mechanic's own
-// crossing/landing time, so the gap is fair even at full speed.
-export function minSpawnGap(lane, mechanicId) {
-  const cross = mechanicId === 'flip' ? flipTransit()
+export function crossTime(lane, mechanicId) {
+  return mechanicId === 'flip' ? flipTransit()
     : mechanicId === 'jump' ? jumpAirtime() * 0.72
     : holdCrossTime(lane);
-  return Math.round(lane.maxSpeed * (lane.react + cross)) + 46;
 }
-export function nextSpawnGap(lane, mechanicId, rng = Math.random) {
-  return minSpawnGap(lane, mechanicId) + Math.floor(rng() * lane.gapJitter);
+// The fairness floor as a time window: react + cross. Gaps condense
+// toward this with distance and never go below it.
+export function fairnessWindow(lane, mechanicId) {
+  return lane.react + crossTime(lane, mechanicId);
+}
+export function speedFactor(mechanicId) {
+  return mechanicId === 'hold' ? PHYS.holdSpeedFactor : 1;
+}
+export function laneStartSpeed(lane, mechanicId) {
+  return lane.startSpeed * speedFactor(mechanicId);
+}
+export function laneMaxSpeed(lane, mechanicId) {
+  return lane.maxSpeed * speedFactor(mechanicId);
+}
+// Density ramp: extra window above the floor, shrinking one step
+// every 150m until only the fairness floor remains.
+export const DENSITY_STEP_METERS = 150;
+export function densityExtra(lane, meters) {
+  const steps = Math.floor(Math.max(0, meters) / DENSITY_STEP_METERS);
+  return Math.max(0, lane.gapExtra - steps * lane.gapStep);
+}
+export function spawnWindow(lane, mechanicId, meters) {
+  return fairnessWindow(lane, mechanicId) + densityExtra(lane, meters);
+}
+export function densityFloorMeters(lane) {
+  return Math.ceil(lane.gapExtra / lane.gapStep) * DENSITY_STEP_METERS;
+}
+// Minimum obstacle spacing (px) at capped top speed and full density:
+// the fairness floor in pixels. Early-run gaps are smaller in pixels
+// (speed is lower) but larger in seconds — see nextSpawnGap.
+export function minSpawnGap(lane, mechanicId) {
+  return Math.round(laneMaxSpeed(lane, mechanicId) *
+    fairnessWindow(lane, mechanicId)) + 46;
+}
+// Next gap in px: current speed (plus the speed gained while crossing
+// the gap, so the window still holds on arrival) times the spawn
+// window at this distance, plus jitter that also shrinks as density
+// ramps. At top speed past the density floor this is minSpawnGap +
+// a small jitter — denser than the old fixed gaps, never unfair.
+export function nextSpawnGap(lane, mechanicId, opts = {}) {
+  const meters = opts.meters ?? 0;
+  const rng = opts.rng ?? Math.random;
+  const factor = speedFactor(mechanicId);
+  const maxSpeed = laneMaxSpeed(lane, mechanicId);
+  const speed = Math.min(maxSpeed, opts.speed ?? maxSpeed);
+  const window = spawnWindow(lane, mechanicId, meters);
+  const arrivalSpeed = Math.min(maxSpeed,
+    speed + lane.ramp * factor * window);
+  const extraFrac = lane.gapExtra > 0
+    ? densityExtra(lane, meters) / lane.gapExtra : 0;
+  const jitter = 18 + (lane.gapJitter - 18) * extraFrac;
+  return Math.round(arrivalSpeed * window) + 46 +
+    Math.floor(rng() * jitter);
+}
+// Beat-your-best progress for the HUD.
+export function bestProgress(meters, best) {
+  if (!best) return { remaining: 0, passed: false, hasBest: false };
+  return {
+    remaining: Math.max(0, best - meters),
+    passed: meters > best,
+    hasBest: true,
+  };
 }
 export function maxPillarHeight(lane) { return lane.pillar[1]; }
 export function starCount(meters, lane) {
@@ -156,7 +227,9 @@ const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function mountRunner(root, hooks) {
-  // hooks: { getBest(key), getStars(key), saveRun(key, meters, stars), beep(kind) }
+  // hooks: { getBest(key), getStars(key), saveRun(key, meters, stars),
+  //          beep(kind), playerKey() } — playerKey identifies the current
+  // profile ('guest' when none) so session bests never leak across players.
   let mechIndex = 0, laneIndex = 1; // Flip + Normal first impression
   const mech = () => MECHANICS[mechIndex];
   const lane = () => LANES[laneIndex];
@@ -184,8 +257,9 @@ export function mountRunner(root, hooks) {
             <button type="button" data-act="restart">↺ Restart</button>
           </div>
           <p class="rover-note">Tap the course, tap the big button, or press
-          Space or ↑. P pauses. Best distance and stars are saved per mechanic
-          and lane under the current player; guest runs are just for fun.</p>
+          Space or ↑. P pauses. The HUD tracks your best and last run on this
+          mechanic and lane — beat your best and it flashes. Bests and stars
+          save under the current player; guests chase a session best.</p>
         </div>
       </div>
     </div>`;
@@ -200,7 +274,19 @@ export function mountRunner(root, hooks) {
   let speed = 0, distance = 0, scroll = 0, countT = 0;
   let py = WORLD.floor - PLAYER_R, vy = 0, gravDir = 1, grounded = true;
   let holding = false, obstacles = [], spawnIn = 0, trail = [];
-  let crashMeters = 0, crashStars = 0, newBest = false;
+  let crashMeters = 0, crashStars = 0, newBest = false, crashPrevBest = 0;
+  // Beat-your-best: session bests/last runs per player+board (guest
+  // included), the target captured at run start, mid-run pass flash.
+  const sessionBests = {}, lastRuns = {};
+  let targetBest = 0, passedBest = false, bestFlashT = 0;
+  const sessionKey = () =>
+    `${(hooks.playerKey && hooks.playerKey()) || 'guest'}|${key()}`;
+  const isGuest = () => !hooks.playerKey || hooks.playerKey() === 'guest';
+  function displayBest() {
+    const session = sessionBests[sessionKey()] || 0;
+    return isGuest() ? session : Math.max(hooks.getBest(key()), session);
+  }
+  function lastRun() { return lastRuns[sessionKey()]; }
 
   function palette() {
     const cs = getComputedStyle(root);
@@ -220,11 +306,12 @@ export function mountRunner(root, hooks) {
   function reset(toReady = true) {
     cancelAnimationFrame(raf); raf = 0;
     phase = toReady ? 'ready' : phase;
-    speed = lane().startSpeed;
+    speed = laneStartSpeed(lane(), mech().id);
     distance = 0; scroll = 0; countT = 0;
     gravDir = 1; vy = 0; grounded = true; holding = false;
     py = mech().id === 'hold' ? WORLD.h / 2 : WORLD.floor - PLAYER_R;
     obstacles = []; trail = [];
+    targetBest = displayBest(); passedBest = false; bestFlashT = 0;
     // First obstacle arrives after a fair runway, never instantly.
     spawnIn = 620;
     draw();
@@ -264,6 +351,7 @@ export function mountRunner(root, hooks) {
     if (!down) return;
     if (mech().id === 'flip') {
       gravDir *= -1; grounded = false;
+      vy = gravDir * PHYS.flipKick; // immediate response, no slow ascent
       hooks.beep('pop-on');
     } else if (mech().id === 'jump' && grounded) {
       vy = -PHYS.jumpVel; grounded = false;
@@ -297,7 +385,8 @@ export function mountRunner(root, hooks) {
         obstacles.push({ x: WORLD.w + 30, w, kind: 'floor', h });
       }
     }
-    spawnIn = nextSpawnGap(lane(), mech().id);
+    spawnIn = nextSpawnGap(lane(), mech().id,
+      { meters: meters(), speed });
   }
 
   function obstacleRects(o) {
@@ -314,8 +403,11 @@ export function mountRunner(root, hooks) {
     cancelAnimationFrame(raf); raf = 0;
     crashMeters = Math.floor(distance / 25);
     crashStars = starCount(crashMeters, lane());
-    const prevBest = hooks.getBest(key());
-    newBest = crashMeters > prevBest;
+    crashPrevBest = targetBest;
+    newBest = crashMeters > crashPrevBest;
+    lastRuns[sessionKey()] = crashMeters;
+    if (crashMeters > (sessionBests[sessionKey()] || 0))
+      sessionBests[sessionKey()] = crashMeters;
     hooks.saveRun(key(), crashMeters, crashStars);
     hooks.beep('bump');
     if (crashStars > 0) setTimeout(() => hooks.beep('win'), 220);
@@ -329,7 +421,13 @@ export function mountRunner(root, hooks) {
       return;
     }
     if (phase !== 'running') return;
-    speed = Math.min(lane().maxSpeed, speed + lane().ramp * dt);
+    speed = Math.min(laneMaxSpeed(lane(), mech().id),
+      speed + lane().ramp * speedFactor(mech().id) * dt);
+    if (bestFlashT > 0) bestFlashT -= dt;
+    if (!passedBest && targetBest > 0 && meters() > targetBest) {
+      passedBest = true; bestFlashT = 1.6;
+      hooks.beep('win');
+    }
     const dx = speed * dt;
     distance += dx; scroll += dx;
 
@@ -348,8 +446,12 @@ export function mountRunner(root, hooks) {
         py = WORLD.floor - PLAYER_R; vy = 0; grounded = true;
       }
     } else {
-      const target = holding ? -PHYS.holdMaxVy : PHYS.holdMaxVy;
-      const dv = PHYS.holdAccel * dt;
+      const target = holding ? -PHYS.holdRiseMax : PHYS.holdSinkMax;
+      // Damped approach; firmer braking when reversing direction.
+      const reversing = (holding && vy > 0) || (!holding && vy < 0);
+      const accel = reversing ? PHYS.holdBrakeAccel
+        : holding ? PHYS.holdRiseAccel : PHYS.holdSinkAccel;
+      const dv = accel * dt;
       vy += Math.max(-dv, Math.min(dv, target - vy));
       py += vy * dt;
       if (py - HITBOX_R <= WORLD.ceil || py + HITBOX_R >= WORLD.floor) {
@@ -456,6 +558,18 @@ export function mountRunner(root, hooks) {
     ctx.stroke();
     ctx.restore();
 
+    // Beat-your-best flash, mid-run.
+    if (bestFlashT > 0 && phase === 'running') {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, bestFlashT / 0.5);
+      ctx.fillStyle = p.blockTop;
+      ctx.textAlign = 'center';
+      ctx.font = '900 40px system-ui, sans-serif';
+      ctx.shadowColor = p.blockTop; ctx.shadowBlur = 22;
+      ctx.fillText('★ NEW BEST! ★', WORLD.w / 2, 96);
+      ctx.restore();
+    }
+
     // In-canvas state text (ready / countdown / paused).
     ctx.fillStyle = p.text;
     ctx.textAlign = 'center';
@@ -508,25 +622,39 @@ export function mountRunner(root, hooks) {
       lt.appendChild(b);
     });
 
-    const best = hooks.getBest(key());
+    const best = displayBest();
     const stars = hooks.getStars(key());
+    const last = lastRun();
+    const prog = bestProgress(meters(), targetBest || best);
+    const bestLabel = isGuest() ? 'Session best' : 'Your best';
+    const progressText = passedBest || prog.passed ? '★ New best!'
+      : !prog.hasBest ? 'Set a best!'
+      : prog.remaining === 0 ? 'At your best — push!'
+      : `${prog.remaining}m to best`;
     $('.coach').innerHTML = phase === 'crashed'
-      ? `<b>Crash at ${crashMeters}m.</b> ${newBest ? 'New best for ' : 'Best on '} ` +
-        `${mech().name} ${lane().name}: ${Math.max(best, crashMeters)}m. ` +
+      ? `<b>Crash at ${crashMeters}m.</b> ` +
+        (newBest
+          ? crashPrevBest
+            ? `New best — beat ${crashPrevBest}m by ${crashMeters - crashPrevBest}m! `
+            : `First best on the board! `
+          : `${crashPrevBest - crashMeters}m short of your ${crashPrevBest}m best. `) +
         (crashStars ? `${'★'.repeat(crashStars)} earned — ` : '') +
         `Tap to run again.`
       : `<b>${mech().name} · ${lane().name}:</b> ${mech().blurb} ` +
+        (best ? `${bestLabel}: ${best}m${last != null ? ` · last run ${last}m` : ''}. ` : '') +
         `Stars at ${lane().stars[0]}m ★ · ${lane().stars[1]}m ★★ · ${lane().stars[2]}m ★★★.`;
     $('.runner-hud').innerHTML =
       `<span class="hud-chip">${meters()}m</span>` +
-      `<span class="hud-chip">Best ${best}m</span>` +
-      `<span class="hud-chip">${stars ? '★'.repeat(stars) : '☆'} ${mech().name} ${lane().name}</span>` +
-      `<span class="hud-chip">Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m</span>`;
+      `<span class="hud-chip">${bestLabel} ${best}m</span>` +
+      `<span class="hud-chip">Last ${last != null ? last + 'm' : '—'}</span>` +
+      `<span class="hud-chip${passedBest || prog.passed ? ' best-flash' : ''}">${progressText}</span>` +
+      `<span class="hud-chip">${stars ? '★'.repeat(stars) : '☆'} Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m</span>`;
     $('.runner-rules').innerHTML =
       `<b>Stars (${lane().name}):</b> ${lane().stars[0]}m = ★ · ` +
       `${lane().stars[1]}m = ★★ · ${lane().stars[2]}m = ★★★<br>` +
-      `<b>Fair course:</b> obstacles are spaced for top speed — ` +
-      `every gap can be crossed, landed, or threaded. Deaths are timing, not luck.`;
+      `<b>Fair course:</b> gaps start roomy and condense every ` +
+      `${DENSITY_STEP_METERS}m down to a fairness floor — every gap can ` +
+      `still be crossed, landed, or threaded. Deaths are timing, not luck.`;
 
     const go = root.querySelector('[data-act="go"]');
     go.textContent = phase === 'running' ? `▶ ${mech().action}`
@@ -542,7 +670,12 @@ export function mountRunner(root, hooks) {
         `<div class="runner-crash-stars">${[0, 1, 2].map(i =>
           `<span class="${i < crashStars ? 'earned' : ''}">${i < crashStars ? '★' : '☆'}</span>`).join('')}</div>` +
         `<div class="runner-crash-title">${crashMeters}m${newBest ? ' — new best!' : ''}</div>` +
-        `<div class="runner-crash-sub">${mech().name} · ${lane().name} · best ${Math.max(best, crashMeters)}m</div>` +
+        `<div class="runner-crash-sub">${mech().name} · ${lane().name} · ` +
+        (newBest
+          ? crashPrevBest ? `beat your ${crashPrevBest}m best by ${crashMeters - crashPrevBest}m`
+            : 'first best on the board'
+          : `${crashPrevBest - crashMeters}m short of your ${crashPrevBest}m best`) +
+        `</div>` +
         `<button type="button" class="runner-again">▶ Run again</button>`;
       overlay.querySelector('.runner-again').onclick = () => startCountdown();
     } else overlay.hidden = true;
@@ -563,7 +696,16 @@ export function mountRunner(root, hooks) {
         // HUD meters tick without rebuilding the whole chrome.
         const chips = root.querySelectorAll('.runner-hud .hud-chip');
         if (chips[0]) chips[0].textContent = `${meters()}m`;
-        if (chips[3]) chips[3].textContent =
+        if (chips[3]) {
+          const prog = bestProgress(meters(), targetBest);
+          chips[3].textContent = passedBest || prog.passed ? '★ New best!'
+            : !prog.hasBest ? 'Set a best!'
+            : prog.remaining === 0 ? 'At your best — push!'
+            : `${prog.remaining}m to best`;
+          chips[3].classList.toggle('best-flash', passedBest || prog.passed);
+        }
+        if (chips[4]) chips[4].textContent =
+          `${(hooks.getStars(key()) ? '★'.repeat(hooks.getStars(key())) : '☆')} ` +
           `Next ★ ${lane().stars.find(s => meters() < s) ?? '—'}m`;
         raf = requestAnimationFrame(frame);
       }

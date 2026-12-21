@@ -4077,6 +4077,10 @@ html[data-theme="retro"] .music-now {
   color: #ffd83d; text-shadow: 0 0 16px rgba(255,216,61,.95);
 }
 .runner-crash-title { font-size: 26px; font-weight: 900; }
+.hud-chip.best-flash {
+  background: rgba(255,216,61,.35); border-color: #ffd83d; color: #fff3c9;
+  box-shadow: 0 0 12px rgba(255,216,61,.8);
+}
 .runner-crash-sub { font-size: 13.5px; font-weight: 700; opacity: .92; }
 .runner-again {
   margin-top: 8px; min-height: 48px; padding: 8px 22px;

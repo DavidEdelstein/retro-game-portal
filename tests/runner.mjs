@@ -3,7 +3,9 @@
 import {
   MECHANICS, LANES, WORLD, PLAYER_R, HITBOX_R, PHYS,
   jumpApex, jumpAirtime, flipTransit, holdCrossTime,
-  minSpawnGap, nextSpawnGap, maxPillarHeight, starCount,
+  crossTime, fairnessWindow, speedFactor, laneStartSpeed, laneMaxSpeed,
+  DENSITY_STEP_METERS, densityExtra, spawnWindow, densityFloorMeters,
+  minSpawnGap, nextSpawnGap, maxPillarHeight, starCount, bestProgress,
   boardKey, circleHitsRect,
   BG, SKYLINE_BUILDINGS, parallaxOffset, skylineRects, gridLineXs,
 } from '../games/runner.js';
@@ -49,28 +51,67 @@ check('max pillar height under 75% of jump apex in every lane',
 check('Chill pillars under half the apex',
   maxPillarHeight(LANES[0]) < apex * 0.5);
 
-// Spawn fairness: at capped top speed, the minimum gap still buys the
-// react window plus the mechanic's crossing/landing time.
+// Spawn fairness: the gap is a time window (react + cross) that
+// condenses with distance to a floor, never below it. At full density
+// and capped top speed the pixel gap still buys the whole window.
 for (const lane of LANES) {
   for (const m of MECHANICS) {
-    const cross = m.id === 'flip' ? flipTransit()
-      : m.id === 'jump' ? jumpAirtime() * 0.72
-      : holdCrossTime(lane);
-    const seconds = minSpawnGap(lane, m.id) / lane.maxSpeed;
-    check(`${lane.id}/${m.id}: min gap ${minSpawnGap(lane, m.id)}px = ` +
-      `${seconds.toFixed(2)}s at top speed (react ${lane.react}s + cross ${cross.toFixed(2)}s)`,
-      seconds >= lane.react + cross);
+    const window = fairnessWindow(lane, m.id);
+    const seconds = minSpawnGap(lane, m.id) / laneMaxSpeed(lane, m.id);
+    check(`${lane.id}/${m.id}: floor gap ${minSpawnGap(lane, m.id)}px = ` +
+      `${seconds.toFixed(2)}s at top speed (react ${lane.react}s + cross ${crossTime(lane, m.id).toFixed(2)}s)`,
+      seconds >= window);
   }
 }
-check('spawn gaps never below the minimum (2000 samples)',
+check('spawn window never below fairness floor at any distance (2000 samples)',
   LANES.every(l => MECHANICS.every(m => {
-    for (let i = 0; i < 2000; i++)
-      if (nextSpawnGap(l, m.id) < minSpawnGap(l, m.id)) return false;
+    for (let i = 0; i < 2000; i++) {
+      const meters = Math.random() * 4000;
+      const speed = laneStartSpeed(l, m.id) +
+        Math.random() * (laneMaxSpeed(l, m.id) - laneStartSpeed(l, m.id));
+      const gap = nextSpawnGap(l, m.id, { meters, speed });
+      // Gap in seconds at arrival speed must cover react + cross.
+      if (gap / laneMaxSpeed(l, m.id) < fairnessWindow(l, m.id) &&
+          gap < speed * fairnessWindow(l, m.id) + 46) return false;
+      if (spawnWindow(l, m.id, meters) < fairnessWindow(l, m.id)) return false;
+    }
     return true;
   })));
+check('density condenses monotonically every 150m down to the floor',
+  DENSITY_STEP_METERS === 150 &&
+  LANES.every(l => MECHANICS.every(m => {
+    let prev = Infinity;
+    for (let meters = 0; meters <= 3000; meters += 50) {
+      const w = spawnWindow(l, m.id, meters);
+      if (w > prev + 1e-9) return false;
+      prev = w;
+    }
+    return Math.abs(spawnWindow(l, m.id, densityFloorMeters(l)) -
+      fairnessWindow(l, m.id)) < 1e-9 &&
+      densityExtra(l, densityFloorMeters(l)) === 0 &&
+      densityExtra(l, 0) === l.gapExtra;
+  })));
+check('density floor reached at 900/600/450m by lane',
+  densityFloorMeters(LANES[0]) === 900 &&
+  densityFloorMeters(LANES[1]) === 600 &&
+  densityFloorMeters(LANES[2]) === 450);
+check('gap at fixed speed shrinks with distance (condensing course)',
+  LANES.every(l => MECHANICS.every(m => {
+    const speed = laneMaxSpeed(l, m.id);
+    const early = nextSpawnGap(l, m.id, { meters: 0, speed, rng: () => 0.5 });
+    const late = nextSpawnGap(l, m.id, { meters: 5000, speed, rng: () => 0.5 });
+    return late < early &&
+      late >= minSpawnGap(l, m.id) &&
+      late <= minSpawnGap(l, m.id) + 18;
+  })));
+check('Turbo starts denser in time than the old fixed gaps (~2.35s)',
+  (() => {
+    const gap = nextSpawnGap(LANES[2], 'jump',
+      { meters: 0, speed: laneStartSpeed(LANES[2], 'jump'), rng: () => 0.5 });
+    return gap / laneStartSpeed(LANES[2], 'jump') < 1.9;
+  })());
 check('Chill gaps wider in time than Turbo gaps',
-  minSpawnGap(LANES[0], 'flip') / LANES[0].maxSpeed >
-  minSpawnGap(LANES[2], 'flip') / LANES[2].maxSpeed);
+  fairnessWindow(LANES[0], 'flip') > fairnessWindow(LANES[2], 'flip'));
 
 // Hold fairness: gap fits the bot with room, narrower as lanes harden,
 // and the vertical crossing fits inside the spawn window (checked above).
@@ -78,8 +119,17 @@ check('hold gaps fit bot diameter + margin, shrink by lane',
   LANES.every(l => l.holdGap > PLAYER_R * 2 + 90) &&
   LANES[0].holdGap > LANES[1].holdGap &&
   LANES[1].holdGap > LANES[2].holdGap);
-check('hold max vertical speed can cross the band inside react+cross',
-  LANES.every(l => holdCrossTime(l) < 1.2));
+check('hold cross time fits inside react+cross window',
+  LANES.every(l => holdCrossTime(l) < 0.75));
+check('hold eased: sink slower than rise, both far under old 430px/s, damped accel',
+  PHYS.holdSinkMax === 240 && PHYS.holdRiseMax === 300 &&
+  PHYS.holdSinkMax < PHYS.holdRiseMax &&
+  PHYS.holdSinkAccel < PHYS.holdRiseAccel &&
+  PHYS.holdRiseAccel < 2700 && PHYS.holdBrakeAccel > PHYS.holdRiseAccel);
+check('hold gates widened to 224/196/172 and lanes run slower',
+  LANES.map(l => l.holdGap).join() === '224,196,172' &&
+  speedFactor('hold') === 0.84 && speedFactor('flip') === 1 &&
+  laneMaxSpeed(LANES[2], 'hold') < LANES[2].maxSpeed);
 
 // Forgiving collision: hitbox shrunk inside sprite; grazing the sprite
 // edge does not crash, center overlap does.
@@ -90,9 +140,17 @@ check('graze at sprite edge misses, hitbox overlap hits',
   circleHitsRect(200 - HITBOX_R + 2, 250, HITBOX_R, rect) &&
   !circleHitsRect(120, 250, HITBOX_R, rect));
 
-// Flip transit sanity: crossing fits a human tap rhythm.
-check(`flip transit ${flipTransit().toFixed(2)}s is tap-friendly`,
-  flipTransit() > 0.35 && flipTransit() < 0.65);
+// Flip transit: snappy, near-immediate (David Dec 21: no slow ascent).
+check(`flip transit ${flipTransit().toFixed(2)}s is snappy (0.30-0.35s)`,
+  flipTransit() >= 0.30 && flipTransit() <= 0.35 &&
+  PHYS.flipGravity >= 4000 && PHYS.flipKick > 0);
+// Beat-your-best progress math.
+check('bestProgress: no best, chasing, at best, passed',
+  bestProgress(50, 0).hasBest === false &&
+  bestProgress(80, 100).remaining === 20 &&
+  bestProgress(100, 100).remaining === 0 &&
+  bestProgress(100, 100).passed === false &&
+  bestProgress(101, 100).passed === true);
 check('world surfaces leave a real course between them',
   WORLD.floor - WORLD.ceil > 240 && WORLD.playerX > 80);
 

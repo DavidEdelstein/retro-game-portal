@@ -53,9 +53,15 @@ ready for GitHub Pages as-is.
    floor and ceiling crash). **Chill** (gentle, ages 6+), **Normal**,
    and **Turbo** lanes. Tap the course or the big button, or press
    Space; P pauses; closing the window or hiding the tab pauses too.
-   Spawning is distance-based and spaced for each lane's capped top
-   speed, jump pillars stay well under the jump apex, and the hitbox
-   is shrunk inside the orb-bot — crashes are timing, never luck.
+   Spawning is distance-based: gaps are a time window (react time plus
+   crossing/landing time) that starts roomy and condenses every 150m
+   down to a fairness floor, never below it, so endless runs get
+   denser but never impossible. Jump pillars stay well under the jump
+   apex, and the hitbox is shrunk inside the orb-bot — crashes are
+   timing, never luck. The HUD shows your best and last run on the
+   current mechanic and lane, counts down the meters to your best,
+   and flashes NEW BEST when you pass it mid-run (guests chase a
+   session best).
    Stars by distance: Chill 100/250/500m, Normal 150/350/700m,
    Turbo 200/450/900m, same thresholds in every mechanic.
 6. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
@@ -119,11 +125,18 @@ reading a new code replaces the old one) → Full Mission capstone composing
 all three. 12 levels, chip limits and par on every level.
 
 Runner tuning (logical px/s): Chill 205→295, Normal 275→425,
-Turbo 355→545, ramped slowly and capped. Minimum obstacle gaps are
-derived from top speed × (react window + crossing/landing time):
-Chill 436–498px, Normal 572–633px, Turbo 677–734px depending on
-mechanic, plus random jitter. Jump apex is 200px; tallest pillars are
-88/118/142px by lane. Hold gaps are 196/168/148px.
+Turbo 355→545, ramped slowly and capped (Hold runs at 0.84× lane
+speed). Flip gravity is 4800px/s² with a small kick toward the new
+surface — floor-to-ceiling transit ~0.31s, near-immediate. Hold is
+damped and asymmetric: rise capped 300px/s, sink 240px/s, gates
+224/196/172px by lane. Obstacle gaps are a time window — react
+(0.95/0.80/0.68s by lane) plus crossing/landing time — plus extra
+room that condenses every 150m to the fairness floor (reached at
+900m Chill, 600m Normal, 450m Turbo); jitter shrinks with it. At
+full density and top speed gaps are Chill 398–498px, Normal
+517–633px, Turbo 585–734px depending on mechanic, each still buying
+the full react+cross window. Jump apex is 200px; tallest pillars are
+88/118/142px by lane.
 
 ## Structure
 
@@ -150,7 +163,7 @@ node --check games/lightsout.js
 node --check games/runner.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
-node tests/runner.mjs     # spawn fairness at top speed, pillar < apex, stars
+node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
 node tests/window-css.mjs # window fit/taskbar, player removal, music + theme checks
 python3 -m http.server    # then open http://localhost:8000
 ```

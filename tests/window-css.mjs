@@ -362,10 +362,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for runner',
-    html.includes('styles.css?v=20261221-runner-fix') &&
-    html.includes('app.js?v=20261221-runner-fix') &&
-    js.includes('rover.js?v=20261221-runner-fix') &&
-    js.includes('lightsout.js?v=20261221-runner-fix')],
+    html.includes('styles.css?v=20261221-runner-tuning') &&
+    html.includes('app.js?v=20261221-runner-tuning') &&
+    js.includes('rover.js?v=20261221-runner-tuning') &&
+    js.includes('lightsout.js?v=20261221-runner-tuning')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -481,7 +481,9 @@ const checks = [
     runner.includes('runner-again') && runner.includes('new best')],
   ['runner fair spawning: distance-based, capped speed, shrunk hitbox',
     runner.includes('export function minSpawnGap') &&
-    runner.includes('lane.maxSpeed * (lane.react + cross)') &&
+    runner.includes('fairnessWindow(lane, mechanicId)') &&
+    runner.includes('densityExtra(lane, meters)') &&
+    runner.includes('meters: meters(), speed') &&
     runner.includes('spawnIn -= dx;') && runner.includes('HITBOX_R = 10') &&
     runner.includes('circleHitsRect(WORLD.playerX, py, HITBOX_R, r)')],
   ['runner controls: tap, big button, Space, hold, pause',
@@ -524,7 +526,18 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-runner-fix')],
+    js.includes('runner.js?v=20261221-runner-tuning')],
+  ['runner tuning: snappy flip, eased hold, density ramp',
+    runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
+    runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
+    runner.includes('DENSITY_STEP_METERS = 150') &&
+    runner.includes('nextSpawnGap(lane(), mech().id,')],
+  ['runner beat-your-best: HUD best/last/progress, flash, guest session',
+    runner.includes('Your best') && runner.includes('Session best') &&
+    runner.includes('Last ${last') && runner.includes('to best') &&
+    runner.includes('NEW BEST!') && runner.includes('best-flash') &&
+    runner.includes('sessionBests') && runner.includes('lastRuns') &&
+    js.includes('playerKey()') && css.includes('.hud-chip.best-flash')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
