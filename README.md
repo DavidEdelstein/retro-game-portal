@@ -38,8 +38,10 @@ ready for GitHub Pages as-is.
    program. **Hint** gives three graduated hints: a counting nudge, then
    checkpoints/segments, then a skeleton — plain wording, counted.
 4. **Lights Out** (playable): tap a glowing orb to flip it and its
-   orthogonal neighbors; turn every orb dark. Orb colors follow the theme. Lanes: **Starter** 3×3 (gentle, few lamps
-   lit), **Easy** 3×3, **Medium** 4×4, **Hard** 5×5. Puzzles are generated
+   orthogonal neighbors; turn every orb dark. Orb colors follow the theme.
+   **Starter** and **Easy** share the same 3×3 board — Starter deals tiny
+   puzzles that solve in 1–2 taps, Easy deals deeper puzzles that take
+   3 or more taps — then **Medium** 4×4 and **Hard** 5×5. Puzzles are generated
    from a solved board so they are always solvable, and par is the true
    optimal solution from a solver. **Hint** rings one tap from a
    best-possible finish (counted), **Tips** teaches chasing the lights down,
@@ -70,19 +72,27 @@ ready for GitHub Pages as-is.
    corners, hard offset shadows, limited cyan/magenta/yellow/green
    palette, pixel-diamond orbs). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
-   Music matches the theme and switches live when the theme changes.
-7. Music is off until you tap **♪ Off** in the taskbar tray. Each
-   theme has its own synthesized ambient-electronic track, generated
-   with WebAudio — no audio files, nothing buzzy: warm detuned pads,
-   soft filtered arpeggios, round bass, drums low in the mix.
-   Vaporwave dreamy pads/arp (96 BPM), Sleek chill synthwave glide
-   (92 BPM), Terminal ambient industrial pad (84 BPM), Arcade warm
-   synth-funk groove (98 BPM), Cyberdeck deep ambient pulse (88 BPM),
-   Retro Desktop soft retro synth keys (90 BPM), Space Station deep
-   synth pads (86 BPM), Dungeon warm plucked ambient (88 BPM), Deep
-   Ocean slow watery pads/arp (84 BPM), Monochrome Ink sparse minimal
-   notes (84 BPM), Pixel soft pixel-arp synth (92 BPM).
-   Tap again to stop it; the choice is remembered.
+7. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
+   track picker. By default music **follows the theme** and switches live
+   when the look changes; tap any track to **pin** it — it plays
+   immediately and stays pinned across themes until you choose
+   **Follow theme** again. The picker shows what is playing, each
+   track's vibe and BPM (beats per minute — higher is faster), and its
+   home theme. Play/pause lives at the top of the picker; mode, pinned
+   track, and mute are remembered on this device.
+   Eleven synthesized ambient-electronic songs, generated with WebAudio —
+   no audio files, nothing buzzy, drums low in the mix, but genuinely
+   different arrangements: **Sunset Drive** (Vaporwave, dreamy backbeat,
+   96 BPM), **Neon Glide** (Sleek Neon, four-on-the-floor pulse,
+   104 BPM), **Phosphor Drift** (Terminal, half-time industrial wash,
+   76 BPM), **Cabinet Groove** (Arcade, swung synth-funk, 112 BPM),
+   **Blackglass Pulse** (Cyberdeck, dotted sub pulse, 100 BPM),
+   **Desktop Keys** (Retro Desktop, swung electric piano, 82 BPM),
+   **Orbital** (Space Station, slow drifting pads, almost no drums,
+   72 BPM), **Torchlight Waltz** (Dungeon, plucked 3/4, 96 BPM),
+   **Slow Tide** (Deep Ocean, rolling 6/8 wave arp, 78 BPM),
+   **White Space** (Monochrome Ink, sparse notes and silence, no drums,
+   66 BPM), and **Pixel Rain** (Pixel, bright soft arp run, 116 BPM).
 
 ### Rover Commands instruction ladder
 

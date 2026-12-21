@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-pixel-theme';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-pixel-theme';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-music-picker';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-music-picker';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -33,37 +33,37 @@ function totalStars(profile) {
 const THEMES = [
   { id: 'vaporwave', name: 'Vaporwave Sunset',
     vibe: 'Sunset gradient, chrome title, candy neon. The current look.',
-    music: 'Dreamy pads + arpeggio · 96 BPM' },
+    music: 'Sunset Drive · dreamy pads + arpeggio · 96 BPM' },
   { id: 'sleek', name: 'Sleek Neon',
     vibe: 'Deep slate city grid, glass panels, diagonal light streaks. Grown-up.',
-    music: 'Chill synthwave glide · 92 BPM' },
+    music: 'Neon Glide · four-on-the-floor synthwave · 104 BPM' },
   { id: 'terminal', name: 'Exapunks Terminal',
     vibe: 'Charcoal code panels: phosphor green, amber, glyph columns, sharp corners.',
-    music: 'Ambient industrial pad · 84 BPM' },
+    music: 'Phosphor Drift · half-time industrial ambient · 76 BPM' },
   { id: 'arcade', name: 'Arcade Cabinet',
     vibe: 'Black cabinet starfield, marquee stripes, confetti pixels, primary neon.',
-    music: 'Warm synth-funk groove · 98 BPM' },
+    music: 'Cabinet Groove · swung synth-funk · 112 BPM' },
   { id: 'cyberdeck', name: 'Cyberdeck',
     vibe: 'Modern hacker deck: black glass, portal ring, HUD brackets, clipped corners.',
-    music: 'Deep ambient pulse · 88 BPM' },
+    music: 'Blackglass Pulse · deep dotted pulse · 100 BPM' },
   { id: 'retro', name: 'Retro Desktop',
     vibe: 'Fun retro OS: gray beveled windows, navy title bars, teal wallpaper, retrowave accents.',
-    music: 'Soft retro synth keys · 90 BPM' },
+    music: 'Desktop Keys · swung electric-piano groove · 82 BPM' },
   { id: 'space', name: 'Space Station',
     vibe: 'Dark hull panels, rivets and seams, orange accents, starfield viewport.',
-    music: 'Deep synth pads · 86 BPM' },
+    music: 'Orbital · slow drifting pads, almost no drums · 72 BPM' },
   { id: 'dungeon', name: 'Dungeon',
     vibe: 'Dark stone, torchlight amber glow, parchment panels, a touch of fantasy serif.',
-    music: 'Warm plucked ambient · 88 BPM' },
+    music: 'Torchlight Waltz · plucked 3/4 · 96 BPM' },
   { id: 'ocean', name: 'Deep Ocean',
     vibe: 'Blue glass, bubbles and light rays, teal and coral accents.',
-    music: 'Slow watery pads + arp · 84 BPM' },
+    music: 'Slow Tide · rolling 6/8 water arp · 78 BPM' },
   { id: 'ink', name: 'Monochrome Ink',
     vibe: 'Black, white, and gray. Minimal, strong contrast, one red accent.',
-    music: 'Sparse minimal notes · 84 BPM' },
+    music: 'White Space · sparse piano-like notes · 66 BPM' },
   { id: 'pixel', name: 'Pixel',
     vibe: 'Classy pixel geometry: navy grid, sharp corners, hard shadows, limited palette.',
-    music: 'Soft pixel-arp synth · 92 BPM' },
+    music: 'Pixel Rain · bright soft arp run · 116 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -75,10 +75,14 @@ function applyTheme(id, announce = true) {
   store.theme = theme;
   document.documentElement.dataset.theme = theme;
   save();
-  // Music matches the theme: if it is playing, switch tracks live.
+  // In Follow-theme mode, playing music switches with the look. A pinned
+  // track is David's explicit pick, so theme changes never override it.
   // stopMusic ramps the old graph down and clears its scheduler first,
   // so tracks never stack. Muted stays muted.
-  if (changed && !store.muted && music) { stopMusic(); startMusic(theme); }
+  if (changed && musicMode() === 'follow' && !store.muted && music) {
+    stopMusic(); startMusic(theme);
+  }
+  if (changed) { updateMusicBtn(); renderMusic(); }
   if (announce) beep('tap');
   return theme;
 }
@@ -88,8 +92,8 @@ function renderThemes() {
   root.innerHTML = `
     <p>Tap a theme and the whole portal changes instantly — desktop, windows,
     taskbar, and Rover. Your choice is remembered on this device. Compare
-    them live, then keep the one that feels right. Music matches the theme —
-    turn it on in the taskbar and it switches with the look.</p>
+    them live, then keep the one that feels right. Music follows the theme
+    by default; open <b>Music</b> to pin any track instead.</p>
     <div class="theme-grid"></div>
     <button type="button" class="theme-cycle">↻ Next theme</button>`;
   const grid = root.querySelector('.theme-grid');
@@ -150,14 +154,120 @@ function beep(kind) {
   else tone(660, .06, 'triangle', .03);
 }
 
+
+// ---------- Music picker: follow the theme, or pin a track ----------
+// Track ids match theme ids (each theme's home track), but playback is
+// independent: Follow-theme is the default; pinning a song keeps it
+// playing across theme changes until Follow theme is chosen again.
+const TRACK_INFO = [
+  { id: 'vaporwave', title: 'Sunset Drive', vibe: 'Dreamy pads, plucky arp, soft backbeat' },
+  { id: 'sleek', title: 'Neon Glide', vibe: 'Driving four-on-the-floor, pulsing bass, descending arp' },
+  { id: 'terminal', title: 'Phosphor Drift', vibe: 'Half-time industrial wash, sparse high notes' },
+  { id: 'arcade', title: 'Cabinet Groove', vibe: 'Swung synth-funk, syncopated bass and key stabs' },
+  { id: 'cyberdeck', title: 'Blackglass Pulse', vibe: 'Deep dotted sub pulse, tense sparse motif' },
+  { id: 'retro', title: 'Desktop Keys', vibe: 'Swung electric-piano chords, walking bass' },
+  { id: 'space', title: 'Orbital', vibe: 'Very slow drifting pads, almost no drums' },
+  { id: 'dungeon', title: 'Torchlight Waltz', vibe: 'Plucked folk line in 3/4, frame-drum downbeat' },
+  { id: 'ocean', title: 'Slow Tide', vibe: 'Rolling 6/8 wave arp, bubbles, long space' },
+  { id: 'ink', title: 'White Space', vibe: 'Sparse piano-like notes and silence, no drums' },
+  { id: 'pixel', title: 'Pixel Rain', vibe: 'Bright soft arp run over a light four-beat' },
+];
+function musicMode() {
+  return store.musicMode === 'pinned' &&
+    TRACK_INFO.some(t => t.id === store.musicTrack) ? 'pinned' : 'follow';
+}
+function selectedTrackId() {
+  return musicMode() === 'pinned' ? store.musicTrack : currentTheme();
+}
+function trackInfo(id) {
+  return TRACK_INFO.find(t => t.id === id) || TRACK_INFO[0];
+}
+function themeName(id) {
+  return (THEMES.find(t => t.id === id) || THEMES[0]).name;
+}
+function nowPlayingId() {
+  return music && !store.muted ? music.trackId : null;
+}
+function playTrack(id) {
+  // Tapping a track pins it and plays it now, unmuting if needed.
+  store.musicMode = 'pinned';
+  store.musicTrack = trackInfo(id).id;
+  store.muted = false;
+  save();
+  if (!music || music.trackId !== store.musicTrack) {
+    stopMusic();
+    startMusic(store.musicTrack);
+  }
+  updateMusicBtn();
+  renderMusic();
+}
+function followThemeMusic() {
+  store.musicMode = 'follow';
+  save();
+  if (!store.muted && music && music.trackId !== currentTheme()) {
+    stopMusic();
+    startMusic(currentTheme());
+  }
+  updateMusicBtn();
+  renderMusic();
+}
+function renderMusic() {
+  const root = document.getElementById('music-root');
+  if (!root) return;
+  const mode = musicMode();
+  const selected = selectedTrackId();
+  const playing = nowPlayingId();
+  const shown = trackInfo(playing || selected);
+  root.innerHTML = `
+    <div class="music-now">
+      <span class="music-now-label">${playing ? '♪ Now playing' : '♪ Paused'}</span>
+      <b>${shown.title}</b>
+      <span>${shown.vibe} · ${TRACKS[shown.id].bpm} BPM</span>
+      <span class="music-mode-note">${mode === 'pinned'
+        ? 'Pinned track — theme changes will not switch the music.'
+        : `Following the theme — ${themeName(currentTheme())} plays its home track.`}</span>
+    </div>
+    <div class="music-controls">
+      <button type="button" class="music-play">${store.muted ? '▶ Play' : '❚❚ Pause'}</button>
+      <button type="button" class="music-follow${mode === 'follow' ? ' selected' : ''}"
+        aria-pressed="${mode === 'follow'}">↻ Follow theme</button>
+    </div>
+    <p class="music-help">Tap any track to pin it and hear it now. It stays
+    pinned across themes until you choose Follow theme.</p>
+    <div class="track-list" role="list" aria-label="Music tracks"></div>`;
+  root.querySelector('.music-play').onclick = () => {
+    setMusic(store.muted);
+    renderMusic();
+  };
+  root.querySelector('.music-follow').onclick = followThemeMusic;
+  const list = root.querySelector('.track-list');
+  TRACK_INFO.forEach(info => {
+    const pinned = mode === 'pinned' && store.musicTrack === info.id;
+    const isPlaying = playing === info.id;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'track-row' + (pinned ? ' pinned' : '') + (isPlaying ? ' playing' : '');
+    b.dataset.track = info.id;
+    b.setAttribute('aria-pressed', String(pinned));
+    b.innerHTML = `
+      <span class="track-main"><b>${info.title}</b><span>${info.vibe}</span></span>
+      <span class="track-meta"><span class="track-theme">${themeName(info.id)}</span>
+      <span>${TRACKS[info.id].bpm} BPM</span>
+      ${isPlaying ? '<span class="track-badge">♪ Playing</span>' : ''}
+      ${pinned ? '<span class="track-badge">📌 Pinned</span>' : ''}</span>`;
+    b.onclick = () => playTrack(info.id);
+    list.appendChild(b);
+  });
+}
+
 // Per-theme synthesized tracks: one engine, eleven track definitions.
 // Each track sets tempo, chords (bass root, pad notes, arp/lead line),
 // voice character, delay space, and a step-pattern style. No audio
 // files; everything is oscillators plus one generated noise buffer.
 // 16 steps per bar, 4 bars per loop.
 const TRACKS = {
-  vaporwave: { // dreamy pads + plucky arp, the original loop
-    bpm: 96, style: 'dreamy',
+  vaporwave: { // Sunset Drive: dreamy pads + plucky arp, soft backbeat
+    bpm: 96, style: 'dreamy', meter: '4/4', rhythm: 'backbeat', stepsPerBar: 16, swing: 0,
     delay: { wet: 0.18, feedback: 0.35, filter: 2400 },
     pad: { type: 'triangle', filter: 950, gain: 0.055, attack: 0.9, detune: 6, send: 0.35 },
     arp: { type: 'triangle', gain: 0.05, send: 0.7, shimmer: true },
@@ -169,38 +279,38 @@ const TRACKS = {
       { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 79, 76, 74, 71] },
     ],
   },
-  sleek: { // chill synthwave glide: warm pads, soft arp, gentle pulse
-    bpm: 92, style: 'glide',
-    delay: { wet: 0.22, feedback: 0.42, filter: 2100 },
-    pad: { type: 'triangle', filter: 1050, gain: 0.05, attack: 1.1, detune: 7, send: 0.4 },
-    arp: { type: 'triangle', filter: 1900, gain: 0.026, attack: 0.025, send: 0.8, shimmer: true },
-    bass: { type: 'sine', filter: 460, gain: 0.13 },
+  sleek: { // Neon Glide: Eb major, four-on-the-floor, eighth-note bass pulse
+    bpm: 104, style: 'glide', meter: '4/4', rhythm: 'four-floor', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.16, feedback: 0.34, filter: 2300 },
+    pad: { type: 'triangle', filter: 1250, gain: 0.042, attack: 0.45, detune: 6, send: 0.32 },
+    arp: { type: 'triangle', filter: 2000, gain: 0.022, attack: 0.015, send: 0.65, shimmer: true },
+    bass: { type: 'triangle', filter: 680, gain: 0.11 },
     chords: [
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
-      { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
-      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
+      { name: 'Ebmaj7', bass: 39, pad: [51, 55, 58, 62], arp: [75, 70, 67, 63, 67, 70, 75, 79] },
+      { name: 'Cm9',    bass: 36, pad: [55, 60, 63, 67], arp: [79, 75, 72, 67, 63, 67, 72, 75] },
+      { name: 'Abmaj7', bass: 44, pad: [56, 60, 63, 67], arp: [80, 77, 75, 72, 68, 72, 75, 77] },
+      { name: 'Bb6',    bass: 46, pad: [58, 62, 65, 67], arp: [82, 79, 77, 74, 70, 74, 77, 79] },
     ],
   },
-  terminal: { // ambient industrial: slow pad wash, soft pulse, sparse notes
-    bpm: 84, style: 'ambient',
-    delay: { wet: 0.26, feedback: 0.48, filter: 1600 },
-    pad: { type: 'triangle', filter: 720, gain: 0.052, attack: 1.7, detune: 9, send: 0.5 },
-    arp: { type: 'sine', filter: 1400, gain: 0.022, attack: 0.04, send: 0.95, shimmer: false },
-    bass: { type: 'sine', filter: 340, gain: 0.13 },
+  terminal: { // Phosphor Drift: D minor, half-time, no snare, sparse motif
+    bpm: 76, style: 'ambient', meter: '4/4', rhythm: 'half-time', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.28, feedback: 0.5, filter: 1500 },
+    pad: { type: 'triangle', filter: 650, gain: 0.05, attack: 2.0, detune: 10, send: 0.55 },
+    arp: { type: 'sine', filter: 1300, gain: 0.02, attack: 0.05, send: 0.95, shimmer: false },
+    bass: { type: 'sine', filter: 300, gain: 0.13 },
     chords: [
-      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [76, 72, 69, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [72, 69, 65, 76, 72, 69, 65, 60] },
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [79, 76, 72, 83, 79, 76, 72, 67] },
-      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [71, 67, 64, 74, 71, 67, 64, 59] },
+      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 65], arp: [77, 74, 69, 81, 76, 72, 69, 65] },
+      { name: 'Bbmaj7', bass: 34, pad: [53, 57, 58, 62], arp: [74, 70, 65, 77, 72, 69, 65, 62] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [76, 72, 69, 79, 76, 72, 69, 65] },
+      { name: 'A7sus4', bass: 45, pad: [55, 57, 61, 64], arp: [76, 73, 69, 81, 76, 73, 69, 64] },
     ],
   },
-  arcade: { // synth-funk groove: warm keys, round syncopated bass
-    bpm: 98, style: 'funk',
-    delay: { wet: 0.16, feedback: 0.34, filter: 2400 },
-    pad: { type: 'triangle', filter: 1500, gain: 0.034, attack: 0.14, detune: 5, send: 0.3 },
-    arp: { type: 'triangle', filter: 2200, gain: 0.024, attack: 0.012, send: 0.55, shimmer: false },
-    bass: { type: 'triangle', filter: 640, gain: 0.14 },
+  arcade: { // Cabinet Groove: swung synth-funk, syncopated bass, key stabs
+    bpm: 112, style: 'funk', meter: '4/4', rhythm: 'swung-funk', stepsPerBar: 16, swing: 0.12,
+    delay: { wet: 0.13, feedback: 0.3, filter: 2500 },
+    pad: { type: 'triangle', filter: 1600, gain: 0.03, attack: 0.1, detune: 4, send: 0.25 },
+    arp: { type: 'triangle', filter: 2300, gain: 0.024, attack: 0.01, send: 0.5, shimmer: false },
+    bass: { type: 'triangle', filter: 720, gain: 0.14 },
     chords: [
       { name: 'Dm9',  bass: 38, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 65] },
       { name: 'G9',   bass: 43, pad: [55, 59, 62, 65], arp: [71, 74, 77, 79, 77, 74, 71, 67] },
@@ -208,64 +318,64 @@ const TRACKS = {
       { name: 'Am9',  bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
     ],
   },
-  cyberdeck: { // deep ambient pulse: sub throb, sparse notes, long space
-    bpm: 88, style: 'pulse',
-    delay: { wet: 0.28, feedback: 0.5, filter: 1700 },
-    pad: { type: 'triangle', filter: 560, gain: 0.048, attack: 1.4, detune: 8, send: 0.55 },
-    arp: { type: 'sine', filter: 1500, gain: 0.028, attack: 0.035, send: 0.95, shimmer: true },
-    bass: { type: 'sine', filter: 280, gain: 0.18 },
+  cyberdeck: { // Blackglass Pulse: F# minor, dotted sub pulse, tense motif
+    bpm: 100, style: 'pulse', meter: '4/4', rhythm: 'dotted-pulse', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.26, feedback: 0.48, filter: 1600 },
+    pad: { type: 'triangle', filter: 520, gain: 0.046, attack: 1.2, detune: 8, send: 0.5 },
+    arp: { type: 'sine', filter: 1450, gain: 0.027, attack: 0.03, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 260, gain: 0.18 },
     chords: [
-      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
-      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 69], arp: [69, 76, 72, 81, 76, 72, 69, 65] },
-      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [64, 71, 67, 74, 71, 67, 64, 59] },
+      { name: 'F#m9',  bass: 30, pad: [54, 57, 61, 64], arp: [66, 73, 69, 76, 73, 69, 66, 61] },
+      { name: 'Dmaj7', bass: 38, pad: [54, 57, 61, 62], arp: [66, 73, 69, 74, 73, 69, 66, 62] },
+      { name: 'Bm9',   bass: 35, pad: [54, 57, 61, 64], arp: [71, 74, 78, 81, 78, 74, 71, 66] },
+      { name: 'C#m7',  bass: 37, pad: [52, 56, 59, 61], arp: [68, 71, 76, 80, 76, 71, 68, 64] },
     ],
   },
-  retro: { // soft retro synth keys: warm electric-piano-ish chords, gentle groove
-    bpm: 90, style: 'retrokeys',
-    delay: { wet: 0.18, feedback: 0.36, filter: 2200 },
-    pad: { type: 'triangle', filter: 1300, gain: 0.04, attack: 0.35, detune: 5, send: 0.35 },
-    arp: { type: 'triangle', filter: 2100, gain: 0.026, attack: 0.015, send: 0.6, shimmer: true },
-    bass: { type: 'triangle', filter: 560, gain: 0.13 },
+  retro: { // Desktop Keys: F major, swung electric piano, walking bass
+    bpm: 82, style: 'retrokeys', meter: '4/4', rhythm: 'swung-keys', stepsPerBar: 16, swing: 0.1,
+    delay: { wet: 0.15, feedback: 0.32, filter: 2100 },
+    pad: { type: 'triangle', filter: 1250, gain: 0.038, attack: 0.3, detune: 5, send: 0.3 },
+    arp: { type: 'triangle', filter: 2050, gain: 0.026, attack: 0.012, send: 0.55, shimmer: true },
+    bass: { type: 'triangle', filter: 600, gain: 0.12 },
     chords: [
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
-      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
-      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [72, 69, 65, 76, 72, 69, 65, 60] },
+      { name: 'Dm7',   bass: 38, pad: [53, 57, 60, 62], arp: [69, 72, 74, 77, 74, 72, 69, 65] },
+      { name: 'Bbmaj7', bass: 34, pad: [53, 57, 58, 62], arp: [70, 74, 77, 81, 77, 74, 70, 65] },
+      { name: 'C6',    bass: 36, pad: [52, 55, 60, 64], arp: [72, 76, 79, 81, 79, 76, 72, 67] },
     ],
   },
-  space: { // deep synth pads: slow orbit, sub root, sparse high notes
-    bpm: 86, style: 'orbit',
-    delay: { wet: 0.3, feedback: 0.52, filter: 1500 },
-    pad: { type: 'triangle', filter: 620, gain: 0.052, attack: 1.8, detune: 8, send: 0.55 },
-    arp: { type: 'sine', filter: 1600, gain: 0.022, attack: 0.04, send: 0.95, shimmer: true },
-    bass: { type: 'sine', filter: 300, gain: 0.16 },
+  space: { // Orbital: B major, very slow pads, no drum kit
+    bpm: 72, style: 'orbit', meter: '4/4', rhythm: 'drifting', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.34, feedback: 0.56, filter: 1450 },
+    pad: { type: 'triangle', filter: 580, gain: 0.052, attack: 2.2, detune: 9, send: 0.6 },
+    arp: { type: 'sine', filter: 1550, gain: 0.021, attack: 0.05, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 280, gain: 0.15 },
     chords: [
-      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [76, 79, 83, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [72, 76, 79, 76, 72, 69, 65, 60] },
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [79, 83, 84, 83, 79, 76, 72, 67] },
-      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [74, 71, 67, 71, 74, 79, 74, 71] },
+      { name: 'Bmaj7', bass: 35, pad: [51, 54, 58, 63], arp: [75, 78, 82, 78, 75, 70, 66, 63] },
+      { name: 'G#m9',  bass: 32, pad: [51, 54, 58, 63], arp: [75, 78, 82, 86, 82, 78, 75, 70] },
+      { name: 'Emaj7', bass: 40, pad: [52, 56, 59, 63], arp: [76, 80, 83, 87, 83, 80, 76, 71] },
+      { name: 'F#6',   bass: 42, pad: [54, 58, 61, 63], arp: [78, 82, 85, 87, 85, 82, 78, 73] },
     ],
   },
-  dungeon: { // warm plucked ambient: medieval-ish, torchlit, gentle
-    bpm: 88, style: 'quest',
-    delay: { wet: 0.2, feedback: 0.38, filter: 1900 },
-    pad: { type: 'triangle', filter: 900, gain: 0.042, attack: 1.1, detune: 6, send: 0.4 },
-    arp: { type: 'triangle', filter: 2000, gain: 0.03, attack: 0.006, send: 0.65, shimmer: false },
+  dungeon: { // Torchlight Waltz: D dorian, plucked 3/4, frame-drum downbeat
+    bpm: 96, style: 'quest', meter: '3/4', rhythm: 'waltz', stepsPerBar: 12, swing: 0,
+    delay: { wet: 0.18, feedback: 0.34, filter: 1850 },
+    pad: { type: 'triangle', filter: 850, gain: 0.04, attack: 0.9, detune: 6, send: 0.38 },
+    arp: { type: 'triangle', filter: 1950, gain: 0.032, attack: 0.006, send: 0.6, shimmer: false },
     bass: { type: 'triangle', filter: 520, gain: 0.13 },
     chords: [
-      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 67], arp: [69, 72, 76, 72, 69, 65, 62, 65] },
-      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 76, 72, 76, 79, 76, 72, 69] },
-      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 69, 65, 60, 65, 69] },
-      { name: 'Cadd9', bass: 36, pad: [52, 55, 62, 64], arp: [72, 67, 64, 67, 72, 76, 72, 67] },
+      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 65], arp: [69, 72, 76, 74, 72, 69, 65, 62] },
+      { name: 'Cadd9', bass: 36, pad: [55, 60, 62, 64], arp: [72, 76, 79, 76, 72, 67, 64, 60] },
+      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 76, 79, 76, 72, 69, 64, 60] },
+      { name: 'Gadd9', bass: 43, pad: [55, 59, 62, 69], arp: [71, 74, 79, 74, 71, 67, 62, 59] },
     ],
   },
-  ocean: { // slow watery pads + arp: bubbles rising, long space
-    bpm: 84, style: 'tide',
-    delay: { wet: 0.32, feedback: 0.55, filter: 1700 },
-    pad: { type: 'triangle', filter: 780, gain: 0.05, attack: 2.0, detune: 9, send: 0.6 },
-    arp: { type: 'sine', filter: 1800, gain: 0.024, attack: 0.03, send: 0.95, shimmer: true },
-    bass: { type: 'sine', filter: 360, gain: 0.14 },
+  ocean: { // Slow Tide: C major in rolling 6/8, wave arp, no snare
+    bpm: 78, style: 'tide', meter: '6/8', rhythm: 'rolling-6-8', stepsPerBar: 12, swing: 0,
+    delay: { wet: 0.34, feedback: 0.56, filter: 1650 },
+    pad: { type: 'triangle', filter: 760, gain: 0.05, attack: 2.0, detune: 9, send: 0.62 },
+    arp: { type: 'sine', filter: 1750, gain: 0.024, attack: 0.03, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 350, gain: 0.14 },
     chords: [
       { name: 'Cmaj9', bass: 36, pad: [52, 59, 62, 64], arp: [72, 76, 79, 83, 79, 76, 74, 72] },
       { name: 'Em9',   bass: 40, pad: [52, 55, 59, 66], arp: [71, 74, 79, 83, 79, 74, 71, 67] },
@@ -273,39 +383,40 @@ const TRACKS = {
       { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [74, 79, 83, 79, 74, 71, 67, 62] },
     ],
   },
-  pixel: { // modern ambient synth, soft triangle pixel-arp touches
-    bpm: 92, style: 'pixelarp',
-    delay: { wet: 0.2, feedback: 0.38, filter: 2200 },
-    pad: { type: 'triangle', filter: 1050, gain: 0.046, attack: 0.9, detune: 6, send: 0.4 },
-    arp: { type: 'triangle', filter: 2100, gain: 0.026, attack: 0.01, send: 0.65, shimmer: true },
-    bass: { type: 'triangle', filter: 560, gain: 0.125 },
+  pixel: { // Pixel Rain: G major, bright soft arp run, light four-beat
+    bpm: 116, style: 'pixelarp', meter: '4/4', rhythm: 'arp-run', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.17, feedback: 0.34, filter: 2300 },
+    pad: { type: 'triangle', filter: 1100, gain: 0.04, attack: 0.7, detune: 5, send: 0.35 },
+    arp: { type: 'triangle', filter: 2200, gain: 0.024, attack: 0.008, send: 0.6, shimmer: true },
+    bass: { type: 'triangle', filter: 620, gain: 0.115 },
     chords: [
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
-      { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
-      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
+      { name: 'Gmaj7', bass: 43, pad: [55, 59, 62, 66], arp: [71, 74, 78, 83, 78, 74, 71, 67] },
+      { name: 'Em9',   bass: 40, pad: [52, 55, 59, 66], arp: [71, 74, 78, 83, 78, 74, 71, 67] },
+      { name: 'Cmaj7', bass: 36, pad: [52, 55, 59, 64], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
+      { name: 'D6',    bass: 38, pad: [54, 57, 62, 66], arp: [74, 78, 81, 86, 81, 78, 74, 69] },
     ],
   },
-  ink: { // sparse minimal: piano-like sine notes, lots of silence
-    bpm: 84, style: 'ink',
-    delay: { wet: 0.24, feedback: 0.44, filter: 2000 },
-    pad: { type: 'sine', filter: 900, gain: 0.026, attack: 1.6, detune: 4, send: 0.45 },
+  ink: { // White Space: Ab major, sparse piano-like notes, no drums
+    bpm: 66, style: 'ink', meter: '4/4', rhythm: 'sparse', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.26, feedback: 0.46, filter: 2000 },
+    pad: { type: 'sine', filter: 850, gain: 0.024, attack: 1.8, detune: 4, send: 0.45 },
     arp: { type: 'sine', filter: 2400, gain: 0.034, attack: 0.004, send: 0.7, shimmer: true },
-    bass: { type: 'sine', filter: 420, gain: 0.1 },
+    bass: { type: 'sine', filter: 400, gain: 0.095 },
     chords: [
-      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 79, 76, 83, 79, 76, 72, 67] },
-      { name: 'Am7',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
-      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
-      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 74, 71, 79, 74, 71, 67, 62] },
+      { name: 'Abmaj7', bass: 32, pad: [51, 55, 56, 60], arp: [68, 75, 72, 80, 75, 72, 68, 63] },
+      { name: 'Fm7',    bass: 41, pad: [53, 56, 60, 63], arp: [68, 72, 75, 80, 75, 72, 68, 63] },
+      { name: 'Dbmaj7', bass: 37, pad: [53, 56, 60, 61], arp: [73, 77, 80, 84, 80, 77, 73, 68] },
+      { name: 'Eb6',    bass: 39, pad: [51, 55, 58, 60], arp: [70, 75, 79, 82, 79, 75, 70, 65] },
     ],
   },
 };
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 let music = null; // live graph + scheduler state, or null when stopped
 
-function startMusic(themeId = currentTheme()) {
+function startMusic(trackId = selectedTrackId()) {
   if (music) return; // never stack a second loop
-  const def = TRACKS[themeId] || TRACKS[DEFAULT_THEME];
+  const def = TRACKS[trackId] || TRACKS[DEFAULT_THEME];
+  trackId = TRACKS[trackId] ? trackId : DEFAULT_THEME;
   const stepDur = 60 / def.bpm / 4; // one 16th note at this track's tempo
   const ctx = ensureAudio();
   if (!ctx) return; // no WebAudio: fail quietly, preference still saved
@@ -329,7 +440,7 @@ function startMusic(themeId = currentTheme()) {
   for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
 
   const state = {
-    master, delay, noiseBuf, timer: null, step: 0, themeId,
+    master, delay, noiseBuf, timer: null, step: 0, trackId, themeId: trackId,
     nextTime: ctx.currentTime + 0.06, sources: new Set(),
   };
   music = state;
@@ -359,7 +470,7 @@ function startMusic(themeId = currentTheme()) {
   };
 
   function padChord(chord, t) {
-    const barDur = stepDur * 16;
+    const barDur = stepDur * (def.stepsPerBar || 16);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass'; filter.frequency.value = def.pad.filter;
     const g = env(def.pad.gain, t, def.pad.attack, t + barDur + 0.7);
@@ -436,97 +547,88 @@ function startMusic(themeId = currentTheme()) {
     g.connect(send); send.connect(delay);
   }
   function scheduleStep(step, t) {
-    const chord = def.chords[Math.floor(step / 16) % def.chords.length];
-    const s = step % 16;
-    if (def.style === 'dreamy') { // Vaporwave: original pattern
+    const stepsPerBar = def.stepsPerBar || 16;
+    const bar = Math.floor(step / stepsPerBar) % def.chords.length;
+    const chord = def.chords[bar];
+    const s = step % stepsPerBar;
+    if (def.style === 'dreamy') { // Sunset Drive: original backbeat pattern
       if (s === 0) padChord(chord, t);
       if (s % 2 === 0) arpNote(chord.arp[s / 2], t);
       const bassHits = { 0: [0, 0.55], 6: [7, 0.28], 8: [0, 0.5], 11: [12, 0.25], 14: [7, 0.3] };
       if (bassHits[s]) bassNote(chord.bass + bassHits[s][0], t, bassHits[s][1]);
-      if (s === 0 || s === 8) kick(t, 0.24);
-      if (s === 10) kick(t, 0.1); // soft ghost kick
-      if (s === 4 || s === 12) snare(t);
-      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, s === 14 ? 0.18 : 0.045);
-    } else if (def.style === 'glide') { // Sleek: chill glide, sparse arp
+      if (s === 0 || s === 8) kick(t, 0.2);
+      if (s === 10) kick(t, 0.09); // soft ghost kick
+      if (s === 4 || s === 12) snare(t, 0.055);
+      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.034 : 0.017, s === 14 ? 0.16 : 0.04);
+    } else if (def.style === 'glide') { // Neon Glide: four-floor + eighth bass
       if (s === 0) padChord(chord, t);
-      if ([0, 4, 6, 10, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.7);
-      if (s === 0) bassNote(chord.bass, t, 0.9);
-      if (s === 8) bassNote(chord.bass, t, 0.7);
-      if (s === 11) bassNote(chord.bass + 7, t, 0.4);
-      if (s === 0 || s === 8) kick(t, 0.16);
-      if (s === 4 || s === 12) snare(t, 0.035);
-      if (s % 4 === 2) hat(t, 0.018, 0.07);
-    } else if (def.style === 'ambient') { // Terminal: pad wash, soft pulse
+      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.3); // descending line
+      if (s % 2 === 0)
+        bassNote(chord.bass + [0, 0, 12, 0, 0, 0, 7, 12][s / 2], t, 0.22);
+      if (s % 4 === 0) kick(t, 0.13); // four-on-the-floor, low
+      if (s === 4 || s === 12) snare(t, 0.026);
+      if (s % 4 === 2) hat(t, 0.02, 0.07); // offbeat hats
+    } else if (def.style === 'ambient') { // Phosphor Drift: half-time wash
       if (s === 0) padChord(chord, t);
-      if ([0, 7, 10].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.3);
-      if (s === 0) bassNote(chord.bass, t, 1.6);
-      if (s === 10) bassNote(chord.bass + 7, t, 0.8);
-      if (s === 0) kick(t, 0.12); // one soft pulse per bar
-      if (s === 8) hat(t, 0.012, 0.12);
-    } else if (def.style === 'funk') { // Arcade: warm keys + syncopated bass
+      if (s === 0 || s === 10) arpNote(chord.arp[bar % 8], t, 1.5);
+      if (s === 0) bassNote(chord.bass, t, 2.2);
+      if (s === 0) kick(t, 0.08); // one soft pulse per bar, no snare
+      if (s === 3 || s === 11) hat(t, 0.008, 0.1); // irregular machine ticks
+    } else if (def.style === 'funk') { // Cabinet Groove: swung syncopation
       if (s === 0) padChord(chord, t);
       if ([0, 3, 6, 10].includes(s)) // warm key stabs, chord tones
-        [chord.pad[1], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.5));
+        [chord.pad[1], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.42));
+      if (s === 7 || s === 15) arpNote(chord.arp[(s - 1) / 2], t, 0.4); // lead flicks
+      const funkBass = { 0: 0, 3: 0, 6: 7, 8: 0, 11: 12, 13: 10, 14: 7 };
+      if (s in funkBass) bassNote(chord.bass + funkBass[s], t, 0.26);
+      if (s === 0 || s === 8 || s === 10) kick(t, 0.15);
+      if (s === 4 || s === 12) snare(t, 0.04);
+      hat(t, s % 2 ? 0.008 : 0.016, 0.04); // sixteenth hats, low
+    } else if (def.style === 'retrokeys') { // Desktop Keys: swung, walking bass
+      if (s === 0) padChord(chord, t);
+      if ([0, 7, 10].includes(s)) // electric-piano chord touches
+        [chord.pad[1], chord.pad[2], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.7));
       if ([4, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.55);
-      const funkBass = { 0: 0, 3: 0, 6: 7, 8: 0, 11: 12, 14: 7 };
-      if (s in funkBass) bassNote(chord.bass + funkBass[s], t, 0.32);
-      if (s === 0 || s === 8 || s === 10) kick(t, 0.17);
-      if (s === 4 || s === 12) snare(t, 0.045);
-      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.022 : 0.012, 0.05);
-    } else if (def.style === 'retrokeys') { // Retro Desktop: soft synth keys
+      if (s % 4 === 0)
+        bassNote(chord.bass + [0, 7, 9, 7][s / 4], t, 0.55); // walking quarters
+      if (s === 0 || s === 8) kick(t, 0.12);
+      if (s === 4 || s === 12) snare(t, 0.02); // brush-soft
+      if (s % 4 === 0) hat(t, 0.01, 0.08);
+    } else if (def.style === 'orbit') { // Orbital: pads and gravity, no kit
+      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * stepsPerBar, 0.008); }
+      if (s === 0 || s === 9) arpNote(chord.arp[(bar + s) % 8], t, 1.6);
+      if (s === 0) bassNote(chord.bass, t, 2.6);
+    } else if (def.style === 'quest') { // Torchlight Waltz: 3/4, beats 2-3 plucks
       if (s === 0) padChord(chord, t);
-      if ([0, 7, 10].includes(s)) // gentle electric-piano chord touches
-        [chord.pad[1], chord.pad[2], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.65));
-      if ([4, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.55);
-      if (s === 0) bassNote(chord.bass, t, 0.8);
-      if (s === 8) bassNote(chord.bass, t, 0.6);
-      if (s === 11) bassNote(chord.bass + 7, t, 0.35);
-      if (s === 0 || s === 8) kick(t, 0.15);
-      if (s === 4 || s === 12) snare(t, 0.035);
-      if (s % 4 === 2) hat(t, 0.016, 0.06);
-    } else if (def.style === 'orbit') { // Space Station: deep pads, sparse orbit notes
-      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.01); }
-      if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.2);
-      if (s === 0) bassNote(chord.bass, t, 1.8);
-      if (s === 10) bassNote(chord.bass + 7, t, 0.8);
-      if (s === 0) kick(t, 0.12);
-      if (s === 12) hat(t, 0.01, 0.12);
-    } else if (def.style === 'quest') { // Dungeon: warm plucked line over pads
+      if (s === 0) { bassNote(chord.bass, t, 0.8); kick(t, 0.1); }
+      if (s === 4 || s === 8) // chord plucks on waltz beats 2 and 3
+        [chord.pad[1], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.55));
+      if ([0, 2, 6, 10].includes(s)) arpNote(chord.arp[(s / 2 + bar) % 8], t, 0.65);
+      if (s === 8) hat(t, 0.01, 0.09);
+    } else if (def.style === 'tide') { // Slow Tide: rolling 6/8 wave
       if (s === 0) padChord(chord, t);
-      if ([0, 3, 6, 8, 11, 14].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 0.7);
-      if (s === 0) bassNote(chord.bass, t, 0.9);
-      if (s === 8) bassNote(chord.bass, t, 0.7);
-      if (s === 11) bassNote(chord.bass + 7, t, 0.4);
-      if (s === 0 || s === 8) kick(t, 0.13);
-      if (s === 4 || s === 12) snare(t, 0.028);
-      if (s % 4 === 2) hat(t, 0.012, 0.06);
-    } else if (def.style === 'tide') { // Deep Ocean: slow watery arp, bubble notes
+      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.9); // wave up and back
+      if (s === 3 || s === 9) arpNote(chord.arp[(s + bar) % 8] + 12, t, 0.7); // bubbles
+      if (s === 0 || s === 6) bassNote(chord.bass, t, 1.1);
+      if (s % 3 === 0) hat(t, 0.008, 0.12); // shaker on the 6/8 beats
+    } else if (def.style === 'pixelarp') { // Pixel Rain: sixteenth arp run
       if (s === 0) padChord(chord, t);
-      if ([0, 5, 8, 13].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.4);
-      if ([3, 11].includes(s)) arpNote(chord.arp[(s + step) % 8] + 12, t, 0.8);
-      if (s === 0) bassNote(chord.bass, t, 1.9);
-      if (s === 0) kick(t, 0.11);
-      if (s === 8) hat(t, 0.01, 0.14);
-    } else if (def.style === 'pixelarp') { // Pixel: soft eighth-note arp, low drums
+      arpNote(chord.arp[s % 8], t, 0.24); // every sixteenth, soft
+      if (s % 2 === 0) bassNote(chord.bass + (s % 8 === 6 ? 7 : 0), t, 0.2);
+      if (s % 4 === 0) kick(t, 0.1);
+      if (s === 4 || s === 12) snare(t, 0.02);
+      if (s % 4 === 2) hat(t, 0.012, 0.045);
+    } else if (def.style === 'ink') { // White Space: one note, then silence
       if (s === 0) padChord(chord, t);
-      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.34);
-      if (s === 0) bassNote(chord.bass, t, 0.75);
-      if (s === 8) bassNote(chord.bass, t, 0.55);
-      if (s === 11) bassNote(chord.bass + 7, t, 0.32);
-      if (s === 0 || s === 8) kick(t, 0.14);
-      if (s === 4 || s === 12) snare(t, 0.03);
-      if (s % 4 === 2) hat(t, 0.014, 0.05);
-    } else if (def.style === 'ink') { // Monochrome Ink: sparse notes, silence between
-      if (s === 0) padChord(chord, t);
-      if ([0, 7].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.6);
-      if (s === 0) bassNote(chord.bass, t, 1.4);
-    } else { // Cyberdeck: deep ambient pulse, long space
-      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.016); }
-      if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.0);
-      if (s === 0) bassNote(chord.bass, t, 1.4); // deep sub throb
-      if (s === 8) bassNote(chord.bass, t, 0.9);
-      if (s === 0) kick(t, 0.14);
-      if (s === 12) hat(t, 0.014, 0.12);
+      if ((bar % 2 === 0 && s === 0) || (bar % 2 === 1 && s === 10))
+        arpNote(chord.arp[bar % 8], t, 1.9);
+      if (s === 0 && bar % 2 === 0) bassNote(chord.bass, t, 1.8);
+    } else { // Blackglass Pulse: dotted sub throb, tense motif
+      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * stepsPerBar, 0.014); }
+      if (s === 0 || s === 11) arpNote(chord.arp[(bar + s) % 8], t, 1.0);
+      if ([0, 6, 8, 14].includes(s)) bassNote(chord.bass, t, s === 0 ? 0.9 : 0.45);
+      if (s === 0 || s === 10) kick(t, 0.13);
+      if (s === 12) hat(t, 0.012, 0.1);
     }
   }
   function scheduler() {
@@ -534,9 +636,15 @@ function startMusic(themeId = currentTheme()) {
     // If the tab was throttled, skip the backlog instead of bursting.
     if (state.nextTime < ctx.currentTime - 0.05)
       state.nextTime = ctx.currentTime + 0.06;
+    const stepsPerBar = def.stepsPerBar || 16;
+    const loopSteps = stepsPerBar * def.chords.length;
     while (state.nextTime < ctx.currentTime + 0.12) {
-      scheduleStep(state.step, state.nextTime);
-      state.step = (state.step + 1) % 64; // 4 bars, seamless loop
+      // Swing delays odd sixteenths (funk / retro keys) without
+      // drifting the grid: the next step still lands on time.
+      const swingAt = (state.step % stepsPerBar) % 2
+        ? (def.swing || 0) * stepDur : 0;
+      scheduleStep(state.step, state.nextTime + swingAt);
+      state.step = (state.step + 1) % loopSteps; // seamless loop
       state.nextTime += stepDur;
     }
   }
@@ -564,17 +672,23 @@ function stopMusic() {
 function setMusic(on) {
   store.muted = !on;
   save();
-  updateMusicBtn();
   stopMusic();
-  if (on) startMusic();
+  if (on) startMusic(selectedTrackId());
+  updateMusicBtn();
+  renderMusic();
 }
 function updateMusicBtn() {
   const btn = document.getElementById('music-btn');
+  if (!btn) return;
+  const info = trackInfo(nowPlayingId() || selectedTrackId());
   btn.textContent = store.muted ? '♪ Off' : '♪ On';
-  btn.title = store.muted ? 'Turn music on' : 'Turn music off';
+  btn.title = `Music: ${info.title} (${store.muted ? 'paused' : 'playing'}) — open music picker`;
+  btn.setAttribute('aria-label', btn.title);
   btn.setAttribute('aria-pressed', String(!store.muted));
 }
-document.getElementById('music-btn').addEventListener('click', () => setMusic(store.muted));
+// Taskbar ♪ opens the picker (play/pause lives inside it), so choosing
+// a track never requires hunting through Themes.
+document.getElementById('music-btn').addEventListener('click', () => openWindow('music'));
 
 // ---------- Window manager ----------
 const windows = new Map();
@@ -754,6 +868,7 @@ function openWindow(id) {
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
   if (id === 'themes') renderThemes();
+  if (id === 'music') renderMusic();
   if (id === 'rover') ensureRoverMounted();
   if (id === 'lights') ensureLightsMounted();
   placeWindow(win);
@@ -774,7 +889,7 @@ function renderTaskButtons() {
     b.type = 'button';
     b.className = 'task-btn' + (win.classList.contains('focused') ? ' active' : '');
     const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner',
-      leaderboard: '🏆 Board', players: '👥 Players', themes: '🎨 Themes', about: '📄 README' };
+      leaderboard: '🏆 Board', players: '👥 Players', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
     b.title = win.dataset.title;
     b.onclick = () => openWindow(id); // restore/focus, never hides under taskbar

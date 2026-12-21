@@ -47,7 +47,7 @@ const checks = [
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-themes', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-themes', 'win-music', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
   // Player removal.
@@ -68,21 +68,23 @@ const checks = [
     ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {',
      'space: {', 'dungeon: {', 'ocean: {', 'ink: {', 'pixel: {']
       .every(k => js.includes(k)) &&
-    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88', 'bpm: 90', 'bpm: 86']
+    ['bpm: 96', 'bpm: 104', 'bpm: 76', 'bpm: 112', 'bpm: 100', 'bpm: 82',
+     'bpm: 72', 'bpm: 78', 'bpm: 66', 'bpm: 116']
       .every(b => js.includes(b))],
-  ['non-vaporwave tempos stay in the ambient 84-100 range',
+  ['track tempos genuinely spread out, 66-116 BPM',
     (() => {
       const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
       const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
-      return bpms.length === 11 && bpms.slice(1).every(b => b >= 84 && b <= 100);
+      return bpms.length === 11 && Math.min(...bpms) === 66 &&
+        Math.max(...bpms) === 116 && new Set(bpms).size >= 10;
     })()],
   ['no square-wave voices anywhere in the music tracks',
     !js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz')).includes('square')],
   ['picker and readme describe ambient tracks, no chiptune/8-bit',
     !js.includes('chiptune') && !js.includes('8-bit') &&
     !readme.includes('chiptune') && !readme.includes('8-bit') &&
-    js.includes('Ambient industrial pad') && js.includes('Warm synth-funk groove') &&
-    js.includes('Soft pixel-arp synth')],
+    js.includes('Phosphor Drift') && js.includes('Cabinet Groove') &&
+    js.includes('Pixel Rain')],
   ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
@@ -92,11 +94,13 @@ const checks = [
   ['arps are filtered and drums sit low in the mix',
     js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
     js.includes('function snare(t, peak = 0.07)') &&
-    js.includes('snare(t, 0.035)') && js.includes('kick(t, 0.12)')],
-  ['theme switch restarts music live only when playing',
-    js.includes('if (changed && !store.muted && music) { stopMusic(); startMusic(theme); }')],
-  ['picker cards note the matching music',
-    js.includes('theme-music') && js.includes('Music matches the theme')],
+    js.includes('snare(t, 0.026)') && js.includes('kick(t, 0.08)')],
+  ['theme switch restarts music only in follow mode while playing',
+    js.includes("if (changed && musicMode() === 'follow' && !store.muted && music)") &&
+    js.includes('theme changes never override it')],
+  ['theme cards name the home track, music follows by default',
+    js.includes('theme-music') && js.includes('Music follows the theme') &&
+    js.includes('Sunset Drive · dreamy pads + arpeggio · 96 BPM')],
   ['music uses a lookahead scheduler',
     js.includes('state.timer = setInterval(scheduler, 25);') &&
     js.includes('while (state.nextTime < ctx.currentTime + 0.12)')],
@@ -105,9 +109,63 @@ const checks = [
   ['music stop clears the scheduler and ramps down',
     js.includes('if (state.timer) clearInterval(state.timer);') &&
     js.includes('state.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);')],
-  ['music button label and pressed state are explicit',
+  ['music button opens picker, label and pressed state explicit',
     js.includes("'♪ Off'") && js.includes("'♪ On'") &&
-    html.includes('id="music-btn" title="Turn music on" aria-pressed="false"')],
+    js.includes("openWindow('music')") &&
+    html.includes('id="music-btn" title="Open music picker"') &&
+    html.includes('data-open="music"') && html.includes('id="win-music"') &&
+    html.includes('id="music-root"')],
+  // Music picker: follow-theme default, pinned track persists and
+  // survives theme changes, tapping a track plays it now.
+  ['music picker lists eleven named tracks with vibe, bpm, theme tag',
+    ['Sunset Drive', 'Neon Glide', 'Phosphor Drift', 'Cabinet Groove',
+     'Blackglass Pulse', 'Desktop Keys', 'Orbital', 'Torchlight Waltz',
+     'Slow Tide', 'White Space', 'Pixel Rain']
+      .every(title => js.includes(`title: '${title}'`)) &&
+    js.includes('TRACK_INFO.forEach') && js.includes('track-theme') &&
+    js.includes('${TRACKS[info.id].bpm} BPM')],
+  ['follow-theme is default, pinned mode validates stored track',
+    js.includes("return store.musicMode === 'pinned' &&") &&
+    js.includes("TRACK_INFO.some(t => t.id === store.musicTrack) ? 'pinned' : 'follow'") &&
+    js.includes("return musicMode() === 'pinned' ? store.musicTrack : currentTheme();")],
+  ['tapping a track pins it, unmutes, and plays it now',
+    js.includes("store.musicMode = 'pinned';") &&
+    js.includes('store.musicTrack = trackInfo(id).id;') &&
+    js.includes('store.muted = false;') &&
+    js.includes('startMusic(store.musicTrack);')],
+  ['follow theme resumes home track live when playing',
+    js.includes('function followThemeMusic()') &&
+    js.includes("store.musicMode = 'follow';") &&
+    js.includes('music.trackId !== currentTheme()')],
+  ['picker shows now playing, mode note, play/pause, follow button',
+    js.includes('♪ Now playing') && js.includes('Pinned track — theme changes') &&
+    js.includes('Following the theme') && js.includes('music-play') &&
+    js.includes('↻ Follow theme') && js.includes('♪ Playing') &&
+    js.includes('📌 Pinned')],
+  ['music window renders before measuring and taskbar label is short',
+    js.indexOf('renderMusic();') < placeAt &&
+    js.includes("music: '♪ Music'") &&
+    css.includes('#win-music { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
+  ['track arrangements differ in meter, rhythm, and swing',
+    js.includes("meter: '3/4', rhythm: 'waltz', stepsPerBar: 12") &&
+    js.includes("meter: '6/8', rhythm: 'rolling-6-8', stepsPerBar: 12") &&
+    js.includes("rhythm: 'four-floor'") && js.includes("rhythm: 'half-time'") &&
+    js.includes("rhythm: 'swung-funk'") && js.includes('swing: 0.12') &&
+    js.includes('swing: 0.1') && js.includes("rhythm: 'sparse'") &&
+    js.includes('const loopSteps = stepsPerBar * def.chords.length;')],
+  ['track keys and bass movement differ per song',
+    ['Ebmaj7', 'Dm9', 'F#m9', 'Fmaj7', 'Bmaj7', 'Abmaj7', 'Gmaj7']
+      .every(name => js.includes(`name: '${name}'`)) &&
+    js.includes('[0, 0, 12, 0, 0, 0, 7, 12][s / 2]') &&
+    js.includes('[0, 7, 9, 7][s / 4]') &&
+    js.includes('const funkBass = { 0: 0, 3: 0, 6: 7')],
+  ['lights starter vs easy difference is explicit in tabs and copy',
+    lights.includes("sublabel: 'tiny puzzles · 1–2 moves'") &&
+    lights.includes("sublabel: 'deeper puzzles · 3+ moves'") &&
+    lights.includes('Same 3×3 board as Easy') &&
+    lights.includes('Same 3×3 board as Starter') &&
+    lights.includes('lane-sub') && css.includes('.lane-sub') &&
+    html.includes('Starter puzzles solve in 1–2 taps')],
   // Theme lab: eleven themes, instant switch, persisted, default vaporwave.
   ['eleven themes defined with names and vibes, no candy pop',
     ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro',
@@ -302,11 +360,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for pixel theme',
-    html.includes('styles.css?v=20261221-pixel-theme') &&
-    html.includes('app.js?v=20261221-pixel-theme') &&
-    js.includes('rover.js?v=20261221-pixel-theme') &&
-    js.includes('lightsout.js?v=20261221-pixel-theme')],
+  ['asset version bumped for music picker',
+    html.includes('styles.css?v=20261221-music-picker') &&
+    html.includes('app.js?v=20261221-music-picker') &&
+    js.includes('rover.js?v=20261221-music-picker') &&
+    js.includes('lightsout.js?v=20261221-music-picker')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -358,28 +416,28 @@ const checks = [
     css.includes('html[data-theme="retro"] .window {') &&
     css.includes('background: linear-gradient(90deg, #000080, #1084d0);') &&
     css.includes('linear-gradient(160deg, #00a8a8 0%, #008080 46%') &&
-    css.includes('.sw-retro') && js.includes('Soft retro synth keys · 90 BPM') &&
+    css.includes('.sw-retro') && js.includes('Desktop Keys · swung electric-piano groove · 82 BPM') &&
     html.includes("'retro',")],
   ['space station: hull seams, rivets, starfield, orange accent',
     css.includes('html[data-theme="space"] #desktop::before') &&
     css.includes('radial-gradient(circle 3px at 24px 24px') &&
-    css.includes('.sw-space') && js.includes('Deep synth pads · 86 BPM') &&
+    css.includes('.sw-space') && js.includes('Orbital · slow drifting pads, almost no drums · 72 BPM') &&
     html.includes("'space'")],
   ['dungeon: stone courses, torchlight, parchment coach',
     css.includes('html[data-theme="dungeon"] #desktop::before') &&
     css.includes('repeating-linear-gradient(0deg, rgba(0,0,0,.42) 0 2px, transparent 2px 54px)') &&
-    css.includes('.sw-dungeon') && js.includes('Warm plucked ambient · 88 BPM') &&
+    css.includes('.sw-dungeon') && js.includes('Torchlight Waltz · plucked 3/4 · 96 BPM') &&
     html.includes("'dungeon'")],
   ['deep ocean: bubbles, light rays, teal/coral',
     css.includes('html[data-theme="ocean"] #desktop::before') &&
     css.includes('radial-gradient(circle 7px at 16% 78%') &&
-    css.includes('.sw-ocean') && js.includes('Slow watery pads + arp · 84 BPM') &&
+    css.includes('.sw-ocean') && js.includes('Slow Tide · rolling 6/8 water arp · 78 BPM') &&
     html.includes("'ocean'")],
   ['monochrome ink: grayscale, red only for run/bump/close/new',
     css.includes('html[data-theme="ink"] .window {') &&
     /html\[data-theme="ink"\] \.debug-row button\[data-act="run"\] \{[^}]*#f03a50/s.test(css) &&
     css.includes('html[data-theme="ink"] .chip.bump') &&
-    css.includes('.sw-ink') && js.includes('Sparse minimal notes · 84 BPM') &&
+    css.includes('.sw-ink') && js.includes('White Space · sparse piano-like notes · 66 BPM') &&
     html.includes("'ink'")],
   ['pixel: navy grid, sharp corners, hard shadows, limited palette',
     css.includes('html[data-theme="pixel"] #desktop {') &&
@@ -403,11 +461,11 @@ const checks = [
     css.includes('shape-rendering: crispEdges; image-rendering: pixelated;') &&
     /html\[data-theme="pixel"\] \.debug-row button\[data-act="run"\] \{[^}]*background: #2ee66b;/s.test(css)],
   ['pixel music: soft triangle pixel-arp, no square lead',
-    js.includes("pixel: { // modern ambient synth, soft triangle pixel-arp touches") &&
-    js.includes("bpm: 92, style: 'pixelarp'") &&
-    js.includes("arp: { type: 'triangle', filter: 2100, gain: 0.026") &&
+    js.includes("pixel: { // Pixel Rain: G major, bright soft arp run, light four-beat") &&
+    js.includes("bpm: 116, style: 'pixelarp'") &&
+    js.includes("arp: { type: 'triangle', filter: 2200, gain: 0.024") &&
     js.includes("def.style === 'pixelarp'") &&
-    js.includes('Soft pixel-arp synth · 92 BPM')],
+    js.includes('Pixel Rain · bright soft arp run · 116 BPM')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

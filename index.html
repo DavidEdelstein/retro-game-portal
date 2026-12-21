@@ -14,7 +14,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-pixel-theme">
+<link rel="stylesheet" href="styles.css?v=20261221-music-picker">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 </head>
 <body>
@@ -30,6 +30,7 @@ try {
     <button type="button" class="icon" data-open="leaderboard"><span class="icon-art">🏆</span><span>Leaderboard</span></button>
     <button type="button" class="icon" data-open="players"><span class="icon-art">👥</span><span>Who's Playing</span></button>
     <button type="button" class="icon" data-open="themes"><span class="icon-art">🎨</span><span>Themes</span></button>
+    <button type="button" class="icon" data-open="music"><span class="icon-art">♪</span><span>Music</span></button>
     <button type="button" class="icon" data-open="about"><span class="icon-art">📄</span><span>README.txt</span></button>
   </nav>
 
@@ -73,6 +74,12 @@ try {
     <div class="window-body" id="themes-root"></div>
   </section>
 
+  <section class="window small" id="win-music" data-title="Music" hidden>
+    <header class="titlebar"><span>♪ Music</span>
+      <span class="win-btns"><button type="button" class="win-close" aria-label="Close Music">✕</button></span></header>
+    <div class="window-body" id="music-root"></div>
+  </section>
+
   <section class="window small" id="win-about" data-title="README.txt" hidden>
     <header class="titlebar"><span>📄 README.txt — Notepad</span>
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close README">✕</button></span></header>
@@ -80,7 +87,7 @@ try {
       <p><b>Game Portal</b></p>
       <p>A family game computer. Tap <b>Who's Playing</b> and pick your name, then open a game. Stars you earn are saved on this device under your name.</p>
       <p><b>Rover Commands:</b> build a program out of command chips, press Run, and watch the rover obey. Step one command at a time to debug. Red chip = the command that bumped.</p>
-      <p><b>Lights Out:</b> tap a lamp and it flips, along with the lamps above, below, left, and right. Turn every lamp off. Starter, Easy, Medium, and Hard lanes, with a Hint button and strategy tips.</p>
+      <p><b>Lights Out:</b> tap a lamp and it flips, along with the lamps above, below, left, and right. Turn every lamp off. Starter and Easy share the 3×3 board — Starter puzzles solve in 1–2 taps, Easy puzzles take 3 or more — then Medium 4×4 and Hard 5×5, with a Hint button and strategy tips.</p>
       <p>Scores live on this device only — they do not sync between phones and computers yet.</p>
       <p class="muted">More games are on the backlog: a dungeon crawler, Tiny Kingdom, tactics, a card battler, Sokoban, and Picross.</p>
     </div>
@@ -92,7 +99,7 @@ try {
   <div id="task-buttons" aria-label="Open windows"></div>
   <div id="tray">
     <span id="tray-player" title="Current player">👤 Guest</span>
-    <button type="button" id="music-btn" title="Turn music on" aria-pressed="false">♪ Off</button>
+    <button type="button" id="music-btn" title="Open music picker" aria-label="Open music picker" aria-pressed="false">♪ Off</button>
     <span id="clock" title="Clock">--:--</span>
   </div>
 </footer>
@@ -104,10 +111,11 @@ try {
   <button type="button" data-open="leaderboard">🏆 Leaderboard</button>
   <button type="button" data-open="players">👥 Who's Playing</button>
   <button type="button" data-open="themes">🎨 Themes</button>
+  <button type="button" data-open="music">♪ Music</button>
   <button type="button" data-open="about">📄 README.txt</button>
   <button type="button" id="reset-icons">🧲 Reset icon layout</button>
 </div>
 
-<script type="module" src="app.js?v=20261221-pixel-theme"></script>
+<script type="module" src="app.js?v=20261221-music-picker"></script>
 </body>
 </html>

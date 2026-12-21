@@ -11,13 +11,17 @@
 
 export const LANES = [
   { id: 'starter', name: 'Starter', size: 3, taps: [1, 2], minLit: 2, minPar: 1,
-    blurb: 'Gentle 3×3 — just a few lamps lit.' },
+    sublabel: 'tiny puzzles · 1–2 moves',
+    blurb: 'Same 3×3 board as Easy, but tiny puzzles — a best solve takes only 1–2 taps.' },
   { id: 'easy', name: 'Easy', size: 3, taps: [3, 4], minLit: 3, minPar: 3,
-    blurb: 'Full 3×3 — learn how neighbors flip.' },
+    sublabel: 'deeper puzzles · 3+ moves',
+    blurb: 'Same 3×3 board as Starter, but deeper puzzles — a best solve takes 3 or more taps.' },
   { id: 'medium', name: 'Medium', size: 4, taps: [5, 7], minLit: 5, minPar: 4,
-    blurb: '4×4 — chase the lights down.' },
+    sublabel: 'bigger board · 4+ moves',
+    blurb: '4×4 board — chase the lights down.' },
   { id: 'hard', name: 'Hard', size: 5, taps: [8, 11], minLit: 7, minPar: 6,
-    blurb: 'Classic 5×5 — the bottom row fights back.' },
+    sublabel: 'classic board · 6+ moves',
+    blurb: 'Classic 5×5 board — the bottom row fights back.' },
 ];
 
 export function emptyBoard(size) {
@@ -249,7 +253,8 @@ export function mountLightsOut(root, hooks) {
       b.type = 'button';
       b.className = 'level-tab' + (i === laneIndex ? ' active' : '');
       const st = hooks.getStars(l.id);
-      b.textContent = `${l.name} ${l.size}×${l.size}${st ? ' ' + '★'.repeat(st) : ''}`;
+      b.innerHTML = `<span class="lane-main">${l.name} ${l.size}×${l.size}${st ? ' ' + '★'.repeat(st) : ''}</span>` +
+        `<span class="lane-sub">${l.sublabel}</span>`;
       b.title = l.blurb;
       b.onclick = () => { laneIndex = i; hooks.beep('tap'); newPuzzle(); };
       tabs.appendChild(b);
