@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-toolbar-chips') &&
-    html.includes('app.js?v=20261221-toolbar-chips') &&
-    js.includes('rover.js?v=20261221-toolbar-chips') &&
-    js.includes('lightsout.js?v=20261221-toolbar-chips')],
+    html.includes('styles.css?v=20261221-coach-readable') &&
+    html.includes('app.js?v=20261221-coach-readable') &&
+    js.includes('rover.js?v=20261221-coach-readable') &&
+    js.includes('lightsout.js?v=20261221-coach-readable')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-toolbar-chips')],
+    js.includes('runner.js?v=20261221-coach-readable')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1018,9 +1018,9 @@ const checks = [
     css.includes('html[data-theme="synthwave"] #win-music') &&
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
-  ['toolbar chips asset version bumped',
-    html.includes('styles.css?v=20261221-toolbar-chips') &&
-    html.includes('app.js?v=20261221-toolbar-chips')],
+  ['coach readable asset version bumped',
+    html.includes('styles.css?v=20261221-coach-readable') &&
+    html.includes('app.js?v=20261221-coach-readable')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1092,9 +1092,17 @@ const checks = [
     css.includes('.game-toolbar {') &&
     css.includes('.game-toolbar .level-tab {') &&
     css.includes('min-height: 36px; padding: 3px 9px;') &&
-    css.includes('.game-toolbar .coach {') &&
-    css.includes('max-height: 46px; overflow-y: auto;')],
-  ['kingdom scenario+difficulty+goal one compact row, coach short',
+    css.includes('.game-toolbar .coach {')],
+  // Coach readability regression (David Dec 21 Kingdom screenshot):
+  // compaction squeezed the coach into a narrow 46px box with its
+  // own scrollbar, one line visible. Coach must be a full-width
+  // row under the toolbar, full text, no internal scrolling.
+  ['coach full-width row, full text, no internal scroll',
+    /\.game-toolbar \.coach \{[^}]*order: 10; flex: 1 1 100%;[^}]*max-height: none; overflow: visible;[^}]*font-size: 14px; line-height: 1\.45;/s.test(css) &&
+    /\.game-toolbar \.coach \{[^}]*flex-basis: 100%; max-height: none;[^}]*font-size: 13\.5px; line-height: 1\.42;/s.test(css) &&
+    !css.includes('max-height: 46px; overflow-y: auto;') &&
+    !css.includes('max-height: 58px;')],
+  ['kingdom scenario+difficulty+goal one compact row, coach full-width',
     kingdom.indexOf('kingdom-scenarios') < kingdom.indexOf('kingdom-lanes') &&
     kingdom.indexOf('kingdom-lanes') < kingdom.indexOf('kingdom-head') &&
     kingdom.indexOf('kingdom-head') < kingdom.indexOf('class="coach"') &&
