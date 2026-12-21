@@ -268,7 +268,155 @@ export function simulate(level, queue) {
 }
 
 // ---------- UI ----------
-const ARROWS = ['▲', '▶', '▼', '◀'];
+// Graphics: inline SVG sprites (no external assets), layered per cell so the
+// rover can stand on a pad/terminal/switch/star and both stay readable.
+// Movement uses a FLIP-style WAAPI animation from the old rover rect, and
+// turns animate rotation the short way around. Reduced motion disables both.
+const ICON = {
+  F: '➤', L: '↩', R: '↪', G: '✋', P: '⬇',
+  S: '◉', D: '▣', U: '🔑'
+};
+// Control category per command, for saturated color-coding in styles.css.
+const CAT = {
+  F: 'move', L: 'move', R: 'move', G: 'cargo', P: 'cargo',
+  S: 'sensor', D: 'memory', U: 'memory'
+};
+const DIR_NAME = ['up', 'right', 'down', 'left'];
+const angleFor = dir => (dir - 1) * 90; // sprite nose points right (dir 1)
+const labelText = cmd => LABEL[cmd].replace(/^[◉▣]\s*/, '');
+const reducedMotion = () =>
+  typeof matchMedia === 'function' &&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const sprite = (cls, inner) =>
+  `<span class="sprite ${cls}" aria-hidden="true">` +
+  `<svg viewBox="0 0 64 64" focusable="false">${inner}</svg></span>`;
+
+const wallSVG = () => sprite('sprite-wall', `
+  <polygon points="10,20 22,9 56,9 44,20" fill="#ff7ec2" stroke="#5c0f42" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="44,20 56,9 56,45 44,56" fill="#8a1496" stroke="#5c0f42" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="10" y="20" width="34" height="36" fill="#d61c8f" stroke="#5c0f42" stroke-width="2"/>
+  <rect x="15" y="25" width="24" height="12" rx="2" fill="#b3126e" stroke="#ffd9f2" stroke-width="1.4"/>
+  <line x1="18" y1="29" x2="36" y2="29" stroke="#ffd9f2" stroke-width="2" stroke-linecap="round"/>
+  <line x1="18" y1="33.5" x2="36" y2="33.5" stroke="#ffd9f2" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="10,48 17,48 13,56 10,56" fill="#ffd83d"/>
+  <polygon points="21,48 28,48 24,56 17,56" fill="#3d0a72"/>
+  <polygon points="32,48 39,48 35,56 28,56" fill="#ffd83d"/>
+  <polygon points="43,48 44,48 44,56 39,56" fill="#3d0a72"/>
+  <circle cx="14" cy="23.5" r="1.8" fill="#ffe9fb"/><circle cx="40" cy="23.5" r="1.8" fill="#ffe9fb"/>
+  <circle cx="50" cy="14" r="1.8" fill="#ffd9f2"/><circle cx="50" cy="42" r="1.8" fill="#ffd9f2"/>`);
+
+const starSVG = () => sprite('sprite-star', `
+  <polygon points="32,7 38.6,24.6 57,25.2 42.4,36.4 47.4,54 32,44 16.6,54 21.6,36.4 7,25.2 25.4,24.6"
+    fill="#ffd83d" stroke="#e07b00" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="32,16 35.8,26.4 46.6,26.8 38,33.2 41,43.6 32,37.6 23,43.6 26,33.2 17.4,26.8 28.2,26.4"
+    fill="#ffe98a"/>
+  <circle cx="28" cy="27" r="3" fill="#fff7d6"/>`);
+
+const crateSVG = (cls = 'sprite-cargo') => sprite(cls, `
+  <rect x="13" y="15" width="38" height="38" rx="3" fill="#ff9a3d" stroke="#7a3a00" stroke-width="2.6"/>
+  <rect x="13" y="15" width="38" height="9" fill="#ffb03a" stroke="#7a3a00" stroke-width="2"/>
+  <line x1="15" y1="26" x2="49" y2="51" stroke="#b35c00" stroke-width="4" stroke-linecap="round"/>
+  <line x1="49" y1="26" x2="15" y2="51" stroke="#b35c00" stroke-width="4" stroke-linecap="round"/>
+  <rect x="26" y="33" width="12" height="9" rx="1.5" fill="#fff3d6" stroke="#7a3a00" stroke-width="1.6"/>
+  <circle cx="17.5" cy="19.5" r="1.8" fill="#7a3a00"/><circle cx="46.5" cy="19.5" r="1.8" fill="#7a3a00"/>
+  <circle cx="17.5" cy="48.5" r="1.8" fill="#7a3a00"/><circle cx="46.5" cy="48.5" r="1.8" fill="#7a3a00"/>`);
+
+const padSVG = delivered => sprite('sprite-pad' + (delivered ? ' delivered' : ''), `
+  <g class="pad-rings" fill="none">
+    <circle cx="32" cy="32" r="24" stroke="${delivered ? '#00e5b0' : '#ffb03a'}" stroke-width="3.4" stroke-dasharray="9 6"/>
+    <circle cx="32" cy="32" r="16" stroke="#00d5ff" stroke-width="3"/>
+    <circle cx="32" cy="32" r="8.5" stroke="${delivered ? '#00e5b0' : '#ff8a2a'}" stroke-width="3"/>
+  </g>
+  <circle cx="32" cy="32" r="3.4" fill="#ffe9fb"/>
+  <path d="M6 16 V6 H16 M48 6 H58 V16 M58 48 V58 H48 M16 58 H6 V48"
+    fill="none" stroke="#b8f3ff" stroke-width="3" stroke-linecap="round"/>`);
+
+const switchSVG = active => sprite('sprite-switch' + (active ? ' active' : ''), `
+  <rect x="11" y="11" width="42" height="42" rx="8"
+    fill="${active ? '#0a7a52' : '#5b21b6'}" stroke="${active ? '#7dffb0' : '#c39bff'}" stroke-width="2.6"/>
+  <rect x="16" y="16" width="32" height="32" rx="6" fill="none"
+    stroke="rgba(255,255,255,.45)" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <polygon class="bolt" points="36,14 22,36 30.5,36 27,51 43,29 34.5,29"
+    fill="#ffe45e" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="2" fill="#ffe9fb"/><circle cx="48" cy="16" r="2" fill="#ffe9fb"/>
+  <circle cx="16" cy="48" r="2" fill="#ffe9fb"/><circle cx="48" cy="48" r="2" fill="#ffe9fb"/>`);
+
+const gateSVG = (code, open, isDoor) => {
+  const bars = [19, 27, 35, 43].map(x =>
+    `<rect x="${x - 2}" y="17" width="4.4" height="36" rx="2" fill="#ffd9e2" stroke="#7a0f2b" stroke-width="1.4"/>`).join('');
+  const badge = isDoor
+    ? (open
+      ? `<circle cx="32" cy="32" r="10" fill="#00b88f" stroke="#eafff2" stroke-width="2.4"/>
+         <path d="M26.5 32.5 L30.5 36.5 L38 27.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<path d="M26 30 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="#ffe9fb" stroke-width="3.4"/>
+         <rect x="23" y="30" width="18" height="15" rx="3" fill="#ffd83d" stroke="#7a4d00" stroke-width="2.2"/>
+         <circle cx="32" cy="36" r="2.6" fill="#7a4d00"/><rect x="30.9" y="37" width="2.2" height="4.6" fill="#7a4d00"/>`)
+    : `<circle cx="32" cy="13" r="9.5" fill="${open ? '#00b88f' : '#ffd83d'}" stroke="#3d0a72" stroke-width="2.4"/>
+       <text x="32" y="18.5" text-anchor="middle" font-family="monospace" font-size="14" font-weight="900" fill="#2a0a52">${code}</text>`;
+  return sprite('sprite-gate' + (open ? ' open' : ''), `
+  <rect x="8" y="8" width="7" height="48" rx="2" fill="#8a1496" stroke="#3d0a72" stroke-width="2"/>
+  <rect x="49" y="8" width="7" height="48" rx="2" fill="#8a1496" stroke="#3d0a72" stroke-width="2"/>
+  <rect x="8" y="6" width="48" height="7" rx="2" fill="#d61c8f" stroke="#3d0a72" stroke-width="2"/>
+  <g class="gate-bars"${open ? ' transform="translate(0 -34)" opacity="0.16"' : ''}>${bars}
+    <rect x="15" y="31" width="34" height="4.6" rx="2" fill="#ff8fab" stroke="#7a0f2b" stroke-width="1.2"/></g>
+  <circle cx="11.5" cy="11" r="2.4" fill="${open ? '#7dffb0' : '#ff4d6d'}" class="gate-lamp"/>
+  <circle cx="52.5" cy="11" r="2.4" fill="${open ? '#7dffb0' : '#ff4d6d'}" class="gate-lamp"/>
+  ${badge}
+  ${open ? '<path d="M20 55 h24" stroke="#7dffb0" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/>' : ''}`);
+};
+
+const terminalSVG = value => sprite('sprite-term', `
+  <rect x="10" y="9" width="44" height="38" rx="6" fill="#123a4d" stroke="#00d5ff" stroke-width="2.6"/>
+  <rect x="15" y="14" width="34" height="28" rx="3" fill="#062a33"/>
+  <line x1="15" y1="21" x2="49" y2="21" stroke="rgba(0,229,176,.35)" stroke-width="2"/>
+  <line x1="15" y1="35" x2="49" y2="35" stroke="rgba(0,229,176,.35)" stroke-width="2"/>
+  <text x="29" y="36" text-anchor="middle" font-family="monospace" font-size="21" font-weight="900" fill="#7dffb0">${value}</text>
+  <rect class="term-cursor" x="40" y="29" width="6" height="9" fill="#00e5b0"/>
+  <circle cx="51" cy="11" r="7.5" fill="#d61cda" stroke="#ffe9fb" stroke-width="2"/>
+  <text x="51" y="15.5" text-anchor="middle" font-family="monospace" font-size="11" font-weight="900" fill="#fff">${value}</text>
+  <rect x="27" y="47" width="10" height="6" fill="#2456e0"/>
+  <rect x="19" y="53" width="26" height="5" rx="2.4" fill="#4dc9ff" stroke="#123a6b" stroke-width="1.6"/>`);
+
+const checkpointSVG = () => sprite('sprite-check', `
+  <rect x="7" y="7" width="50" height="50" rx="9" fill="none"
+    stroke="#00d5ff" stroke-width="3" stroke-dasharray="8 6"/>
+  <polygon points="32,20 42,32 32,44 22,32" fill="rgba(0,213,255,.25)"
+    stroke="#b8f3ff" stroke-width="2.4" stroke-linejoin="round"/>`);
+
+const bumpSVG = () => sprite('sprite-bump', `
+  <circle cx="32" cy="32" r="25" fill="rgba(224,30,55,.18)" stroke="#ff2038" stroke-width="4"/>
+  <path d="M22 22 L42 42 M42 22 L22 42" stroke="#ff2038" stroke-width="6" stroke-linecap="round"/>`);
+
+// Top-down rover, nose/headlight pointing right; rotated by direction.
+const roverSVG = carrying => `
+  <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
+    <ellipse cx="31" cy="55" rx="21" ry="5" fill="rgba(5,0,25,.45)"/>
+    <polygon points="54,25 64,32 54,39" fill="rgba(255,232,120,.55)"/>
+    <rect x="11" y="10" width="37" height="10" rx="5" fill="#2a1650" stroke="#0b0620" stroke-width="2"/>
+    <rect x="11" y="44" width="37" height="10" rx="5" fill="#2a1650" stroke="#0b0620" stroke-width="2"/>
+    ${[17, 25, 33, 41].map(x =>
+      `<line x1="${x}" y1="11.5" x2="${x}" y2="18.5" stroke="#00d5ff" stroke-width="2.6" stroke-linecap="round"/>
+       <line x1="${x}" y1="45.5" x2="${x}" y2="52.5" stroke="#00d5ff" stroke-width="2.6" stroke-linecap="round"/>`).join('')}
+    <rect x="14" y="18" width="34" height="28" rx="7" fill="#2ea8ff" stroke="#0b2a5e" stroke-width="2.6"/>
+    <rect x="18" y="22" width="24" height="20" rx="5" fill="#7ed6ff" stroke="#0b2a5e" stroke-width="1.8"/>
+    <line x1="21" y1="27" x2="34" y2="27" stroke="#2456e0" stroke-width="2" stroke-linecap="round"/>
+    <line x1="21" y1="37" x2="34" y2="37" stroke="#2456e0" stroke-width="2" stroke-linecap="round"/>
+    <polygon points="46,22 58,32 46,42" fill="#ff8a2a" stroke="#7a3a00" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="51.5" cy="32" r="3.6" fill="#fffbe0" stroke="#e07b00" stroke-width="1.6"/>
+    <circle cx="39" cy="32" r="6.4" fill="#ffffff" stroke="#0b2a5e" stroke-width="2.2"/>
+    <circle cx="41.4" cy="32" r="3.1" fill="#22103d"/>
+    <circle cx="42.6" cy="30.6" r="1.1" fill="#fff"/>
+    <line x1="20" y1="21" x2="12" y2="8" stroke="#ffe9fb" stroke-width="2.6" stroke-linecap="round"/>
+    <circle class="antenna-light" cx="11.5" cy="7" r="3.8" fill="#ff2e9a" stroke="#fff" stroke-width="1.6"/>
+    <circle cx="18" cy="22" r="1.7" fill="#0b2a5e"/><circle cx="18" cy="42" r="1.7" fill="#0b2a5e"/>
+    ${carrying ? `
+    <g>
+      <rect x="17" y="23" width="16" height="18" rx="2" fill="#ff9a3d" stroke="#7a3a00" stroke-width="2.2"/>
+      <line x1="18.5" y1="24.5" x2="31.5" y2="39.5" stroke="#b35c00" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="31.5" y1="24.5" x2="18.5" y2="39.5" stroke="#b35c00" stroke-width="2.6" stroke-linecap="round"/>
+    </g>` : ''}
+  </svg>`;
 
 export function mountRover(root, hooks) {
   // hooks: { getStars(levelId), saveStars(levelId, stars), beep(kind) }
@@ -276,6 +424,8 @@ export function mountRover(root, hooks) {
   let queue = [], inLoop = false, repeatCount = 3, hintLevel = 0;
   let sim = initialState(LEVELS[0]);
   let timer = null;
+  let lastRender = null; // {level, tick, status} of previous render
+  let roverAngle = angleFor(sim.dir); // cumulative, for shortest-way turns
 
   root.innerHTML = `
     <div class="rover">
@@ -290,11 +440,11 @@ export function mountRover(root, hooks) {
           <div class="cmds"></div>
           <div class="loop-row"></div>
           <div class="debug-row">
-            <button type="button" data-act="undo">Undo</button>
-            <button type="button" data-act="step" class="primary">Step ▸</button>
+            <button type="button" data-act="undo"><span aria-hidden="true">⟲</span> Undo</button>
+            <button type="button" data-act="step" class="primary"><span aria-hidden="true">▸</span> Step</button>
             <button type="button" data-act="run">▶ Run</button>
-            <button type="button" data-act="reset">Reset</button>
-            <button type="button" data-act="hint">Hint</button>
+            <button type="button" data-act="reset"><span aria-hidden="true">↺</span> Reset</button>
+            <button type="button" data-act="hint">✦ Hint</button>
           </div>
           <p class="rover-note">Reset keeps your program. The red chip is the command that bumped.</p>
         </div>
@@ -334,6 +484,18 @@ export function mountRover(root, hooks) {
 
   function render() {
     const lv = level(), steps = flatten(queue);
+    // A real executed step (not an edit/reset/level change) animates.
+    const isStep = !!lastRender && lastRender.level === levelIndex &&
+      sim.tick === lastRender.tick + 1;
+    const prevAngle = roverAngle;
+    const canonical = angleFor(sim.dir);
+    if (((roverAngle - canonical) % 360 + 360) % 360 === 0) {
+      // already facing this way; keep cumulative angle
+    } else if (isStep) {
+      let delta = ((canonical - roverAngle) % 360 + 540) % 360 - 180;
+      roverAngle += delta; // shortest rotation
+    } else roverAngle = canonical; // snap on reset / level change / edit
+
     // Level tabs
     const tabs = $('.rover-levels'); tabs.innerHTML = '';
     LEVELS.forEach((l, i) => {
@@ -347,50 +509,176 @@ export function mountRover(root, hooks) {
       tabs.appendChild(b);
     });
     $('.coach').innerHTML = coachText();
-    $('.hud').textContent =
-      `Chips ${queue.length}/${lv.limit} · Par ${lv.par}` +
-      (lv.terminals ? ` · ▣ Memory: ${sim.memory === null ? 'empty' : sim.memory}` : '') +
-      (lv.cargo ? ` · Cargo: ${sim.cargoDelivered ? 'delivered' : sim.carrying ? 'carried' : 'waiting'}` : '');
+    $('.hud').innerHTML =
+      `<span class="hud-chip">▦ Chips ${queue.length}/${lv.limit}</span>` +
+      `<span class="hud-chip">Par ${lv.par}</span>` +
+      (lv.terminals ? `<span class="hud-chip">▣ Memory: ${sim.memory === null ? 'empty' : sim.memory}</span>` : '') +
+      (lv.cargo ? `<span class="hud-chip">📦 Cargo: ${sim.cargoDelivered ? 'delivered' : sim.carrying ? 'carried' : 'waiting'}</span>` : '');
 
-    // Board
+    // Board (capture old rover rect first for FLIP movement)
     const board = $('.board');
+    const boardWrap = $('.board-wrap');
+    const oldRover = board.querySelector('.rover-overlay');
+    const oldRect = oldRover ? oldRover.getBoundingClientRect() : null;
     board.innerHTML = '';
     board.style.gridTemplateColumns = `repeat(${lv.size}, 1fr)`;
+    board.setAttribute('role', 'group');
+    board.setAttribute('aria-label', `${lv.name} board, ${lv.size} by ${lv.size} squares`);
+    boardWrap.classList.toggle('is-bumped', sim.status === 'bumped');
+    const bumpOffBoard = sim.status === 'bumped' &&
+      (sim.bumpX < 0 || sim.bumpY < 0 || sim.bumpX >= lv.size || sim.bumpY >= lv.size);
+
     for (let y = 0; y < lv.size; y++) for (let x = 0; x < lv.size; x++) {
       const c = document.createElement('div');
-      c.className = 'cell'; let t = '';
-      if ((lv.walls || []).some(w => w[0] === x && w[1] === y)) { c.classList.add('wall'); t = '■'; }
+      c.className = 'cell ' + ((x + y) % 2 ? 'tile-b' : 'tile-a');
+      const layers = [], desc = [];
+      if ((lv.walls || []).some(w => w[0] === x && w[1] === y)) {
+        c.classList.add('wall'); layers.push(wallSVG()); desc.push('wall block');
+      }
       if (hintLevel >= 2) (lv.checkpoints || []).forEach(p => {
-        if (p[0] === x && p[1] === y) { c.classList.add('check'); t = '◇'; }
+        if (p[0] === x && p[1] === y) {
+          c.classList.add('check'); layers.push(checkpointSVG()); desc.push('checkpoint marker');
+        }
       });
-      if (lv.pad && lv.pad.x === x && lv.pad.y === y) { c.classList.add('pad'); t = '▦'; }
-      if (sim.cargoPos && sim.cargoPos.x === x && sim.cargoPos.y === y) t = '📦';
-      if (lv.switch && lv.switch.x === x && lv.switch.y === y) { c.classList.add('switch'); t = '⚡'; }
+      if (lv.pad && lv.pad.x === x && lv.pad.y === y) {
+        c.classList.add('pad'); layers.push(padSVG(sim.cargoDelivered));
+        desc.push(sim.cargoDelivered ? 'delivery pad, cargo delivered' : 'delivery pad');
+      }
+      if (lv.switch && lv.switch.x === x && lv.switch.y === y) {
+        c.classList.add('switch'); if (sim.doorOpen) c.classList.add('active');
+        layers.push(switchSVG(sim.doorOpen));
+        desc.push(sim.doorOpen ? 'switch, pressed, door open' : 'switch, drive over it to open the door');
+      }
       if (lv.door && lv.door.x === x && lv.door.y === y) {
         c.classList.add('gate'); if (sim.doorOpen) c.classList.add('open');
-        t = sim.doorOpen ? '○' : '🚪';
+        layers.push(gateSVG(null, sim.doorOpen, true));
+        desc.push(sim.doorOpen ? 'door, open' : 'door, locked');
       }
       (lv.terminals || []).forEach(tm => {
-        if (tm.x === x && tm.y === y) { c.classList.add('term'); t = '▣' + tm.value; }
+        if (tm.x === x && tm.y === y) {
+          c.classList.add('term'); layers.push(terminalSVG(tm.value));
+          desc.push(`terminal showing code ${tm.value}`);
+        }
       });
       (lv.gates || []).forEach((g, gi) => {
         if (g.x === x && g.y === y) {
-          c.classList.add('gate'); if (sim.openGates.includes(gi)) c.classList.add('open');
-          t = (sim.openGates.includes(gi) ? '○' : '🔒') + g.code;
+          const open = sim.openGates.includes(gi);
+          c.classList.add('gate'); if (open) c.classList.add('open');
+          layers.push(gateSVG(g.code, open, false));
+          desc.push(`gate with code ${g.code}, ${open ? 'open' : 'closed'}`);
         }
       });
       if (lv.stars) lv.stars.forEach((st, i) => {
         if (st[0] === x && st[1] === y) {
-          c.classList.add('goal'); if (sim.collected.includes(i)) c.classList.add('got');
-          t = '★';
+          const got = sim.collected.includes(i);
+          c.classList.add('goal'); if (got) c.classList.add('got');
+          layers.push(starSVG()); desc.push(got ? 'star, collected' : 'star to collect');
         }
       });
-      if (lv.goal && lv.goal.x === x && lv.goal.y === y) { c.classList.add('goal'); t = '★'; }
-      if (sim.x === x && sim.y === y) { c.classList.add('bot'); t = ARROWS[sim.dir]; }
-      if (sim.bumpX === x && sim.bumpY === y) c.classList.add('bump-target');
-      c.textContent = t;
+      if (lv.goal && lv.goal.x === x && lv.goal.y === y) {
+        c.classList.add('goal'); layers.push(starSVG()); desc.push('goal star');
+      }
+      if (sim.cargoPos && sim.cargoPos.x === x && sim.cargoPos.y === y) {
+        c.classList.add('cargo'); layers.push(crateSVG()); desc.push('cargo crate');
+      }
+      if (sim.status === 'bumped' && sim.bumpX === x && sim.bumpY === y) {
+        c.classList.add('bump-target'); layers.push(bumpSVG());
+        desc.push('bump target: the rover drove into this square');
+      }
+      if (sim.x === x && sim.y === y) {
+        c.classList.add('bot');
+        if (bumpOffBoard) {
+          c.classList.add('bump-target'); layers.push(bumpSVG());
+          desc.push('the rover bumped the edge of the board here');
+        }
+        layers.push(
+          `<span class="rover-overlay" aria-hidden="true">` +
+          `<span class="rover-rot" style="transform: rotate(${roverAngle}deg)">` +
+          roverSVG(sim.carrying) + `</span></span>`);
+        desc.push(`rover facing ${DIR_NAME[sim.dir]}${sim.carrying ? ', carrying cargo' : ''}`);
+      }
+      c.innerHTML = layers.join('');
+      const label = `Row ${y + 1}, column ${x + 1}: ${desc.length ? desc.join('; ') : 'empty square'}`;
+      c.setAttribute('role', 'img');
+      c.setAttribute('aria-label', label);
+      c.title = label;
       board.appendChild(c);
     }
+
+    // Movement / turn / bump animation (WAAPI; new nodes each render)
+    const newRover = board.querySelector('.rover-overlay');
+    const newRot = board.querySelector('.rover-rot');
+    if (!reducedMotion() && isStep && newRover) {
+      let moved = false;
+      if (oldRect) {
+        const r = newRover.getBoundingClientRect();
+        const dx = oldRect.left - r.left, dy = oldRect.top - r.top;
+        if (dx || dy) {
+          moved = true;
+          newRover.classList.add('is-moving');
+          const anim = newRover.animate(
+            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+            { duration: 300, easing: 'cubic-bezier(.3,.7,.3,1)' });
+          anim.onfinish = () => newRover.classList.remove('is-moving');
+        }
+      }
+      if (newRot && roverAngle !== prevAngle) {
+        newRot.animate(
+          [{ transform: `rotate(${prevAngle}deg)` }, { transform: `rotate(${roverAngle}deg)` }],
+          { duration: 280, easing: 'ease-in-out' });
+      } else if (!moved && sim.status !== 'bumped') {
+        // Grab / drop / read / use: a small action pop.
+        newRover.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }],
+          { duration: 260, easing: 'ease-out' });
+      }
+      if (sim.status === 'bumped' && (!lastRender || lastRender.status !== 'bumped')) {
+        board.animate(
+          [{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' },
+           { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' },
+           { transform: 'translateX(0)' }],
+          { duration: 340, easing: 'ease-out' });
+        newRover.animate(
+          [{ transform: 'translate(0,0)' },
+           { transform: `translate(${DX[sim.dir] * 7}px, ${DY[sim.dir] * 7}px)` },
+           { transform: 'translate(0,0)' }],
+          { duration: 300, easing: 'ease-out' });
+      }
+    }
+
+    // Win celebration overlay (render-driven; kept while won so the
+    // confetti does not restart on unrelated re-renders)
+    let overlay = boardWrap.querySelector('.win-overlay');
+    if (sim.status === 'won') {
+      const stars = starCount();
+      if (!overlay || overlay.dataset.stars !== String(stars)) {
+        if (overlay) overlay.remove();
+        overlay = document.createElement('div');
+        overlay.className = 'win-overlay';
+        overlay.dataset.stars = String(stars);
+        overlay.setAttribute('aria-hidden', 'true');
+        const colors = ['#ff2e9a', '#00d5ff', '#ffd83d', '#00e5b0', '#ff8a2a', '#d61cda'];
+        let confetti = '';
+        for (let i = 0; i < 30; i++) {
+          const left = (i * 37 + 5) % 100;
+          const delay = ((i % 10) * 0.13).toFixed(2);
+          const dur = (2.1 + (i % 5) * 0.35).toFixed(2);
+          const drift = ((i * 53) % 81) - 40;
+          const spin = 360 + (i % 4) * 180;
+          const size = 7 + (i % 3) * 3;
+          confetti += `<span class="confetti" style="left:${left}%;width:${size}px;` +
+            `height:${i % 3 ? size : size * 2}px;background:${colors[i % colors.length]};` +
+            `border-radius:${i % 4 ? '2px' : '50%'};animation-delay:${delay}s;` +
+            `animation-duration:${dur}s;--drift:${drift}px;--spin:${spin}deg"></span>`;
+        }
+        overlay.innerHTML =
+          `<div class="win-stars">` +
+          [0, 1, 2].map(i =>
+            `<span class="win-star${i < stars ? ' earned' : ''}" style="--d:${i * 0.18}s">${i < stars ? '★' : '☆'}</span>`).join('') +
+          `</div><div class="win-title">Mission complete!</div>` + confetti;
+        boardWrap.appendChild(overlay);
+      }
+    } else if (overlay) overlay.remove();
 
     // Queue
     $('.queue-label').textContent =
@@ -404,21 +692,31 @@ export function mountRover(root, hooks) {
     const next = steps[sim.tick];
     queue.forEach((item, top) => {
       const chip = document.createElement('span');
-      const isBump = top === sim.bumpTop;
+      const isBump = top === sim.bumpTop && sim.status === 'bumped';
       if (typeof item === 'string') {
         const si = steps.findIndex(s => s.top === top);
-        chip.className = 'chip' + (isBump ? ' bump' : si < sim.tick ? ' done'
+        chip.className = 'chip cat-' + CAT[item] + (isBump ? ' bump' : si < sim.tick ? ' done'
           : next && next.top === top && sim.status !== 'won' ? ' next' : '');
-        chip.textContent = `${top + 1}. ${LABEL[item]}${isBump ? ' ✕' : ''}`;
+        chip.innerHTML =
+          `<span class="led" aria-hidden="true"></span>` +
+          `<span class="chip-icon" aria-hidden="true">${ICON[item]}</span>` +
+          `<span>${top + 1}. ${labelText(item)}${isBump ? ' ✕' : ''}</span>`;
       } else {
-        chip.className = 'chip loop' + (isBump ? ' bump' : '');
-        let html = `↻ Repeat ×${item.count} `;
+        const mine = steps.map((s, i) => ({ s, i })).filter(o => o.s.top === top);
+        const loopDone = mine.length && mine.every(o => o.i < sim.tick);
+        chip.className = 'chip loop' + (isBump ? ' bump'
+          : loopDone ? ' done'
+          : next && next.top === top && sim.status !== 'won' ? ' next' : '');
+        let html = `<span class="led" aria-hidden="true"></span>` +
+          `<span class="chip-icon" aria-hidden="true">↻</span><span>Repeat ×${item.count}</span> `;
         if (!item.body.length) html += '<span class="inner">tap commands…</span>';
         item.body.forEach((cmd, inner) => {
-          let cls = 'inner';
+          let cls = 'inner cat-' + CAT[cmd];
+          const occ = mine.filter(o => o.s.inner === inner);
           if (isBump && inner === sim.bumpInner) cls += ' bump';
           else if (next && next.top === top && next.inner === inner && sim.status !== 'won') cls += ' next';
-          html += `<span class="${cls}">${LABEL[cmd]}</span>`;
+          else if (occ.length && occ.every(o => o.i < sim.tick)) cls += ' done';
+          html += `<span class="${cls}"><span class="inner-icon" aria-hidden="true">${ICON[cmd]}</span>${labelText(cmd)}</span>`;
         });
         chip.innerHTML = html;
       }
@@ -431,8 +729,9 @@ export function mountRover(root, hooks) {
     lv.tools.filter(t => t !== 'LOOP').forEach(cmd => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cmd' + (cmd === 'S' ? ' sensor' : (cmd === 'D' || cmd === 'U') ? ' memory' : '');
-      b.textContent = cmd === 'S' ? '◉ Sensor step' : LABEL[cmd];
+      b.className = 'cmd ' + CAT[cmd];
+      b.innerHTML = `<span class="btn-icon" aria-hidden="true">${ICON[cmd]}</span><span>${labelText(cmd)}</span>`;
+      b.setAttribute('aria-label', labelText(cmd));
       b.title = cmd === 'S' ? 'Wall ahead? Turn instead of moving. Clear ahead? Move forward.' : LABEL[cmd];
       b.disabled = atLimit;
       b.onclick = () => add(cmd);
@@ -450,18 +749,20 @@ export function mountRover(root, hooks) {
         b.type = 'button';
         b.className = 'count-btn' + (n === repeatCount ? ' active' : '');
         b.textContent = '×' + n; b.disabled = inLoop;
+        b.setAttribute('aria-label', `Repeat ${n} times`);
         b.onclick = () => { repeatCount = n; render(); };
         loopRow.appendChild(b);
       });
       const open = document.createElement('button');
       open.type = 'button'; open.className = 'cmd loop-btn';
-      open.textContent = `↻ Open Repeat ×${repeatCount}`;
+      open.innerHTML = `<span class="btn-icon" aria-hidden="true">↻</span><span>Open Repeat ×${repeatCount}</span>`;
       open.disabled = inLoop || atLimit;
       open.onclick = openLoop;
       loopRow.appendChild(open);
       const close = document.createElement('button');
       close.type = 'button'; close.className = 'cmd loop-btn';
-      close.textContent = 'Close loop'; close.disabled = !inLoop;
+      close.innerHTML = `<span class="btn-icon" aria-hidden="true">✔</span><span>Close loop</span>`;
+      close.disabled = !inLoop;
       close.onclick = closeLoop;
       loopRow.appendChild(close);
     }
@@ -469,11 +770,16 @@ export function mountRover(root, hooks) {
     const terminal = ['won', 'bumped', 'finished'].includes(sim.status);
     const btn = act => root.querySelector(`[data-act="${act}"]`);
     btn('step').disabled = !!timer || terminal || !steps.length || inLoop;
-    btn('run').textContent = timer ? '❚❚ Pause' : '▶ Run';
+    btn('run').innerHTML = timer
+      ? '<span aria-hidden="true">❚❚</span> Pause'
+      : '<span aria-hidden="true">▶</span> Run';
     btn('run').disabled = !timer && (terminal || !steps.length || inLoop);
-    btn('hint').textContent = hintLevel >= 3 ? 'Hints used' : `Hint ${hintLevel + 1} of 3`;
+    btn('hint').innerHTML = hintLevel >= 3
+      ? 'Hints used' : `<span aria-hidden="true">✦</span> Hint ${hintLevel + 1} of 3`;
     btn('hint').disabled = hintLevel >= 3;
     btn('undo').disabled = !queue.length;
+
+    lastRender = { level: levelIndex, tick: sim.tick, status: sim.status };
   }
 
   function add(cmd) {

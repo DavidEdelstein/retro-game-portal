@@ -11,14 +11,16 @@ ready for GitHub Pages as-is.
 
 ## How to play
 
-1. Tap **Who's Playing** and pick your name (or add a player). No passwords —
-   profiles and stars live in `localStorage` on this device only and do not
-   sync between devices.
+1. Tap **Who's Playing** and pick your name (or add a player). The ✕ beside a
+   name removes that player and their stars, after a confirmation. No
+   passwords — profiles and stars live in `localStorage` on this device only
+   and do not sync between devices.
 2. Open a game from its desktop icon or the Start menu. On a computer,
    windows drag by their title bar, resize from the bottom-right corner, and
-   maximize/restore with the ▢ button (or double-click the title bar). Windows
-   always stay above the taskbar and scroll inside, so every control is
-   reachable. On a phone they open near-fullscreen above the taskbar. The
+   maximize/restore with the ▢ button (or double-click the title bar). Every
+   window opens at its full content height, on first open and on reopen, and
+   always stays above the taskbar; taller content scrolls inside, so every
+   control is reachable. On a phone they open near-fullscreen above the taskbar. The
    taskbar switches between open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you
@@ -28,7 +30,10 @@ ready for GitHub Pages as-is.
 4. Stars per level: finish = 1, finish at or under par chips = 2, par with
    no bumps = 3. Levels are never locked; stars are for chasing. The
    **Leaderboard** window shows family totals and per-level stars.
-5. Music is off until you tap **Music** in the taskbar tray.
+5. Music is off until you tap **Music off** in the taskbar tray. It is a
+   synthesized vaporwave loop (96 BPM, Am9–Fmaj7–Cmaj7–G6: detuned pads,
+   arpeggio, round bass, soft drums, feedback delay) generated with
+   WebAudio — no audio files. Tap again to stop it; the choice is remembered.
 
 ### Rover Commands instruction ladder
 
@@ -61,6 +66,7 @@ docs/BACKLOG.md   game backlog and tryout order
 node --check app.js
 node --check games/rover.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
+node tests/window-css.mjs # window fit/taskbar, player removal, music wiring checks
 python3 -m http.server    # then open http://localhost:8000
 ```
 
