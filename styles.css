@@ -179,12 +179,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .window.small { width: min(460px, calc(100vw - 16px)); }
 .window[hidden] { display: none; }
 @media (max-width: 759px) {
+  /* Every phone window is near-fullscreen above the taskbar. Height is
+     !important so a stale inline height (set at desktop width, or by an
+     older cached build) can never collapse a window to a title-bar
+     sliver with an empty-looking body. */
   .window {
     left: 8px !important; right: 8px; top: 8px !important;
     width: auto !important;
-    max-height: calc(100dvh - var(--taskbar-h) - 16px);
+    height: calc(100dvh - var(--taskbar-h) - 16px) !important;
+    max-height: calc(100dvh - var(--taskbar-h) - 16px) !important;
   }
-  #win-rover, #win-lights, #win-leaderboard { height: calc(100dvh - var(--taskbar-h) - 16px); }
+  .window-body { flex: 1 1 0; min-height: 0; }
   .resize-handle { display: none; }
 }
 .window.maximized {

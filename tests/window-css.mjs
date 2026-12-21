@@ -212,8 +212,8 @@ const checks = [
   // Lights Out: real game, not a placeholder.
   ['lights window hosts the game module, placeholder gone',
     html.includes('id="lights-root"') && !html.includes('Lights Out is next') &&
-    js.includes("import { mountLightsOut, LANES } from './games/lightsout.js';") &&
-    js.includes("mountLightsOut(document.getElementById('lights-root')")],
+    js.includes("from './games/lightsout.js?v=") &&
+    js.includes('mountLightsOut(root, {')],
   ['lights lanes, solver, hint, tips, and star rules present',
     ['starter', 'easy', 'medium', 'hard'].every(id => lights.includes(`id: '${id}'`)) &&
     lights.includes('export function solveBoard') &&
@@ -235,8 +235,26 @@ const checks = [
     js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
     !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
   ['lights window fits like rover on open and phone',
-    js.includes("win.id === 'win-lights') ? 780") &&
-    css.includes('#win-rover, #win-lights, #win-leaderboard')],
+    js.includes("win.id === 'win-lights') ? 780")],
+  // Phone sliver regression (David screenshot Dec 21): every window
+  // near-fullscreen with !important height, inline geometry cleared,
+  // games mount-checked on open, assets versioned against mixed cache.
+  ['phone every window near-fullscreen height important',
+    /@media \(max-width: 759px\) \{[\s\S]*?\.window \{[\s\S]*?height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;[\s\S]*?max-height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;/s.test(css)],
+  ['phone window body flexes and scrolls',
+    /@media \(max-width: 759px\) \{[\s\S]*?\.window-body \{ flex: 1 1 0; min-height: 0; \}/s.test(css)],
+  ['phone open clears inline geometry',
+    js.includes('function clearInlineGeometry(win)') &&
+    /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?clearInlineGeometry\(win\);/.test(js)],
+  ['phone maximize restore clears inline geometry',
+    js.includes('phone restore = CSS near-fullscreen')],
+  ['lights and rover mount-checked before measuring on open',
+    js.indexOf("if (id === 'lights') ensureLightsMounted();") < placeAt &&
+    js.indexOf("if (id === 'rover') ensureRoverMounted();") < placeAt &&
+    js.includes('root.childElementCount')],
+  ['assets versioned so phone cannot mix old and new builds',
+    html.includes('styles.css?v=') && html.includes('app.js?v=') &&
+    js.includes('rover.js?v=') && js.includes('lightsout.js?v=')],
   ['freeform icon layer lets desktop clicks through',
     /#icons\.freeform \{[^}]*pointer-events: none;/s.test(css) &&
     css.includes('#icons.freeform .icon {')],

@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js';
-import { mountLightsOut, LANES } from './games/lightsout.js';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-phone-windows';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-phone-windows';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -497,8 +497,20 @@ function fitWindowToContent(win) {
   win.style.top = top + 'px';
 }
 
+function clearInlineGeometry(win) {
+  win.style.left = ''; win.style.top = '';
+  win.style.width = ''; win.style.height = '';
+}
 function placeWindow(win) {
   const state = winState.get(win.id);
+  if (isPhone()) {
+    // Phone windows are CSS-sized near-fullscreen. Drop any inline
+    // geometry from a desktop-width session so it cannot override the
+    // phone height and collapse the window to a sliver.
+    clearInlineGeometry(win);
+    state.prevRect = null;
+    return;
+  }
   if (!state.placed) {
     state.placed = true;
     if (!isPhone()) {
@@ -522,7 +534,10 @@ function toggleMaximize(id) {
   const state = winState.get(win.id);
   if (win.classList.contains('maximized')) {
     win.classList.remove('maximized');
-    if (state.prevRect) {
+    if (isPhone()) {
+      clearInlineGeometry(win); // phone restore = CSS near-fullscreen
+      state.prevRect = null;
+    } else if (state.prevRect) {
       Object.assign(win.style, state.prevRect);
     }
     clampWindow(win);
@@ -581,6 +596,8 @@ function openWindow(id) {
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
   if (id === 'themes') renderThemes();
+  if (id === 'rover') ensureRoverMounted();
+  if (id === 'lights') ensureLightsMounted();
   placeWindow(win);
   focusWindow(id);
   document.getElementById('start-menu').hidden = true;
@@ -670,7 +687,11 @@ function makeResizable(win, handle) {
   });
 }
 window.addEventListener('resize', () => {
-  windows.forEach(win => { if (!win.hidden) clampWindow(win); });
+  windows.forEach(win => {
+    if (win.hidden) return;
+    if (isPhone()) clearInlineGeometry(win);
+    else clampWindow(win);
+  });
 });
 document.querySelectorAll('[data-open]').forEach(el => {
   el.addEventListener('click', () => openWindow(el.dataset.open));
@@ -912,7 +933,15 @@ function renderLeaderboard() {
 }
 
 // ---------- Rover ----------
-mountRover(document.getElementById('rover-root'), {
+// Mounted at boot and re-checked on every open: if the root is ever
+// empty (interrupted load, mixed cached assets), opening the window
+// mounts the game instead of showing an empty body.
+let roverMounted = false;
+function ensureRoverMounted() {
+  const root = document.getElementById('rover-root');
+  if (roverMounted && root.childElementCount) return;
+  roverMounted = true;
+  mountRover(root, {
   getStars(levelId) {
     const p = currentProfile();
     return p ? ((p.stars.rover || {})[levelId] || 0) : 0;
@@ -926,11 +955,17 @@ mountRover(document.getElementById('rover-root'), {
       save();
     }
   },
-  beep
-});
+    beep
+  });
+}
 
 // ---------- Lights Out ----------
-mountLightsOut(document.getElementById('lights-root'), {
+let lightsMounted = false;
+function ensureLightsMounted() {
+  const root = document.getElementById('lights-root');
+  if (lightsMounted && root.childElementCount) return;
+  lightsMounted = true;
+  mountLightsOut(root, {
   getStars(laneId) {
     const p = currentProfile();
     return p ? (((p.stars || {}).lights || {})[laneId] || 0) : 0;
@@ -945,8 +980,11 @@ mountLightsOut(document.getElementById('lights-root'), {
       save();
     }
   },
-  beep
-});
+    beep
+  });
+}
+ensureRoverMounted();
+ensureLightsMounted();
 
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
