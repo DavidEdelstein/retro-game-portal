@@ -373,6 +373,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   padding: 6px 9px 7px; font-size: 12px; font-weight: 700;
   line-height: 1.35; color: var(--ink); opacity: .85;
 }
+.install-btn[hidden], .install-hint[hidden] { display: none; }
+.install-status { min-height: 1.2em; font-weight: 700; }
 
 /* ---- Shared controls ---- */
 .primary {

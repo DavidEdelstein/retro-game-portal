@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Portal</title>
 <meta name="description" content="A desktop game portal for kids: arcade and brain-burner games, profiles, and a family leaderboard.">
+<meta name="theme-color" content="#160a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Portal">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>
 /* Apply the saved theme before first paint so the portal never flashes
    the default look on reload. app.js owns the picker and validation. */
@@ -14,8 +21,8 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-icon-longpress">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
+<link rel="stylesheet" href="styles.css?v=20261221-pwa-install">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
 <main id="desktop" aria-label="Game desktop">
@@ -86,6 +93,10 @@ try {
       <p><b>Lights Out:</b> tap a lamp and it flips, along with the lamps above, below, left, and right. Turn every lamp off. Starter and Easy share the 3×3 board — Starter puzzles solve in 1–2 taps, Easy puzzles take 3 or more — then Medium 4×4 and Hard 5×5, with a Hint button and strategy tips. The HUD tracks your best (fewest moves) and last solve on each lane.</p>
       <p><b>Runner:</b> one-button arcade running in three mechanics — <b>Flip</b> gravity to run on the ceiling, <b>Jump</b> the pillars, or <b>Hold</b> to rise and release to sink through the gaps. Chill, Normal, and Turbo lanes; obstacles are spaced fairly for top speed, so crashes are timing, not luck. Best distance and stars are saved per mechanic and lane, and the HUD counts down to your best.</p>
       <p>Scores live on this device only — they do not sync between phones and computers yet.</p>
+      <p><b>Install Game Portal:</b> installed, it opens in its own window like an app and plays offline after the first load.</p>
+      <p><button type="button" class="primary install-btn" id="readme-install-btn">⬇ Install app</button></p>
+      <p class="install-status" id="readme-install-status" role="status"></p>
+      <p><b>Chrome / Edge on a computer:</b> click the install icon at the right end of the address bar (or ⋮ menu → <b>Install Game Portal</b> / <b>Apps → Install this site as an app</b>). <b>Android Chrome:</b> ⋮ menu → <b>Install app</b> (or <b>Add to Home screen</b>). <b>iPhone / iPad Safari:</b> Share → <b>Add to Home Screen</b>. If the Install button above is available, it does the same thing in one tap.</p>
       <p class="muted">More games are on the backlog: a dungeon crawler, Tiny Kingdom, tactics, a card battler, Sokoban, and Picross.</p>
     </div>
   </section>
@@ -111,9 +122,11 @@ try {
   <button type="button" data-open="music">♪ Music</button>
   <button type="button" data-open="about">📄 README.txt</button>
   <button type="button" id="reset-icons">🧲 Reset icon layout</button>
+  <button type="button" class="install-btn" id="start-install-btn">⬇ Install app</button>
+  <div class="start-hint install-hint" id="start-install-hint">Install: use the button, or your browser's install icon / menu. Works offline after first load.</div>
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-icon-longpress"></script>
+<script type="module" src="app.js?v=20261221-pwa-install"></script>
 </body>
 </html>

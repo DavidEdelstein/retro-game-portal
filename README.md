@@ -8,7 +8,27 @@ computer — readable type and safe tap targets without the kid-kiosk
 bubbly scale: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
-ready for GitHub Pages as-is.
+ready for GitHub Pages as-is. It is also an installable PWA: after the
+first load over HTTPS (or localhost) the app shell and all three games
+are cached, so the installed app plays offline. Updates are safe —
+HTML is network-first, so a fresh `index.html` with new versioned asset
+URLs is picked up immediately when online, and the old cache is deleted
+on activation.
+
+## Install
+
+- **In the portal:** Start menu → **Install app**, or the Install button
+  in the README window, when the browser offers an install prompt.
+- **Chrome / Edge on a computer:** click the install icon at the right
+  end of the address bar, or ⋮ menu → **Install Game Portal** (Edge:
+  **Apps → Install this site as an app**). It opens in its own window
+  and can be pinned to the taskbar/dock.
+- **Android Chrome:** ⋮ menu → **Install app** (or **Add to Home
+  screen**).
+- **iPhone / iPad Safari:** Share → **Add to Home Screen**.
+
+Installed or not, profiles/stars live in that browser's `localStorage`
+on that device only.
 
 ## How to play
 
@@ -156,6 +176,9 @@ the full react+cross window. Jump apex is 200px; tallest pillars are
 
 ```
 index.html        desktop, icons, windows, taskbar
+manifest.webmanifest  PWA manifest (standalone, icons, theme colors)
+sw.js             service worker: precache shell+games, offline play
+icons/            192/512/maskable + Apple touch icons (PNG)
 styles.css        eleven switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
@@ -179,6 +202,7 @@ node tests/simulate.mjs   # every level solution wins within chip limit + repeat
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
 node tests/window-css.mjs # window fit/reset, who's-playing picker, music + theme checks
+node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
 python3 -m http.server    # then open http://localhost:8000
 ```
 

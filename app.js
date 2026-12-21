@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-icon-longpress';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-icon-longpress';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-icon-longpress';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-pwa-install';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-pwa-install';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-pwa-install';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -29,6 +29,68 @@ function gameStars(profile, game) {
 function totalStars(profile) {
   return gameStars(profile, 'rover') + gameStars(profile, 'lights') +
     gameStars(profile, 'runner');
+}
+
+// ---------- Installable PWA (offline after first load) ----------
+// The service worker precaches the app shell and all three games.
+// HTML is network-first there, so updates are never stuck behind a
+// stale cached index; versioned assets are cache-first.
+let deferredInstallPrompt = null;
+function isInstalledApp() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+}
+function updateInstallUI(message = '') {
+  const installed = isInstalledApp();
+  document.querySelectorAll('.install-btn').forEach(btn => {
+    btn.hidden = installed;
+    btn.textContent = deferredInstallPrompt
+      ? '⬇ Install app' : '⬇ Install app — how';
+  });
+  const hint = document.getElementById('start-install-hint');
+  if (hint) hint.hidden = installed;
+  const status = document.getElementById('readme-install-status');
+  if (status) status.textContent = installed
+    ? 'Game Portal is installed on this device and plays offline.'
+    : message;
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault(); // offer install from Start/README instead
+  deferredInstallPrompt = event;
+  updateInstallUI();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallUI();
+});
+async function handleInstallClick(fromStartMenu) {
+  if (isInstalledApp()) { updateInstallUI(); return; }
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    updateInstallUI(choice && choice.outcome === 'accepted'
+      ? 'Installing Game Portal…' :
+      'Install dismissed. The browser install icon/menu still works.');
+    return;
+  }
+  // No prompt event (Safari, Firefox, already offered, or criteria not
+  // met yet): show the per-platform instructions in the README window.
+  if (fromStartMenu) openWindow('about');
+  updateInstallUI('Use your browser install icon/menu — steps are right here.');
+}
+document.getElementById('start-install-btn')
+  .addEventListener('click', () => handleInstallClick(true));
+document.getElementById('readme-install-btn')
+  .addEventListener('click', () => handleInstallClick(false));
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(new URL('./sw.js', document.baseURI), { scope: './' })
+      .then(registration => registration.update())
+      .catch(() => { /* offline play is a bonus; portal still runs */ });
+  });
 }
 
 // ---------- Themes (live lab: switch instantly, choice persisted) ----------
@@ -1649,6 +1711,7 @@ applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
 updateTray();
 renderPlayerChrome();
 updateMusicBtn();
+updateInstallUI();
 renderTaskButtons();
 if (!store.profiles.length) openWindow('players');
 else openWindow('rover');
