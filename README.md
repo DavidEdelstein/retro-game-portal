@@ -33,8 +33,8 @@ ready for GitHub Pages as-is.
    can debug. The red chip is the command that bumped. **Reset** keeps your
    program. **Hint** gives three graduated hints: a counting nudge, then
    checkpoints/segments, then a skeleton — plain wording, counted.
-4. **Lights Out** (playable): tap a lamp to flip it and its orthogonal
-   neighbors; turn every lamp off. Lanes: **Starter** 3×3 (gentle, few lamps
+4. **Lights Out** (playable): tap a glowing orb to flip it and its
+   orthogonal neighbors; turn every orb dark. Orb colors follow the theme. Lanes: **Starter** 3×3 (gentle, few lamps
    lit), **Easy** 3×3, **Medium** 4×4, **Hard** 5×5. Puzzles are generated
    from a solved board so they are always solvable, and par is the true
    optimal solution from a solver. **Hint** rings one tap from a

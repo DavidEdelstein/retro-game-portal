@@ -132,28 +132,19 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const bulbSVG = on => `
-  <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
-    ${on ? `<circle class="lamp-halo" cx="32" cy="27" r="24" fill="rgba(255,216,61,.35)"/>
-    <g class="lamp-rays" stroke="#ffd83d" stroke-width="3" stroke-linecap="round">
-      <line x1="32" y1="2" x2="32" y2="8"/><line x1="9" y1="10" x2="13" y2="15"/>
-      <line x1="55" y1="10" x2="51" y2="15"/><line x1="4" y1="27" x2="10" y2="27"/>
-      <line x1="60" y1="27" x2="54" y2="27"/>
-    </g>` : ''}
-    <path class="lamp-glass" d="M32 9 a18 18 0 0 1 10.6 32.4 c-2 1.7-3.1 3.4-3.4 5.6 h-14.4
-      c-.3-2.2-1.4-3.9-3.4-5.6 A18 18 0 0 1 32 9 Z"
-      fill="${on ? '#ffe98a' : '#33415e'}" stroke="${on ? '#e07b00' : '#141d33'}"
-      stroke-width="2.6" stroke-linejoin="round"/>
-    <path class="lamp-filament" d="M25 38 L28.5 28 L32 35 L35.5 28 L39 38"
-      fill="none" stroke="${on ? '#ff8a00' : '#8fa3bf'}" stroke-width="2.8"
-      stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="27" y1="40" x2="27" y2="47" stroke="${on ? '#b35c00' : '#5b6b87'}" stroke-width="2.4"/>
-    <line x1="37" y1="40" x2="37" y2="47" stroke="${on ? '#b35c00' : '#5b6b87'}" stroke-width="2.4"/>
-    <rect x="25" y="47" width="14" height="4.6" rx="1.6" fill="#9fb3cc" stroke="#33415e" stroke-width="1.8"/>
-    <rect x="25" y="52.4" width="14" height="4.6" rx="1.6" fill="#7d90ad" stroke="#33415e" stroke-width="1.8"/>
-    <path d="M28 57.5 h8 l-2.4 4.4 h-3.2 Z" fill="#54677f" stroke="#33415e" stroke-width="1.6"/>
-    ${on ? '<ellipse cx="25" cy="19" rx="5" ry="7.5" fill="rgba(255,255,255,.75)" transform="rotate(-18 25 19)"/>' : ''}
-  </svg>`;
+// Sleek glowing orb (David Dec 21: bulb lamps read too cartoonish).
+// Pure CSS: dark glass sphere, bright inner core, thin halo ring,
+// small glint. On/off state and per-theme colors live in styles.css
+// via --orb-* variables; aria labels on the button carry meaning.
+const orbMarkup = `
+  <span class="orb" aria-hidden="true">
+    <span class="orb-ring"></span>
+    <span class="orb-core"></span>
+    <span class="orb-glint"></span>
+  </span>`;
+const orbMini = '<span class="orb orb-mini" aria-hidden="true">' +
+  '<span class="orb-ring"></span><span class="orb-core"></span>' +
+  '<span class="orb-glint"></span></span>';
 
 export function mountLightsOut(root, hooks) {
   // hooks: { getStars(laneId), saveStars(laneId, stars), beep(kind) }
@@ -182,7 +173,7 @@ export function mountLightsOut(root, hooks) {
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
             <button type="button" data-act="hint">✦ Hint</button>
-            <button type="button" data-act="tips" aria-expanded="false">💡 Tips</button>
+            <button type="button" data-act="tips" aria-expanded="false">${orbMini} Tips</button>
             <button type="button" data-act="reset">↺ Reset</button>
           </div>
           <div class="lights-tips" hidden>
@@ -267,7 +258,7 @@ export function mountLightsOut(root, hooks) {
     $('.lights-hud').innerHTML =
       `<span class="hud-chip">Moves ${moves}</span>` +
       `<span class="hud-chip">Par ${puzzle.par}</span>` +
-      `<span class="hud-chip">💡 On ${litCount(board)}</span>` +
+      `<span class="hud-chip">${orbMini} On ${litCount(board)}</span>` +
       `<span class="hud-chip">Hints ${hints}</span>`;
 
     const boardEl = $('.lights-board');
@@ -283,7 +274,7 @@ export function mountLightsOut(root, hooks) {
       b.className = 'lamp' + (on ? ' on' : ' off') +
         (i === hintTap ? ' hinted' : '') +
         (lastFlipped.includes(i) ? (i === lastTap ? ' flipped tapped' : ' flipped') : '');
-      b.innerHTML = bulbSVG(!!on);
+      b.innerHTML = orbMarkup;
       b.setAttribute('aria-pressed', String(!!on));
       b.setAttribute('aria-label',
         `Lamp row ${y + 1}, column ${x + 1}, ${on ? 'on' : 'off'}` +

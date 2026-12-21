@@ -22,6 +22,16 @@
   --gold: #ffae00;
   --bevel-out: #ffffff #7a2b96 #7a2b96 #ffffff;
   --bevel-in: #7a2b96 #ffffff #ffffff #7a2b96;
+  /* Lights Out orbs, vaporwave default: warm gold core, pink accent.
+     Each theme below recolors the same orb via these variables. */
+  --orb-core: #fff8dc;
+  --orb-mid: #ffd83d;
+  --orb-edge: #ff8a2a;
+  --orb-accent: #ff2e9a;
+  --orb-glow: rgba(255, 176, 58, .85);
+  --orb-ring: rgba(255, 233, 138, .95);
+  --orb-hint: #00d5ff;
+  --orb-hint-glow: rgba(0, 213, 255, .95);
 }
 html, body { height: 100%; }
 body {
@@ -134,7 +144,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   transition: transform .15s ease;
 }
 .icon[data-open="rover"] { --tile: linear-gradient(160deg, #00d5ff, #2456e0); }
-.icon[data-open="lights"] { --tile: linear-gradient(160deg, #ffd83d, #ff8a2a); }
+.icon[data-open="lights"] { --tile: radial-gradient(circle at 50% 42%, #3d0a72, #12042e 78%); }
 .icon[data-open="runner"] { --tile: linear-gradient(160deg, #00e5b0, #0090c8); }
 .icon[data-open="leaderboard"] { --tile: linear-gradient(160deg, #ffae00, #ff2e7e); }
 .icon[data-open="players"] { --tile: linear-gradient(160deg, #d61cda, #6a1fd0); }
@@ -153,6 +163,46 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   0% { transform: translateY(0); } 40% { transform: translateY(-6px) scale(1.06); }
   100% { transform: translateY(0); }
 }
+
+/* ---- Lights Out orb: sleek glowing sphere, no cartoon bulb ----
+   One component for board lamps, desktop icon, title bar, Start
+   menu, and HUD. Colors come from --orb-* variables per theme.
+   Board state (.lamp.on/.off) drives lit vs dark-glass below;
+   standalone orbs (icon/title/HUD) always render lit. */
+.orb {
+  position: relative; display: block; flex: none;
+  width: 78%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.95) 0 7%, transparent 22%),
+    radial-gradient(circle at 50% 46%, var(--orb-core) 0 18%, var(--orb-mid) 42%,
+      var(--orb-edge) 74%, rgba(0,0,0,.28) 100%);
+  border: 1px solid var(--orb-ring);
+  box-shadow:
+    0 0 18px var(--orb-glow), 0 0 42px var(--orb-glow),
+    inset 0 -8px 14px rgba(0,0,0,.35), inset 0 5px 9px rgba(255,255,255,.55);
+}
+.orb-ring {
+  position: absolute; inset: -9%; border-radius: 50%;
+  border: 1.5px solid var(--orb-ring);
+  box-shadow: 0 0 10px var(--orb-glow), inset 0 0 10px var(--orb-glow);
+  opacity: .9; pointer-events: none;
+}
+.orb-core {
+  position: absolute; inset: 31%; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 34%, var(--orb-core) 62%, transparent 100%);
+  filter: blur(.4px); pointer-events: none;
+}
+.orb-glint {
+  position: absolute; left: 21%; top: 14%; width: 17%; height: 11%;
+  border-radius: 50%; transform: rotate(-24deg);
+  background: rgba(255,255,255,.92); filter: blur(1px); pointer-events: none;
+}
+.icon-art-orb .orb { width: 34px; height: 34px; }
+.orb-mini {
+  display: inline-block; width: 1.02em; height: 1.02em;
+  vertical-align: -.16em; margin-right: .34em;
+}
+.orb-mini .orb-ring { inset: -12%; border-width: 1px; }
 
 /* ---- Windows ---- */
 .window {
@@ -1002,7 +1052,7 @@ html[data-theme="sleek"] .icon {
   text-shadow: 0 1px 3px rgba(0,0,0,.9);
 }
 html[data-theme="sleek"] .icon[data-open="rover"] { --tile: linear-gradient(160deg, #0e3a52, #123a6e); }
-html[data-theme="sleek"] .icon[data-open="lights"] { --tile: linear-gradient(160deg, #4d3803, #6e3a0e); }
+html[data-theme="sleek"] .icon[data-open="lights"] { --tile: radial-gradient(circle at 50% 42%, #16324a, #0a1420 78%); }
 html[data-theme="sleek"] .icon[data-open="runner"] { --tile: linear-gradient(160deg, #063d33, #0a3d52); }
 html[data-theme="sleek"] .icon[data-open="leaderboard"] { --tile: linear-gradient(160deg, #4d2a03, #5e1230); }
 html[data-theme="sleek"] .icon[data-open="players"] { --tile: linear-gradient(160deg, #3d1252, #1d2c6e); }
@@ -1256,7 +1306,7 @@ html[data-theme="terminal"] .icon {
   text-shadow: 0 1px 3px rgba(0,0,0,.95);
 }
 html[data-theme="terminal"] .icon[data-open="rover"] { --tile: linear-gradient(160deg, #123d28, #0c2418); }
-html[data-theme="terminal"] .icon[data-open="lights"] { --tile: linear-gradient(160deg, #4d3803, #2e2103); }
+html[data-theme="terminal"] .icon[data-open="lights"] { --tile: radial-gradient(circle at 50% 42%, #14301f, #08130c 78%); }
 html[data-theme="terminal"] .icon[data-open="runner"] { --tile: linear-gradient(160deg, #063d33, #04241f); }
 html[data-theme="terminal"] .icon[data-open="leaderboard"] { --tile: linear-gradient(160deg, #4d2a03, #33240a); }
 html[data-theme="terminal"] .icon[data-open="players"] { --tile: linear-gradient(160deg, #1d3d2e, #0c2418); }
@@ -1556,7 +1606,7 @@ html[data-theme="arcade"] .icon {
   font-weight: 900;
 }
 html[data-theme="arcade"] .icon[data-open="rover"] { --tile: linear-gradient(160deg, #2456ff, #0b2a8f); }
-html[data-theme="arcade"] .icon[data-open="lights"] { --tile: linear-gradient(160deg, #ffd83d, #ff8a2a); }
+html[data-theme="arcade"] .icon[data-open="lights"] { --tile: radial-gradient(circle at 50% 42%, #1b2456, #05081f 78%); }
 html[data-theme="arcade"] .icon[data-open="runner"] { --tile: linear-gradient(160deg, #00e676, #009e57); }
 html[data-theme="arcade"] .icon[data-open="leaderboard"] { --tile: linear-gradient(160deg, #ff2e3e, #b3122f); }
 html[data-theme="arcade"] .icon[data-open="players"] { --tile: linear-gradient(160deg, #7b1fd0, #3d0a72); }
@@ -2179,50 +2229,65 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
   .icon.dragging .icon-art { animation: none; }
 }
 
-/* ---- Lights Out: glowing lamp panel ---- */
+/* ---- Lights Out: sleek orb panel ---- */
 .lights-lanes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
 .lights-main { display: grid; gap: 14px; }
 @media (min-width: 760px) { .lights-main { grid-template-columns: minmax(300px, 430px) 1fr; } }
 .lights-board { gap: 7px; }
 .lamp {
-  position: relative; aspect-ratio: 1; min-height: 56px; padding: 7%;
+  position: relative; aspect-ratio: 1; min-height: 56px; padding: 9%;
+  display: grid; place-items: center;
   border-radius: 13px; cursor: pointer;
-  border: 2px solid rgba(184,243,255,.35);
+  border: 2px solid rgba(184,243,255,.28);
   background:
-    radial-gradient(1.3px 1.3px at 28% 24%, rgba(255,255,255,.35) 50%, transparent 51%),
-    linear-gradient(165deg, rgba(51,65,94,.72), rgba(16,24,46,.88));
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.16), inset 0 -10px 16px rgba(0,0,0,.45),
+    radial-gradient(1.3px 1.3px at 28% 24%, rgba(255,255,255,.3) 50%, transparent 51%),
+    linear-gradient(165deg, rgba(35,22,64,.92), rgba(10,8,32,.96));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset 0 -10px 16px rgba(0,0,0,.5),
     0 3px 0 rgba(0,0,0,.45);
   transition: background .18s ease, box-shadow .18s ease, border-color .18s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.lamp svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.lamp.on {
-  border-color: #ffe98a;
+/* Off: dark glass orb, faint ring, core barely awake. */
+.lamp.off .orb {
   background:
-    radial-gradient(circle at 50% 42%, rgba(255,240,170,.95), rgba(255,176,58,.72) 52%, rgba(255,122,26,.55) 100%);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.75), inset 0 -10px 18px rgba(224,107,0,.5),
-    0 0 22px rgba(255,196,61,.85), 0 3px 0 rgba(0,0,0,.45);
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.34) 0 6%, transparent 20%),
+    radial-gradient(circle at 50% 46%, rgba(148,170,205,.34) 0 16%,
+      rgba(51,65,94,.72) 48%, rgba(8,12,28,.98) 100%);
+  border-color: rgba(148,170,205,.4);
+  box-shadow: inset 0 -7px 12px rgba(0,0,0,.65), inset 0 4px 8px rgba(255,255,255,.14);
 }
-.lamp.on .lamp-halo { animation: lamp-glow 1.7s ease-in-out infinite; }
-@keyframes lamp-glow {
-  0%, 100% { opacity: .55; } 50% { opacity: 1; }
+.lamp.off .orb-ring { opacity: .24; box-shadow: none; }
+.lamp.off .orb-core { opacity: .14; }
+.lamp.off .orb-glint { opacity: .45; }
+/* On: bright core, halo ring, glow spilling onto the tile. */
+.lamp.on {
+  border-color: var(--orb-ring);
+  background:
+    radial-gradient(circle at 50% 46%, var(--orb-glow), transparent 68%),
+    linear-gradient(165deg, rgba(43,18,72,.94), rgba(12,8,38,.97));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -10px 18px rgba(0,0,0,.45),
+    0 0 20px var(--orb-glow), 0 3px 0 rgba(0,0,0,.45);
+}
+.lamp.on .orb-ring { animation: orb-halo 1.9s ease-in-out infinite; }
+@keyframes orb-halo {
+  0%, 100% { opacity: .55; transform: scale(.985); }
+  50% { opacity: 1; transform: scale(1.035); }
 }
 .lamp:hover:not(:disabled) { border-color: #fff; }
 .lamp:active:not(:disabled) { transform: translateY(2px); }
 .lamp:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; z-index: 2; }
 .lamp:disabled { cursor: default; opacity: .92; }
-.lamp.flipped svg { animation: lamp-flip .34s ease-out; }
-.lamp.flipped:not(.tapped) svg { animation-delay: .07s; }
-@keyframes lamp-flip {
-  0% { transform: scale(.82) rotate(-4deg); }
-  55% { transform: scale(1.14) rotate(2deg); }
-  100% { transform: scale(1) rotate(0); }
+.lamp.flipped .orb { animation: orb-flip .34s ease-out; }
+.lamp.flipped:not(.tapped) .orb { animation-delay: .07s; }
+@keyframes orb-flip {
+  0% { transform: scale(.8); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
 }
 .lamp.hinted {
-  outline: 4px solid var(--cyan); outline-offset: -1px; z-index: 2;
-  box-shadow: 0 0 0 3px rgba(8,0,32,.65), 0 0 24px rgba(0,213,255,.95),
-    inset 0 0 18px rgba(0,213,255,.5);
+  outline: 4px solid var(--orb-hint); outline-offset: -1px; z-index: 2;
+  box-shadow: 0 0 0 3px rgba(8,0,32,.65), 0 0 24px var(--orb-hint-glow),
+    inset 0 0 18px var(--orb-hint-glow);
   animation: hint-ring .85s ease-in-out infinite alternate;
 }
 @keyframes hint-ring {
@@ -2269,11 +2334,38 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
 .lights-tips ul { margin: 8px 0 2px; padding-left: 20px; }
 .lights-tips li { margin-bottom: 7px; }
 
-/* Lights Out per theme: lamp glow + hero button follow the look. */
+/* Lights Out per theme: orb colors + hero button follow the look.
+   Vaporwave (default, :root above) is warm gold with a pink accent. */
+html[data-theme="sleek"] {
+  --orb-core: #e8fbff; --orb-mid: #00d5ff; --orb-edge: #2456e0;
+  --orb-accent: #ff2e9a; --orb-glow: rgba(0, 213, 255, .8);
+  --orb-ring: rgba(160, 240, 255, .95);
+  --orb-hint: #ff2e9a; --orb-hint-glow: rgba(255, 46, 154, .9);
+}
+html[data-theme="terminal"] {
+  --orb-core: #eafff0; --orb-mid: #3ddc84; --orb-edge: #0f7a3d;
+  --orb-accent: #ffb000; --orb-glow: rgba(61, 220, 132, .8);
+  --orb-ring: rgba(168, 255, 198, .95);
+  --orb-hint: #ffb000; --orb-hint-glow: rgba(255, 176, 0, .95);
+}
+html[data-theme="arcade"] {
+  --orb-core: #fffbe0; --orb-mid: #ffd83d; --orb-edge: #ff8a2a;
+  --orb-accent: #ff2e7e; --orb-glow: rgba(255, 216, 61, .9);
+  --orb-ring: rgba(255, 243, 201, .98);
+  --orb-hint: #00d5ff; --orb-hint-glow: rgba(0, 213, 255, .95);
+}
+html[data-theme="cyberdeck"] {
+  --orb-core: #e6feff; --orb-mid: #00e5ff; --orb-edge: #0077a8;
+  --orb-accent: #ff6a3d; --orb-glow: rgba(0, 229, 255, .8);
+  --orb-ring: rgba(255, 154, 92, .95);
+  --orb-hint: #ff6a3d; --orb-hint-glow: rgba(255, 106, 61, .95);
+}
 html[data-theme="sleek"] .lamp { border-radius: 14px; border-color: rgba(0,213,255,.35); }
 html[data-theme="sleek"] .lamp.on {
-  border-color: #ffd98a;
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 24px rgba(255,196,61,.75);
+  border-color: var(--orb-ring);
+  background: radial-gradient(circle at 50% 46%, var(--orb-glow), transparent 68%),
+    linear-gradient(165deg, #14263e, #0a1420);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 0 24px var(--orb-glow);
 }
 html[data-theme="sleek"] .lights-rules {
   background: linear-gradient(180deg, #141f31, #0d1626); color: #ffe9a8;
@@ -2289,12 +2381,12 @@ html[data-theme="sleek"] .lights-actions button[data-act="new"] {
 }
 html[data-theme="terminal"] .lamp { border-radius: 3px; border-color: rgba(61,220,132,.45); }
 html[data-theme="terminal"] .lamp.on {
-  border-color: #ffb000;
-  background: radial-gradient(circle at 50% 42%, rgba(255,240,170,.95),
-    rgba(255,176,0,.75) 55%, rgba(122,82,0,.7) 100%);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 0 22px rgba(255,176,0,.8);
+  border-color: var(--orb-ring);
+  background: radial-gradient(circle at 50% 46%, var(--orb-glow), transparent 68%),
+    linear-gradient(165deg, #14241a, #08130c);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 0 22px var(--orb-glow);
 }
-html[data-theme="terminal"] .lamp.hinted { outline-color: #3ddc84; }
+html[data-theme="terminal"] .lamp.hinted { outline-color: var(--orb-hint); }
 html[data-theme="terminal"] .lights-rules {
   background: #161e19; color: #ffe9a8; border: 2px solid #ffb000; border-radius: 3px;
   font-family: "Courier New", ui-monospace, monospace;
@@ -2309,8 +2401,10 @@ html[data-theme="terminal"] .lights-actions button[data-act="new"] {
 }
 html[data-theme="arcade"] .lamp { border-radius: 8px; border-color: rgba(0,213,255,.55); }
 html[data-theme="arcade"] .lamp.on {
-  border-color: #fff3c9;
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 0 26px rgba(255,216,61,.95),
+  border-color: var(--orb-ring);
+  background: radial-gradient(circle at 50% 46%, var(--orb-glow), transparent 70%),
+    linear-gradient(165deg, #1b2456, #05081f);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 0 26px var(--orb-glow),
     0 3px 0 rgba(0,0,0,.5);
 }
 html[data-theme="arcade"] .lights-rules {
@@ -2328,10 +2422,12 @@ html[data-theme="cyberdeck"] .lamp {
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 html[data-theme="cyberdeck"] .lamp.on {
-  border-color: #ffd98a;
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.65), 0 0 24px rgba(255,196,61,.8);
+  border-color: var(--orb-ring);
+  background: radial-gradient(circle at 50% 46%, var(--orb-glow), transparent 68%),
+    linear-gradient(165deg, #0c2430, #050f16);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 0 24px var(--orb-glow);
 }
-html[data-theme="cyberdeck"] .lamp.hinted { outline-color: #00e5ff; }
+html[data-theme="cyberdeck"] .lamp.hinted { outline-color: var(--orb-hint); }
 html[data-theme="cyberdeck"] .lights-rules {
   background: #08131a; color: #ffe9a8; border: 1.5px solid rgba(255,176,58,.65);
   border-radius: 3px; font-family: "Courier New", ui-monospace, monospace;
@@ -2352,7 +2448,7 @@ html[data-theme="cyberdeck"] .lights-actions button[data-act="new"]::before {
   background: #fff; box-shadow: 0 0 12px rgba(255,138,77,1), 0 0 0 2px #7a1c08;
 }
 @media (prefers-reduced-motion: reduce) {
-  .lamp.on .lamp-halo, .lamp.flipped svg, .lamp.hinted { animation: none; }
+  .lamp.on .orb-ring, .lamp.flipped .orb, .lamp.hinted { animation: none; }
 }
 
 /* ---- Phone game layout: board + actions always in view ----

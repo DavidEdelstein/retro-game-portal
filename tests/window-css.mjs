@@ -230,7 +230,7 @@ const checks = [
     ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
       css.includes(`html[data-theme="${id}"] .lamp.on`) &&
       css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
-    css.includes('.lamp.hinted') && css.includes('.lamp.flipped svg')],
+    css.includes('.lamp.hinted') && css.includes('.lamp.flipped .orb')],
   ['lights sounds are soft pops, no square beeps',
     js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
     !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
@@ -283,11 +283,38 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));') &&
     css.includes('.cmd { min-height: 52px;')],
-  ['asset version bumped for phone rover layout',
-    html.includes('styles.css?v=20261221-phone-rover') &&
-    html.includes('app.js?v=20261221-phone-rover') &&
-    js.includes('rover.js?v=20261221-phone-rover') &&
-    js.includes('lightsout.js?v=20261221-phone-rover')],
+  ['asset version bumped for lights orbs',
+    html.includes('styles.css?v=20261221-lights-orbs') &&
+    html.includes('app.js?v=20261221-lights-orbs') &&
+    js.includes('rover.js?v=20261221-lights-orbs') &&
+    js.includes('lightsout.js?v=20261221-lights-orbs')],
+  // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
+  // sphere with core/ring/glint; per-theme --orb-* colors; same orb
+  // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
+  ['lights lamps are CSS orbs, no bulb SVG or emoji',
+    lights.includes('class="orb"') && lights.includes('orb-ring') &&
+    lights.includes('orb-core') && lights.includes('orb-glint') &&
+    !lights.includes('bulbSVG') && !lights.includes('lamp-filament') &&
+    !lights.includes('💡') && !html.includes('💡') &&
+    !css.includes('.lamp-halo')],
+  ['orb on/off states: bright core and halo vs dark glass faint ring',
+    css.includes('.lamp.off .orb') && css.includes('.lamp.off .orb-ring') &&
+    css.includes('.lamp.on .orb-ring') && css.includes('@keyframes orb-halo') &&
+    css.includes('.lamp.flipped .orb') && css.includes('@keyframes orb-flip')],
+  ['orb colors per theme via variables',
+    css.includes('--orb-core: #fff8dc;') &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      new RegExp(`html\\[data-theme="${id}"\\] \\{[^}]*--orb-mid:`).test(css)) &&
+    css.includes('--orb-mid: #00d5ff;') && css.includes('--orb-mid: #3ddc84;') &&
+    css.includes('--orb-mid: #ffd83d;') && css.includes('--orb-mid: #00e5ff;')],
+  ['desktop icon, title bar, and start menu use CSS orb',
+    html.includes('icon-art icon-art-orb') &&
+    (html.match(/orb orb-mini/g) || []).length >= 2 &&
+    css.includes('.icon-art-orb .orb') && css.includes('.orb-mini')],
+  ['orb tap targets unchanged phone and desktop',
+    css.includes('.lamp {') && /\.lamp \{[^}]*min-height: 56px;/s.test(css) &&
+    css.includes('.lights .lamp { min-height: 0; }') &&
+    css.includes('width: min(100%, 46dvh);')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
