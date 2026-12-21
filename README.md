@@ -65,12 +65,18 @@ and who's playing is asked only when you open a game.
    beside a name removes that player and their stars, after a confirmation.
    No passwords — profiles and stars live in `localStorage` on this device
    only and do not sync between devices.
-2. Open a game from its desktop icon or the Start menu. Icons move:
+2. Open a game from its desktop icon or the Start menu (**Games** and
+   **Utilities** folders there expand in place). By default the desktop
+   icons sit in two areas — games together, utilities together, split by
+   open space — and on a computer each area wraps into its next column
+   when it fills instead of running off the bottom. Icons move:
    drag them on a computer, or **press and hold** (~half a second) to lift
    one on a phone, drag, and release to drop it with a light snap — a
    normal tap still opens, and scrolling the icon grid is never hijacked.
-   Phone and computer layouts are remembered separately;
-   **Start → Reset icon layout** tidies both back to the grid. Windows:
+   Phone and computer layouts are remembered separately, and grouping
+   never rearranges spots you dragged;
+   **Start → Utilities → Reset icon layout** tidies both back to the
+   grouped default. Windows:
    they drag by their title bar, resize from the bottom-right corner, and
    maximize/restore with the ▢ button (or double-click the title bar),
    and minimize with the _ button: a minimized window parks on the

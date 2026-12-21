@@ -111,26 +111,49 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   text-shadow: 0 0 10px rgba(0,213,255,.9), 0 2px 3px rgba(0,0,0,.95);
 }
 
-/* Desktop icons */
+/* Desktop icons: two default areas — games, then utilities — split
+   by open space only, no boxes (David Dec 21). This is just the
+   default/reset layout; saved dragged positions switch the layer to
+   freeform (below) and are never rearranged by grouping. */
 #icons {
   position: absolute; top: 94px; left: 50%; transform: translateX(-50%); z-index: 2;
-  display: grid; grid-template-columns: repeat(3, 88px); gap: 7px;
-  /* Phone: the grid area stops above the taskbar and scrolls inside
-     itself on short screens instead of hiding icons behind it. */
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  width: max-content; max-width: calc(100% - 16px);
+  /* Phone: games as a 2x2 block, utilities as 3-wide rows beneath,
+     with a clear gap between the areas. The layer stops above the
+     taskbar and scrolls inside itself on short screens instead of
+     hiding icons behind it. */
   max-height: calc(100% - 104px); overflow-y: auto; overflow-x: hidden;
   padding: 4px; scrollbar-width: none;
 }
 #icons::-webkit-scrollbar { display: none; }
+.icon-group { display: grid; gap: 7px; justify-content: center; }
+.icon-group-games {
+  grid-template-columns: repeat(2, minmax(0, 88px));
+  width: min(183px, calc(100vw - 24px));
+}
+.icon-group-utilities {
+  grid-template-columns: repeat(3, minmax(0, 88px));
+  width: min(278px, calc(100vw - 24px));
+}
 @media (min-width: 760px) {
-  /* Desktop: column flow with a height cap — when the column fills the
-     space above the taskbar, extra icons wrap into a second column
-     (like a real desktop) instead of sliding under the taskbar. */
+  /* Desktop: each area is its own column-flow grid capped at the
+     space above the taskbar. When an area's column fills, its extra
+     icons wrap into that area's next column (like a real desktop)
+     instead of running off the bottom; the wider gap between areas
+     keeps games and utilities visibly separate but close. */
   #icons {
-    grid-template-columns: none; grid-auto-columns: 88px;
-    grid-template-rows: repeat(auto-fill, 78px); grid-auto-flow: column;
-    gap: 6px; top: 12px; left: 12px; transform: none;
-    height: calc(100% - 24px); max-height: none; overflow: visible; padding: 0;
-    align-content: start;
+    flex-direction: row; align-items: stretch; gap: 34px;
+    top: 12px; left: 12px; transform: none;
+    width: auto; max-width: calc(100% - 24px);
+    height: calc(100% - 24px); max-height: none;
+    overflow-x: auto; overflow-y: hidden; padding: 0;
+  }
+  .icon-group {
+    grid-auto-flow: column; grid-auto-columns: 88px;
+    grid-template-rows: repeat(auto-fill, 78px);
+    gap: 6px; width: auto; height: 100%; min-height: 0;
+    align-content: start; justify-content: start; flex: none;
   }
 }
 .icon {
@@ -366,11 +389,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 @media (max-width: 560px) { #tray-player { display: none; } }
 #start-menu {
   position: fixed; left: 6px; bottom: calc(var(--taskbar-h) + 4px); z-index: 1001;
-  background: linear-gradient(180deg, #fff0fb, #ffd9f2); width: 232px; padding: 4px;
+  background: linear-gradient(180deg, #fff0fb, #ffd9f2);
+  width: min(232px, calc(100vw - 12px)); padding: 4px;
+  max-height: calc(100dvh - var(--taskbar-h) - 12px);
   border: 3px solid; border-color: #ffffff #7a2b96 #7a2b96 #ffffff; border-radius: 10px;
   box-shadow: 0 14px 44px rgba(10,0,40,.6), 0 0 30px rgba(255,46,154,.4);
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
 }
+#start-menu::-webkit-scrollbar { display: none; }
 #start-menu[hidden] { display: none; }
 .start-head {
   background: linear-gradient(90deg, var(--purple), var(--pink), var(--orange));
@@ -386,6 +413,27 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 }
 #start-menu button:hover, #start-menu button:focus-visible {
   background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff;
+}
+/* Start folders: Games / Utilities expand in place (one at a time,
+   app.js). Folder and submenu buttons ride the same themed
+   #start-menu button rules above, so every theme carries them. */
+.start-folder { display: flex; flex-direction: column; }
+#start-menu .start-folder-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; width: 100%; font-weight: 900;
+}
+.start-folder-arrow { flex: none; transition: transform .15s ease; }
+.start-folder-btn[aria-expanded="true"] .start-folder-arrow {
+  transform: rotate(90deg);
+}
+.start-submenu {
+  display: flex; flex-direction: column;
+  margin: 0 0 4px 12px; padding-left: 8px;
+  border-left: 2px solid rgba(127, 127, 127, .45);
+}
+.start-submenu[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .start-folder-arrow { transition: none; }
 }
 .start-hint {
   padding: 6px 9px 7px; font-size: 12px; font-weight: 700;
@@ -2643,9 +2691,13 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
    icons take them. */
 #icons.freeform {
   inset: 0; top: 0; left: 0; transform: none;
-  display: block; height: auto; max-height: none; overflow: visible;
+  display: block; width: auto; max-width: none;
+  height: auto; max-height: none; overflow: visible;
   pointer-events: none;
 }
+/* Groups are layout-only: in freeform they vanish as boxes so saved
+   absolute spots stay relative to the full desktop, exactly as saved. */
+#icons.freeform .icon-group { display: block; width: auto; height: auto; }
 #icons.freeform .icon {
   position: absolute; width: 88px; margin: 0; pointer-events: auto;
 }

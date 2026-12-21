@@ -11,6 +11,7 @@ const rover = readFileSync(new URL('../games/rover.js', import.meta.url), 'utf8'
 const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
 const dungeon = readFileSync(new URL('../games/dungeon.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
+const startHtml = html.slice(html.indexOf('id="start-menu"'));
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
   ['taskbar height variable', css.includes('--taskbar-h: 44px')],
@@ -339,6 +340,45 @@ const checks = [
     html.includes('id="reset-icons">🧲 Reset icon layout</button>') &&
     js.includes('delete store.iconPos;') &&
     js.includes('delete store.iconPosPhone;') && js.includes('exitFreeform();')],
+  // Grouped default icons + Start folders (David Dec 21): games and
+  // utilities in separate areas, columns wrap, saved spots untouched.
+  ['default icons grouped: games area then utilities area, no boxes',
+    html.includes('class="icon-group icon-group-games" role="group" aria-label="Games"') &&
+    html.includes('class="icon-group icon-group-utilities" role="group" aria-label="Utilities"') &&
+    html.indexOf('icon-group-games') < html.indexOf('data-open="dungeon"') &&
+    html.indexOf('data-open="dungeon"') < html.indexOf('icon-group-utilities') &&
+    html.indexOf('icon-group-utilities') < html.indexOf('data-open="leaderboard"') &&
+    !css.includes('.icon-group { border')],
+  ['desktop each icon area wraps to its next column, gap between areas',
+    css.includes('flex-direction: row; align-items: stretch; gap: 34px;') &&
+    /\.icon-group \{[^}]*grid-auto-flow: column;[^}]*grid-template-rows: repeat\(auto-fill, 78px\);/s.test(css) &&
+    css.includes('overflow-x: auto; overflow-y: hidden;')],
+  ['phone games 2x2 above utilities 3-wide, clear gap, scrolls',
+    css.includes('flex-direction: column; align-items: center; gap: 20px;') &&
+    css.includes('.icon-group-games {\n  grid-template-columns: repeat(2, minmax(0, 88px));') &&
+    css.includes('.icon-group-utilities {\n  grid-template-columns: repeat(3, minmax(0, 88px));')],
+  ['saved dragged layout untouched by grouping; reset returns to groups',
+    css.includes('#icons.freeform .icon-group { display: block; width: auto; height: auto; }') &&
+    js.includes('function applySavedIconPos()') &&
+    js.includes('placeIcon(el, pos.x, pos.y);') &&
+    js.includes('exitFreeform(); // back to the tidy wrapping grid')],
+  ['Start menu Games and Utilities folders with submenus',
+    html.includes('data-start-folder="games"') &&
+    html.includes('aria-controls="start-games"') &&
+    html.includes('id="start-games"') &&
+    html.includes('data-start-folder="utilities"') &&
+    html.includes('aria-controls="start-utilities"') &&
+    html.includes('id="start-utilities" hidden') &&
+    startHtml.indexOf('id="start-games"') < startHtml.indexOf('data-open="rover">🤖 Rover Commands</button>') &&
+    startHtml.indexOf('id="start-utilities"') < startHtml.indexOf('data-open="leaderboard">🏆 Leaderboard</button>') &&
+    startHtml.indexOf('data-open="about">📄 README.txt</button>') < startHtml.indexOf('id="reset-icons"')],
+  ['Start folders expand one at a time, Games default, aria wired',
+    js.includes("function setStartFolder(name)") &&
+    js.includes("setStartFolder(isOpen ? null : folder.dataset.startFolder);") &&
+    js.includes("if (!startMenu.hidden) setStartFolder('games');") &&
+    js.includes("setAttribute('aria-expanded', String(open));") &&
+    css.includes('.start-submenu[hidden] { display: none; }') &&
+    css.includes('max-height: calc(100dvh - var(--taskbar-h) - 12px);')],
   // Lights Out: real game, not a placeholder.
   ['lights window hosts the game module, placeholder gone',
     html.includes('id="lights-root"') && !html.includes('Lights Out is next') &&
@@ -427,10 +467,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-dungeon-header') &&
-    html.includes('app.js?v=20261221-dungeon-header') &&
-    js.includes('rover.js?v=20261221-dungeon-header') &&
-    js.includes('lightsout.js?v=20261221-dungeon-header')],
+    html.includes('styles.css?v=20261221-icon-groups') &&
+    html.includes('app.js?v=20261221-icon-groups') &&
+    js.includes('rover.js?v=20261221-icon-groups') &&
+    js.includes('lightsout.js?v=20261221-icon-groups')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -591,7 +631,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-dungeon-header')],
+    js.includes('runner.js?v=20261221-icon-groups')],
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&

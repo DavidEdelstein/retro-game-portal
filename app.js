@@ -1,11 +1,11 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-dungeon-header';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-dungeon-header';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-dungeon-header';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-dungeon-header';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-icon-groups';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-icon-groups';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-icon-groups';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-icon-groups';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-dungeon-header';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-icon-groups';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1277,12 +1277,39 @@ document.querySelectorAll('[data-open]').forEach(el => {
   el.addEventListener('click', () => openWindow(el.dataset.open));
 });
 const startMenu = document.getElementById('start-menu');
+// Start folders: Games and Utilities expand in place, one at a time,
+// so the menu stays short. Games opens by default each time the menu
+// opens (the games are the point); tapping the open folder closes it.
+// Folder buttons carry no data-open, so they never launch a window.
+const startFolders = [...startMenu.querySelectorAll('.start-folder')];
+function setStartFolder(name) {
+  startFolders.forEach(folder => {
+    const open = folder.dataset.startFolder === name;
+    folder.querySelector('.start-folder-btn')
+      .setAttribute('aria-expanded', String(open));
+    folder.querySelector('.start-submenu').hidden = !open;
+  });
+}
+startFolders.forEach(folder => {
+  const btn = folder.querySelector('.start-folder-btn');
+  btn.addEventListener('click', () => {
+    const isOpen = btn.getAttribute('aria-expanded') === 'true';
+    setStartFolder(isOpen ? null : folder.dataset.startFolder);
+  });
+});
 document.getElementById('start-btn').addEventListener('click', e => {
   e.stopPropagation();
   startMenu.hidden = !startMenu.hidden;
+  if (!startMenu.hidden) setStartFolder('games');
 });
 document.addEventListener('click', e => {
   if (!startMenu.hidden && !e.target.closest('#start-menu')) startMenu.hidden = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !startMenu.hidden) {
+    startMenu.hidden = true;
+    document.getElementById('start-btn').focus({ preventScroll: true });
+  }
 });
 
 // ---------- Movable icons ----------
