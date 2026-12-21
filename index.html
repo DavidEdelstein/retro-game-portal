@@ -10,11 +10,11 @@
    the default look on reload. app.js owns the picker and validation. */
 try {
   var savedTheme = JSON.parse(localStorage.getItem('retro-game-portal.v1') || '{}').theme;
-  if (['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].indexOf(savedTheme) >= 0)
+  if (['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].indexOf(savedTheme) >= 0)
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-more-themes">
+<link rel="stylesheet" href="styles.css?v=20261221-pixel-theme">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 </head>
 <body>
@@ -108,6 +108,6 @@ try {
   <button type="button" id="reset-icons">🧲 Reset icon layout</button>
 </div>
 
-<script type="module" src="app.js?v=20261221-more-themes"></script>
+<script type="module" src="app.js?v=20261221-pixel-theme"></script>
 </body>
 </html>

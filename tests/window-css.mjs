@@ -64,9 +64,9 @@ const checks = [
   ['remove re-renders leaderboard when it exists',
     js.includes("if (windows.get('leaderboard')) renderLeaderboard();")],
   // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
-  ['ten per-theme tracks with their tempos',
+  ['eleven per-theme tracks with their tempos',
     ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {',
-     'space: {', 'dungeon: {', 'ocean: {', 'ink: {']
+     'space: {', 'dungeon: {', 'ocean: {', 'ink: {', 'pixel: {']
       .every(k => js.includes(k)) &&
     ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88', 'bpm: 90', 'bpm: 86']
       .every(b => js.includes(b))],
@@ -74,19 +74,20 @@ const checks = [
     (() => {
       const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
       const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
-      return bpms.length === 10 && bpms.slice(1).every(b => b >= 84 && b <= 100);
+      return bpms.length === 11 && bpms.slice(1).every(b => b >= 84 && b <= 100);
     })()],
   ['no square-wave voices anywhere in the music tracks',
     !js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz')).includes('square')],
   ['picker and readme describe ambient tracks, no chiptune/8-bit',
     !js.includes('chiptune') && !js.includes('8-bit') &&
     !readme.includes('chiptune') && !readme.includes('8-bit') &&
-    js.includes('Ambient industrial pad') && js.includes('Warm synth-funk groove')],
+    js.includes('Ambient industrial pad') && js.includes('Warm synth-funk groove') &&
+    js.includes('Soft pixel-arp synth')],
   ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
     ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'", "style: 'retrokeys'",
-     "style: 'orbit'", "style: 'quest'", "style: 'tide'", "style: 'ink'"]
+     "style: 'orbit'", "style: 'quest'", "style: 'tide'", "style: 'ink'", "style: 'pixelarp'"]
       .every(st => js.includes(st))],
   ['arps are filtered and drums sit low in the mix',
     js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
@@ -107,13 +108,13 @@ const checks = [
   ['music button label and pressed state are explicit',
     js.includes("'♪ Off'") && js.includes("'♪ On'") &&
     html.includes('id="music-btn" title="Turn music on" aria-pressed="false"')],
-  // Theme lab: ten themes, instant switch, persisted, default vaporwave.
-  ['ten themes defined with names and vibes, no candy pop yet',
+  // Theme lab: eleven themes, instant switch, persisted, default vaporwave.
+  ['eleven themes defined with names and vibes, no candy pop',
     ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro',
-     'space', 'dungeon', 'ocean', 'ink']
+     'space', 'dungeon', 'ocean', 'ink', 'pixel']
       .every(id => js.includes(`id: '${id}'`)) &&
     ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck', 'Retro Desktop',
-     'Space Station', 'Dungeon', 'Deep Ocean', 'Monochrome Ink']
+     'Space Station', 'Dungeon', 'Deep Ocean', 'Monochrome Ink', 'Pixel']
       .every(name => js.includes(`name: '${name}'`)) &&
     !js.includes("id: 'candy'")],
   ['default theme is vaporwave',
@@ -134,17 +135,17 @@ const checks = [
     js.includes("card.setAttribute('aria-pressed', String(t.id === active));") &&
     js.includes('theme-cycle')],
   ['each non-default theme has CSS overrides and a preview swatch',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"]`) && css.includes(`.sw-${id}`)) &&
     css.includes('.sw-vaporwave')],
   ['every theme restyles desktop, windows, taskbar, and board',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] #desktop`) &&
       css.includes(`html[data-theme="${id}"] .window {`) &&
       css.includes(`html[data-theme="${id}"] #taskbar`) &&
       css.includes(`html[data-theme="${id}"] .board {`))],
   ['every theme keeps a hero RUN button',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] .debug-row button[data-act="run"]`))],
   ['cyberdeck has clipped corners and HUD brackets',
     css.includes('html[data-theme="cyberdeck"] .window::before') &&
@@ -188,7 +189,7 @@ const checks = [
   ['tagline sits on a dark pill backdrop',
     /#portal-title \.tagline \{[^}]*background: rgba\(12, 2, 36, \.78\);[^}]*border-radius: 999px;/s.test(css)],
   ['every theme tints the tagline pill, none removes it',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] #portal-title \\.tagline \\{[^}]*background: rgba`).test(css))],
   // Icon fit: desktop wraps to a second column, phone scrolls, both
   // stopping above the taskbar so no icon hides behind it.
@@ -232,7 +233,7 @@ const checks = [
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
   ['every theme styles lamps and the New puzzle hero',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] .lamp.on`) &&
       css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
     css.includes('.lamp.hinted') && css.includes('.lamp.flipped .orb')],
@@ -292,7 +293,7 @@ const checks = [
     css.includes('.rover .cell { min-height: 0; }')],
   ['phone sticky surfaces solid in every theme',
     css.includes('--sticky-bg: #ffe9f8;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       css.includes(`html[data-theme="${id}"] .rover, html[data-theme="${id}"] .lights { --sticky-bg:`)) &&
     css.includes('background: var(--sticky-bg);')],
   ['phone RUN stays hero in sticky bar, all actions one row',
@@ -301,11 +302,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for more themes',
-    html.includes('styles.css?v=20261221-more-themes') &&
-    html.includes('app.js?v=20261221-more-themes') &&
-    js.includes('rover.js?v=20261221-more-themes') &&
-    js.includes('lightsout.js?v=20261221-more-themes')],
+  ['asset version bumped for pixel theme',
+    html.includes('styles.css?v=20261221-pixel-theme') &&
+    html.includes('app.js?v=20261221-pixel-theme') &&
+    js.includes('rover.js?v=20261221-pixel-theme') &&
+    js.includes('lightsout.js?v=20261221-pixel-theme')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -321,7 +322,7 @@ const checks = [
     css.includes('.lamp.flipped .orb') && css.includes('@keyframes orb-flip')],
   ['orb colors per theme via variables',
     css.includes('--orb-core: #fff8dc;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] \\{[^}]*--orb-mid:`).test(css)) &&
     css.includes('--orb-mid: #00d5ff;') && css.includes('--orb-mid: #3ddc84;') &&
     css.includes('--orb-mid: #ffd83d;') && css.includes('--orb-mid: #00e5ff;') &&
@@ -380,6 +381,33 @@ const checks = [
     css.includes('html[data-theme="ink"] .chip.bump') &&
     css.includes('.sw-ink') && js.includes('Sparse minimal notes · 84 BPM') &&
     html.includes("'ink'")],
+  ['pixel: navy grid, sharp corners, hard shadows, limited palette',
+    css.includes('html[data-theme="pixel"] #desktop {') &&
+    css.includes('linear-gradient(#1a2033 1px, transparent 1px)') &&
+    css.includes('background-size: auto, auto, 16px 16px, 16px 16px, auto;') &&
+    /html\[data-theme="pixel"\] \.window \{[^}]*border: 3px solid #2b3a5f; border-radius: 0;[^}]*box-shadow: 6px 6px 0 #05070d;/s.test(css) &&
+    css.includes('text-shadow: 3px 3px 0 #ff3860, -2px -2px 0 #22d3ee;') &&
+    css.includes('.sw-pixel') && html.includes("'pixel'")],
+  ['pixel: monospace letter-spaced labels',
+    /html\[data-theme="pixel"\] body \{[^}]*font-family: ui-monospace/s.test(css) &&
+    css.includes('html[data-theme="pixel"] .titlebar {') &&
+    css.includes('letter-spacing: .12em;') &&
+    css.includes('letter-spacing: .18em; text-transform: uppercase;')],
+  ['pixel: orbs are stepped pixel diamonds, off state dark',
+    /html\[data-theme="pixel"\] \.orb \{[^}]*border-radius: 0;[^}]*clip-path: polygon\(25% 0, 75% 0, 75% 25%, 100% 25%/s.test(css) &&
+    css.includes('html[data-theme="pixel"] .lamp.off .orb {') &&
+    css.includes('--orb-mid: #ffd23f;')],
+  ['pixel: rover board and sprites get crisp pixel accents',
+    css.includes('html[data-theme="pixel"] .board {') &&
+    css.includes('html[data-theme="pixel"] .cell {') &&
+    css.includes('shape-rendering: crispEdges; image-rendering: pixelated;') &&
+    /html\[data-theme="pixel"\] \.debug-row button\[data-act="run"\] \{[^}]*background: #2ee66b;/s.test(css)],
+  ['pixel music: soft triangle pixel-arp, no square lead',
+    js.includes("pixel: { // modern ambient synth, soft triangle pixel-arp touches") &&
+    js.includes("bpm: 92, style: 'pixelarp'") &&
+    js.includes("arp: { type: 'triangle', filter: 2100, gain: 0.026") &&
+    js.includes("def.style === 'pixelarp'") &&
+    js.includes('Soft pixel-arp synth · 92 BPM')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

@@ -1,6 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-more-themes';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-more-themes';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-pixel-theme';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-pixel-theme';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -61,6 +61,9 @@ const THEMES = [
   { id: 'ink', name: 'Monochrome Ink',
     vibe: 'Black, white, and gray. Minimal, strong contrast, one red accent.',
     music: 'Sparse minimal notes · 84 BPM' },
+  { id: 'pixel', name: 'Pixel',
+    vibe: 'Classy pixel geometry: navy grid, sharp corners, hard shadows, limited palette.',
+    music: 'Soft pixel-arp synth · 92 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -147,7 +150,7 @@ function beep(kind) {
   else tone(660, .06, 'triangle', .03);
 }
 
-// Per-theme synthesized tracks: one engine, ten track definitions.
+// Per-theme synthesized tracks: one engine, eleven track definitions.
 // Each track sets tempo, chords (bass root, pad notes, arp/lead line),
 // voice character, delay space, and a step-pattern style. No audio
 // files; everything is oscillators plus one generated noise buffer.
@@ -268,6 +271,19 @@ const TRACKS = {
       { name: 'Em9',   bass: 40, pad: [52, 55, 59, 66], arp: [71, 74, 79, 83, 79, 74, 71, 67] },
       { name: 'Fmaj9', bass: 41, pad: [53, 57, 60, 67], arp: [72, 76, 79, 84, 79, 76, 72, 69] },
       { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [74, 79, 83, 79, 74, 71, 67, 62] },
+    ],
+  },
+  pixel: { // modern ambient synth, soft triangle pixel-arp touches
+    bpm: 92, style: 'pixelarp',
+    delay: { wet: 0.2, feedback: 0.38, filter: 2200 },
+    pad: { type: 'triangle', filter: 1050, gain: 0.046, attack: 0.9, detune: 6, send: 0.4 },
+    arp: { type: 'triangle', filter: 2100, gain: 0.026, attack: 0.01, send: 0.65, shimmer: true },
+    bass: { type: 'triangle', filter: 560, gain: 0.125 },
+    chords: [
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
+      { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
     ],
   },
   ink: { // sparse minimal: piano-like sine notes, lots of silence
@@ -491,6 +507,15 @@ function startMusic(themeId = currentTheme()) {
       if (s === 0) bassNote(chord.bass, t, 1.9);
       if (s === 0) kick(t, 0.11);
       if (s === 8) hat(t, 0.01, 0.14);
+    } else if (def.style === 'pixelarp') { // Pixel: soft eighth-note arp, low drums
+      if (s === 0) padChord(chord, t);
+      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.34);
+      if (s === 0) bassNote(chord.bass, t, 0.75);
+      if (s === 8) bassNote(chord.bass, t, 0.55);
+      if (s === 11) bassNote(chord.bass + 7, t, 0.32);
+      if (s === 0 || s === 8) kick(t, 0.14);
+      if (s === 4 || s === 12) snare(t, 0.03);
+      if (s % 4 === 2) hat(t, 0.014, 0.05);
     } else if (def.style === 'ink') { // Monochrome Ink: sparse notes, silence between
       if (s === 0) padChord(chord, t);
       if ([0, 7].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.6);
