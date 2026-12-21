@@ -1,12 +1,12 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-board-fit';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-board-fit';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-board-fit';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-board-fit';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-board-fit';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-compact-toolbar';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-compact-toolbar';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-compact-toolbar';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-compact-toolbar';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-compact-toolbar';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-board-fit';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-compact-toolbar';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -901,9 +901,11 @@ function fitWindowToContent(win) {
   // taller content simply scrolls inside a full-height window.
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
+  const prompt = win.querySelector('.player-prompt:not([hidden])');
   const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
     win.id === 'win-runner' || win.id === 'win-dungeon' ||
-    win.id === 'win-kingdom') ? 700 : naturalH;
+    win.id === 'win-kingdom')
+    ? 700 + (prompt ? prompt.offsetHeight : 0) : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -1160,6 +1162,12 @@ function openWindow(id) {
   }
   const wasHidden = win.hidden;
   win.hidden = false;
+  // Fresh open starts unscrolled: a retained scroll offset could
+  // leave the board top cut off until a manual resize (David Dec 21).
+  if (wasHidden) {
+    const body = win.querySelector('.window-body');
+    if (body) body.scrollTop = 0;
+  }
   // Render dynamic content before measuring, or an empty window body
   // gets measured as a title-bar-height sliver and stays that way.
   if (id === 'leaderboard') renderLeaderboard();
@@ -1182,7 +1190,13 @@ function openWindow(id) {
   // Games ask who's playing on every open from closed (not on taskbar
   // refocus, not per level/run), so stars and bests land on the right
   // kid. The title-bar player chip reopens the picker mid-session.
-  if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);
+  if (wasHidden && GAME_IDS.includes(id)) {
+    showPlayerGate(id);
+    // The no-profiles guest prompt takes layout height after the
+    // fit above; refit so the board pane is correct on first open.
+    const prompt = win.querySelector('.player-prompt');
+    if (prompt && !prompt.hidden) fitWindowToContent(win);
+  }
   // Runner: autofocus the stage so Space/arrows work without a click,
   // once the who's-playing picker has been answered.
   if (id === 'runner' && runnerApi && !playerGateOpen(id)) runnerApi.focusStage();

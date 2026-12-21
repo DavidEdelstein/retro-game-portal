@@ -184,21 +184,16 @@ export function mountLightsOut(root, hooks) {
 
   root.innerHTML = `
     <div class="lights board-game">
-      <div class="lights-lanes" role="tablist" aria-label="Difficulty lanes"></div>
-      <div class="coach" aria-live="polite"></div>
-      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="game-toolbar">
+        <div class="lights-lanes" role="tablist" aria-label="Difficulty lanes"></div>
+        <div class="coach" aria-live="polite"></div>
+        <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
+      </div>
       <div class="lights-main board-main">
         <div class="board-wrap lights-board-wrap"><div class="board lights-board"></div>
           <div class="hud lights-hud"></div></div>
         <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="lights-side board-side">
-          <div class="lights-rules rule-card" aria-label="Lights Out stars">
-            <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
-            <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
-            <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
-            <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
-            <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each lane. Guests chase a session best.</span></div>
-          </div>
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
             <button type="button" data-act="hint">✦ Hint</button>
@@ -215,10 +210,20 @@ export function mountLightsOut(root, hooks) {
               <li><span class="tip-num">5</span><span>Bottom row left over? Use it to choose the top-row taps, then chase down again.</span></li>
             </ol>
           </div>
-          <div class="rule-card game-note-card" aria-label="Lights Out reminders">
-            <div class="info-row"><span class="info-key">↺ Reset</span><span>Same puzzle, back to the start.</span></div>
-            <div class="info-row"><span class="info-key">✦ Hint</span><span>Rings one best-possible tap. Hints are counted.</span></div>
-          </div>
+          <details class="game-help">
+            <summary>Stars &amp; reminders</summary>
+            <div class="lights-rules rule-card" aria-label="Lights Out stars">
+              <h4><span class="rule-card-icon" aria-hidden="true">★</span>Stars</h4>
+              <div class="star-row"><span class="star-mark">★</span><span>Solve the puzzle</span></div>
+              <div class="star-row"><span class="star-mark">★★</span><span>Within par + 3 moves</span></div>
+              <div class="star-row"><span class="star-mark">★★★</span><span>Par or better, no hints</span></div>
+              <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest moves on each lane. Guests chase a session best.</span></div>
+            </div>
+            <div class="rule-card game-note-card" aria-label="Lights Out reminders">
+              <div class="info-row"><span class="info-key">↺ Reset</span><span>Same puzzle, back to the start.</span></div>
+              <div class="info-row"><span class="info-key">✦ Hint</span><span>Rings one best-possible tap. Hints are counted.</span></div>
+            </div>
+          </details>
         </div>
       </div>
     </div>`;
@@ -319,7 +324,7 @@ export function mountLightsOut(root, hooks) {
 
     const boardEl = $('.lights-board');
     boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    boardEl.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
     boardEl.setAttribute('role', 'group');
     boardEl.setAttribute('aria-label',
       `${lane().name} Lights Out board, ${size} by ${size}, ${litCount(board)} lamps on`);

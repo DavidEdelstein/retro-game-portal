@@ -46,7 +46,7 @@ const checks = [
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
   ['games keep larger desired height up to 700',
-    js.includes("win.id === 'win-kingdom') ? 700 : naturalH;")],
+    js.includes("700 + (prompt ? prompt.offsetHeight : 0) : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-board-fit') &&
-    html.includes('app.js?v=20261221-board-fit') &&
-    js.includes('rover.js?v=20261221-board-fit') &&
-    js.includes('lightsout.js?v=20261221-board-fit')],
+    html.includes('styles.css?v=20261221-compact-toolbar') &&
+    html.includes('app.js?v=20261221-compact-toolbar') &&
+    js.includes('rover.js?v=20261221-compact-toolbar') &&
+    js.includes('lightsout.js?v=20261221-compact-toolbar')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-board-fit')],
+    js.includes('runner.js?v=20261221-compact-toolbar')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -720,7 +720,7 @@ const checks = [
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&
-    dungeon.includes("help.open = window.matchMedia('(min-width: 760px)').matches") &&
+    dungeon.includes('help.open = false; // rules stay collapsed') &&
     css.includes('.dungeon .board { width: min(100%, 44dvh);') &&
     css.includes('.dungeon-help { order: 3;') &&
     dungeon.includes('Escape in ${f.par} moves.') &&
@@ -737,10 +737,10 @@ const checks = [
     dungeon.includes('<span>Perfect run</span><b>${f.perfectPar}</b>') &&
     !dungeon.includes('Escape par ${fl.par} · Perfect run ${fl.perfectPar}') &&
     css.includes('.dungeon-floor-head {') &&
-    css.includes('.dungeon-floor-name { font-size: 19px;') &&
+    css.includes('.game-toolbar .dungeon-floor-name { font-size: 15px;') &&
     css.includes('.dungeon-par-chip {') &&
     css.includes('border-radius: 999px') &&
-    css.includes('.dungeon-floor-name { font-size: 17px; }')],
+    css.includes('.game-toolbar .kingdom-goal,')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -757,7 +757,8 @@ const checks = [
   ['who\'s playing picker asks on game open from closed only',
     js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];") &&
     js.includes('const wasHidden = win.hidden;') &&
-    js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);') &&
+    js.includes('if (wasHidden && GAME_IDS.includes(id)) {') &&
+    js.includes('showPlayerGate(id);') &&
     js.includes('Dismissal is') && js.includes('per window-open only')],
   ['picker has play-as-current, every name, guest, and add player',
     js.includes('▶ Play as ${current.name}') &&
@@ -900,7 +901,8 @@ const checks = [
   ['open from icon/start/taskbar restores minimized, no re-ask',
     js.includes('if (isMinimized(id)) {\n    restoreWindow(id);') &&
     js.includes('never') && js.includes("re-asks who's playing") &&
-    js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);')],
+    js.includes('if (wasHidden && GAME_IDS.includes(id)) {') &&
+    js.includes('showPlayerGate(id);')],
   ['close still resets geometry and clears minimized state',
     /function resetWindowGeometry\(win\) \{[\s\S]*?win\.classList\.remove\('minimized'\);[\s\S]*?state\.minimized = false;/.test(js) &&
     js.includes('resetWindowGeometry(win); // reopen at default size/spot, never maximized')],
@@ -1015,9 +1017,9 @@ const checks = [
     css.includes('html[data-theme="synthwave"] #win-music') &&
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
-  ['tiny kingdom asset version bumped beyond synthwave',
-    html.includes('styles.css?v=20261221-board-fit') &&
-    html.includes('app.js?v=20261221-board-fit')],
+  ['compact toolbar asset version bumped',
+    html.includes('styles.css?v=20261221-compact-toolbar') &&
+    html.includes('app.js?v=20261221-compact-toolbar')],
 
   ['kingdom window, icon, Start, taskbar wired as a game',
     html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&
@@ -1052,16 +1054,16 @@ const checks = [
   // wrapped chip lines, board height exact via aspect-ratio, and
   // the sizing formula must fit every pane size x board ratio.
   ['board always fits pane: HUD reserve, exact aspect, math sweep',
-    css.includes('.board-main { --hud-reserve: 112px; }') &&
+    css.includes('.board-main { --hud-reserve: 132px; }') &&
     css.includes('aspect-ratio: var(--board-ratio, 1) / 1;') &&
     css.includes('grid-auto-rows: minmax(0, 1fr);') &&
     css.includes('width: min(calc(100cqw - 6px),') &&
-    css.includes('max-height: calc(var(--hud-reserve) - 7px);') &&
+    css.includes('max-height: calc(var(--hud-reserve) - 27px);') &&
     [230,320,480,700,1100].every(pw =>
       [260,360,500,700,950].every(ph =>
         [1, 8/6, 14/10, 2].every(ratio => {
-          const bw = Math.min(pw - 6, (ph - 112) * ratio, 1440);
-          return bw > 0 && bw <= pw - 6 && bw / ratio + 112 <= ph + 0.001;
+          const bw = Math.min(pw - 6, (ph - 132) * ratio, 1440);
+          return bw > 0 && bw <= pw - 6 && bw / ratio + 132 <= ph + 0.001;
         }))) &&
     css.includes('calc(var(--phone-board-cap, 42) * 1dvh *')],
   ['kingdom phone sticky board and End turn, synthwave surface',
@@ -1069,6 +1071,52 @@ const checks = [
     css.includes('.kingdom .kingdom-actions {') &&
     css.includes('html[data-theme="synthwave"] #win-kingdom') &&
     css.includes('html[data-theme="synthwave"] .kingdom { --sticky-bg: #0d1026; }')],
+  // Real-estate compaction (David Dec 21 screenshot): one wrapping
+  // toolbar per game, no stacked header bands, rules collapsed.
+  ['compact toolbar in all five games, no board-view band',
+    [rover, lights, runner, dungeon, kingdom].every(src =>
+      src.includes('class="game-toolbar"') &&
+      src.includes('class="coach" aria-live="polite"') &&
+      src.includes('class="side-toggle"') &&
+      !src.includes('board-view-row')) &&
+    css.includes('.game-toolbar {') &&
+    css.includes('.game-toolbar .level-tab {') &&
+    css.includes('min-height: 36px; padding: 3px 9px;') &&
+    css.includes('.game-toolbar .coach {') &&
+    css.includes('max-height: 46px; overflow-y: auto;')],
+  ['kingdom scenario+difficulty+goal one compact row, coach short',
+    kingdom.indexOf('kingdom-scenarios') < kingdom.indexOf('kingdom-lanes') &&
+    kingdom.indexOf('kingdom-lanes') < kingdom.indexOf('kingdom-head') &&
+    kingdom.indexOf('kingdom-head') < kingdom.indexOf('class="coach"') &&
+    css.includes('.game-toolbar .kingdom-head, .game-toolbar .dungeon-floor-head {') &&
+    css.includes('flex-wrap: nowrap; gap: 5px 9px;') &&
+    css.includes('.game-toolbar .kingdom-goal,') &&
+    css.includes('font-size: 15px; white-space: nowrap;')],
+  ['rules/reminders collapsed below controls in all five games',
+    [rover, lights, runner].every(src =>
+      src.includes('<details class="game-help">') &&
+      !src.includes('<details class="game-help" open')) &&
+    dungeon.includes('help.open = false; // rules stay collapsed') &&
+    kingdom.includes('help.open = false; // rules stay collapsed') &&
+    lights.indexOf('lights-actions') < lights.indexOf('game-help') &&
+    runner.indexOf('runner-actions') < runner.indexOf('game-help') &&
+    css.includes('.game-help > summary')],
+  ['player chip clear of minimize button, desktop and phone',
+    css.includes('.titlebar { gap: 12px; padding-right: 8px; }') &&
+    css.includes('.player-chip { margin-right: 14px; }') &&
+    css.includes('.player-chip { margin-right: 10px; }')],
+  ['board background covers grid: tracks cannot spill past box',
+    [rover, lights, dungeon, kingdom].every(src =>
+      src.includes('minmax(0, 1fr)')) &&
+    css.includes('.board { grid-auto-columns: minmax(0, 1fr); max-width: 100%; }') &&
+    css.includes('.board > * { min-width: 0; min-height: 0; }') &&
+    css.includes('.kingdom-cell { overflow: hidden; }')],
+  ['initial open: unscrolled, prompt refit, safe centering',
+    js.includes('if (body) body.scrollTop = 0;') &&
+    js.includes('700 + (prompt ? prompt.offsetHeight : 0)') &&
+    js.includes('if (prompt && !prompt.hidden) fitWindowToContent(win);') &&
+    css.includes('justify-content: safe center;') &&
+    css.includes('.board-main { --hud-reserve: 132px; }')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

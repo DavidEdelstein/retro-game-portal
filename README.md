@@ -104,7 +104,10 @@ and who's playing is asked only when you open a game.
    proportionally with the board contained in its pane. On a phone the
    divider is horizontal and sets the board's height. **Hide side panel**
    in every game gives the board the whole window; **Show side panel**
-   brings the controls and instructions back. The taskbar switches between
+   brings the controls and instructions back. Game headers are one
+   compact toolbar (selectors, goal, short coach, panel toggle) so the
+   board and controls get the room; rules and reminders sit collapsed
+   below the controls in every game. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
    **Run**, watch the rover obey. **Step** runs one command at a time so you

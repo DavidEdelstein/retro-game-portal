@@ -584,10 +584,12 @@ export function mountDungeon(root, hooks) {
 
   root.innerHTML = `
     <div class="dungeon board-game">
-      <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
-      <header class="dungeon-floor-head" aria-label="Current floor"></header>
-      <div class="coach" aria-live="polite"></div>
-      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="game-toolbar">
+        <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
+        <header class="dungeon-floor-head" aria-label="Current floor"></header>
+        <div class="coach" aria-live="polite"></div>
+        <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
+      </div>
       <div class="dungeon-main board-main">
         <div class="board-wrap dungeon-board-wrap">
           <div class="board dungeon-board"></div>
@@ -842,7 +844,7 @@ export function mountDungeon(root, hooks) {
     $('.coach').innerHTML = coachText();
     const help = $('.dungeon-help');
     if (help && !help.dataset.touched)
-      help.open = window.matchMedia('(min-width: 760px)').matches;
+      help.open = false; // rules stay collapsed; board/controls get the room
     const parNote = $('.dungeon-par-note');
     if (parNote) parNote.innerHTML =
       `<span class="info-key">Escape par ${f.par}</span><span>Escape in ${f.par} moves.</span>` +
@@ -864,7 +866,7 @@ export function mountDungeon(root, hooks) {
 
     const boardEl = $('.dungeon-board');
     boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = `repeat(${p.width}, 1fr)`;
+    boardEl.style.gridTemplateColumns = `repeat(${p.width}, minmax(0, 1fr))`;
     boardEl.setAttribute('role', 'group');
     boardEl.setAttribute('aria-label',
       `${f.name} dungeon board, ${p.width} by ${p.height}. ${state.hp} hearts, ` +

@@ -444,9 +444,11 @@ export function mountRover(root, hooks) {
 
   root.innerHTML = `
     <div class="rover board-game">
-      <div class="rover-levels" role="tablist" aria-label="Levels"></div>
-      <div class="coach" aria-live="polite"></div>
-      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="game-toolbar">
+        <div class="rover-levels" role="tablist" aria-label="Levels"></div>
+        <div class="coach" aria-live="polite"></div>
+        <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
+      </div>
       <div class="rover-main board-main">
         <div class="board-wrap"><div class="board"></div>
           <div class="hud"></div></div>
@@ -463,11 +465,14 @@ export function mountRover(root, hooks) {
             <button type="button" data-act="reset"><span aria-hidden="true">↺</span> Reset</button>
             <button type="button" data-act="hint">✦ Hint</button>
           </div>
+          <details class="game-help">
+            <summary>Reminders &amp; best</summary>
           <div class="rule-card game-note-card" aria-label="Rover reminders">
             <div class="info-row"><span class="info-key">↺ Reset</span><span>Keeps your program.</span></div>
             <div class="info-row"><span class="info-key">Red chip</span><span>The command that bumped.</span></div>
             <div class="info-row"><span class="info-key">🎯 Best</span><span>More stars, then fewer chips, then fewer bumps. Guests chase a session best.</span></div>
           </div>
+          </details>
         </div>
       </div>
     </div>`;
@@ -575,7 +580,7 @@ export function mountRover(root, hooks) {
     const oldRover = board.querySelector('.rover-overlay');
     const oldRect = oldRover ? oldRover.getBoundingClientRect() : null;
     board.innerHTML = '';
-    board.style.gridTemplateColumns = `repeat(${lv.size}, 1fr)`;
+    board.style.gridTemplateColumns = `repeat(${lv.size}, minmax(0, 1fr))`;
     board.setAttribute('role', 'group');
     board.setAttribute('aria-label', `${lv.name} board, ${lv.size} by ${lv.size} squares`);
     boardWrap.classList.toggle('is-bumped', sim.status === 'bumped');

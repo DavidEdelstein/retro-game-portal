@@ -249,12 +249,14 @@ export function mountRunner(root, hooks) {
 
   root.innerHTML = `
     <div class="runner board-game">
-      <div class="runner-tabs">
-        <div class="runner-mechs" role="tablist" aria-label="Mechanic"></div>
-        <div class="runner-lanes" role="tablist" aria-label="Speed lane"></div>
+      <div class="game-toolbar">
+        <div class="runner-tabs">
+          <div class="runner-mechs" role="tablist" aria-label="Mechanic"></div>
+          <div class="runner-lanes" role="tablist" aria-label="Speed lane"></div>
+        </div>
+        <div class="coach" aria-live="polite"></div>
+        <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
       </div>
-      <div class="coach" aria-live="polite"></div>
-      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
       <div class="runner-main board-main">
         <div class="board-wrap runner-stage-wrap">
           <canvas class="runner-canvas" width="${WORLD.w}" height="${WORLD.h}" tabindex="0"
@@ -264,17 +266,20 @@ export function mountRunner(root, hooks) {
         </div>
         <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="runner-side board-side">
-          <div class="runner-rules rule-card" aria-label="Runner stars"></div>
           <div class="debug-row runner-actions">
             <button type="button" data-act="go"></button>
             <button type="button" data-act="pause">❚❚ Pause</button>
             <button type="button" data-act="restart">↺ Restart</button>
           </div>
-          <div class="rule-card game-note-card" aria-label="Runner reminders">
-            <div class="info-row"><span class="info-key">Play</span><span>Tap the course or big button, or press Space / ↑.</span></div>
-            <div class="info-row"><span class="info-key">Pause</span><span>Press P.</span></div>
-            <div class="info-row"><span class="info-key">🎯 Best</span><span>HUD counts down to your best and flashes when you pass it. Guests chase a session best.</span></div>
-          </div>
+          <details class="game-help">
+            <summary>Stars &amp; reminders</summary>
+            <div class="runner-rules rule-card" aria-label="Runner stars"></div>
+            <div class="rule-card game-note-card" aria-label="Runner reminders">
+              <div class="info-row"><span class="info-key">Play</span><span>Tap the course or big button, or press Space / ↑.</span></div>
+              <div class="info-row"><span class="info-key">Pause</span><span>Press P.</span></div>
+              <div class="info-row"><span class="info-key">🎯 Best</span><span>HUD counts down to your best and flashes when you pass it. Guests chase a session best.</span></div>
+            </div>
+          </details>
         </div>
       </div>
     </div>`;

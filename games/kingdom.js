@@ -422,11 +422,13 @@ export function mountKingdom(root, hooks) {
 
   root.innerHTML = `
     <div class="kingdom board-game">
-      <div class="kingdom-scenarios" role="tablist" aria-label="Scenarios"></div>
-      <div class="kingdom-lanes" role="tablist" aria-label="Difficulty"></div>
-      <header class="kingdom-head" aria-label="Current scenario"></header>
-      <div class="coach" aria-live="polite"></div>
-      <div class="board-view-row"><span>Board view</span><button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button></div>
+      <div class="game-toolbar">
+        <div class="kingdom-scenarios" role="tablist" aria-label="Scenarios"></div>
+        <div class="kingdom-lanes" role="tablist" aria-label="Difficulty"></div>
+        <header class="kingdom-head" aria-label="Current scenario"></header>
+        <div class="coach" aria-live="polite"></div>
+        <button type="button" class="side-toggle" aria-expanded="true">Hide side panel</button>
+      </div>
       <div class="kingdom-main board-main">
         <div class="board-wrap kingdom-board-wrap">
           <div class="board kingdom-board"></div>
@@ -619,7 +621,7 @@ export function mountKingdom(root, hooks) {
     $('.coach').innerHTML = coachText();
     const help = $('.kingdom-help');
     if (help && !help.dataset.touched)
-      help.open = window.matchMedia('(min-width: 760px)').matches;
+      help.open = false; // rules stay collapsed; board/controls get the room
 
     const rec = record();
     $('.kingdom-hud').innerHTML =
@@ -635,7 +637,7 @@ export function mountKingdom(root, hooks) {
 
     const boardEl = $('.kingdom-board');
     boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = `repeat(${WIDTH}, 1fr)`;
+    boardEl.style.gridTemplateColumns = `repeat(${WIDTH}, minmax(0, 1fr))`;
     boardEl.setAttribute('role', 'group');
     boardEl.setAttribute('aria-label',
       `Tiny Kingdom island, ${WIDTH} by ${HEIGHT}. Turn ${state.turn} of ` +
