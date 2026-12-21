@@ -203,7 +203,7 @@ and who's playing is asked only when you open a game.
    accent), and **Pixel** (classy pixel geometry: navy grid, sharp
    corners, hard offset shadows, limited cyan/magenta/yellow/green
    palette, pixel-diamond orbs), and **Synthwave Night Drive**
-   (midnight highway: low chrome moon, neon-edged road with rolling
+   (midnight highway: low chrome moon, neon-edged road with static
    center dashes, dark glass windows — Vaporwave after dark). The
    choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.

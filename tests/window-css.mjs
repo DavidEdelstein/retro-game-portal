@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-compact-toolbar') &&
-    html.includes('app.js?v=20261221-compact-toolbar') &&
-    js.includes('rover.js?v=20261221-compact-toolbar') &&
-    js.includes('lightsout.js?v=20261221-compact-toolbar')],
+    html.includes('styles.css?v=20261221-toolbar-chips') &&
+    html.includes('app.js?v=20261221-toolbar-chips') &&
+    js.includes('rover.js?v=20261221-toolbar-chips') &&
+    js.includes('lightsout.js?v=20261221-toolbar-chips')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-compact-toolbar')],
+    js.includes('runner.js?v=20261221-toolbar-chips')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -996,10 +996,11 @@ const checks = [
     dungeon.includes('tabs.scrollLeft') &&
     rover.includes('lastTabLevel') && rover.includes('tabs.scrollLeft')],
   // Synthwave Night Drive (held build, ships with next game).
-  ['synthwave: midnight highway desktop, chrome moon, rolling dashes',
+  ['synthwave: midnight highway desktop, chrome moon, static dashes',
     css.includes('html[data-theme="synthwave"] #desktop {') &&
     css.includes('clip-path: polygon(43% 0, 57% 0, 94% 100%, 6% 100%);') &&
-    css.includes('@keyframes synthwave-road') &&
+    !css.includes('@keyframes synthwave-road') &&
+    !/html\[data-theme="synthwave"\] #desktop::after \{[^}]*animation:/s.test(css) &&
     css.includes('html[data-theme="synthwave"] #desktop::before') &&
     css.includes('.sw-synthwave') && html.includes("'synthwave'")],
   ['synthwave: bare icons stay bare, no tile box',
@@ -1017,9 +1018,18 @@ const checks = [
     css.includes('html[data-theme="synthwave"] #win-music') &&
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
-  ['compact toolbar asset version bumped',
-    html.includes('styles.css?v=20261221-compact-toolbar') &&
-    html.includes('app.js?v=20261221-compact-toolbar')],
+  ['toolbar chips asset version bumped',
+    html.includes('styles.css?v=20261221-toolbar-chips') &&
+    html.includes('app.js?v=20261221-toolbar-chips')],
+  // Toolbar chip overlap regression (David Dec 21): nowrap head +
+  // hidden scroll squeezed Goal/Par/Last into each other. Head and
+  // chip row must wrap; chips never shrink.
+  ['toolbar goal chips wrap evenly, never shrink-overlap',
+    /\.game-toolbar \.kingdom-head, \.game-toolbar \.dungeon-floor-head \{[^}]*flex-wrap: wrap;/s.test(css) &&
+    !/\.game-toolbar \.kingdom-head, \.game-toolbar \.dungeon-floor-head \{[^}]*overflow-x: auto;/s.test(css) &&
+    /\.game-toolbar \.kingdom-chips, \.game-toolbar \.dungeon-floor-chips \{[^}]*flex-wrap: wrap; gap: 6px;/s.test(css) &&
+    /\.game-toolbar \.kingdom-chip, \.game-toolbar \.dungeon-par-chip \{[^}]*flex: none;/s.test(css) &&
+    /\.hud-chip \{[^}]*flex: none;/s.test(css)],
 
   ['kingdom window, icon, Start, taskbar wired as a game',
     html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&
@@ -1089,9 +1099,9 @@ const checks = [
     kingdom.indexOf('kingdom-lanes') < kingdom.indexOf('kingdom-head') &&
     kingdom.indexOf('kingdom-head') < kingdom.indexOf('class="coach"') &&
     css.includes('.game-toolbar .kingdom-head, .game-toolbar .dungeon-floor-head {') &&
-    css.includes('flex-wrap: nowrap; gap: 5px 9px;') &&
+    css.includes('flex-wrap: wrap; gap: 6px 12px;') &&
     css.includes('.game-toolbar .kingdom-goal,') &&
-    css.includes('font-size: 15px; white-space: nowrap;')],
+    css.includes('font-size: 15px; line-height: 1.2;')],
   ['rules/reminders collapsed below controls in all five games',
     [rover, lights, runner].every(src =>
       src.includes('<details class="game-help">') &&

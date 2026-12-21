@@ -1,12 +1,12 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-compact-toolbar';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-compact-toolbar';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-compact-toolbar';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-compact-toolbar';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-compact-toolbar';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-toolbar-chips';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-toolbar-chips';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-toolbar-chips';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-toolbar-chips';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-toolbar-chips';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-compact-toolbar';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-toolbar-chips';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];

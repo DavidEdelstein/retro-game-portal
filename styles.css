@@ -1103,6 +1103,7 @@ html[data-theme="ink"] .player-chip {
   background: #00e5b0; box-shadow: 0 0 9px rgba(0,229,176,.95);
 }
 .hud-chip {
+  flex: none;
   background: rgba(0,213,255,.14); border: 1px solid rgba(0,213,255,.5);
   border-radius: 5px; padding: 1px 7px; white-space: nowrap;
 }
@@ -4326,6 +4327,7 @@ html[data-theme="pixel"] .hud {
 }
 html[data-theme="pixel"] .hud::before { border-radius: 0; background: #2ee66b; box-shadow: 0 0 0 2px #081018; }
 html[data-theme="pixel"] .hud-chip {
+  flex: none;
   background: #171d2e; border: 2px solid #2b3a5f; border-radius: 0;
 }
 html[data-theme="pixel"] .queue, html[data-theme="pixel"] .cmds, html[data-theme="pixel"] .loop-row {
@@ -5217,7 +5219,8 @@ html[data-theme="synthwave"] #desktop::before {
   opacity: .92;
 }
 /* The highway: a trapezoid of asphalt to the horizon, neon edges,
-   center dashes rolling toward the viewer. */
+   static center dashes (David Dec 21: moving road was distracting
+   and out of place on a plain desktop). */
 html[data-theme="synthwave"] #desktop::after {
   left: 0; right: 0; bottom: 0; height: 36%;
   clip-path: polygon(43% 0, 57% 0, 94% 100%, 6% 100%);
@@ -5231,13 +5234,6 @@ html[data-theme="synthwave"] #desktop::after {
   background-repeat: no-repeat;
   transform: none;
   filter: drop-shadow(0 0 18px rgba(255,0,200,.45));
-  animation: synthwave-road 1.15s linear infinite;
-}
-@keyframes synthwave-road {
-  to { background-position: center 54px, 0 0, 0 0, 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="synthwave"] #desktop::after { animation: none; }
 }
 html[data-theme="synthwave"] #portal-title .chrome {
   background: linear-gradient(180deg, #ffffff 0%, #c9f6ff 32%,
@@ -5490,6 +5486,7 @@ html[data-theme="synthwave"] .hud {
   border: 1.5px solid #2c3268; border-radius: 9px;
 }
 html[data-theme="synthwave"] .hud-chip {
+  flex: none;
   background: #171b42; border: 1.5px solid #2c3268; border-radius: 999px;
 }
 html[data-theme="synthwave"] .queue, html[data-theme="synthwave"] .cmds,
@@ -6056,29 +6053,30 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
 .game-toolbar .side-toggle {
   flex: none; min-height: 36px; padding: 4px 11px; font-size: 12.5px;
 }
-/* One-line goal/floor heads: name + separate chips, no card band. */
+/* Goal/floor heads: name + separate chips, no card band. Chips
+   never shrink into each other (David Dec 21: Goal/Par/Last
+   overlapped after compaction) — head and chip row wrap to a
+   second line instead of squeezing or hiding behind scroll. */
 .game-toolbar .kingdom-head, .game-toolbar .dungeon-floor-head {
-  flex: 1 1 320px; min-width: min(320px, 100%);
-  flex-wrap: nowrap; gap: 5px 9px;
-  margin-bottom: 0; padding: 4px 9px; border-width: 1.5px;
-  overflow-x: auto; scrollbar-width: none;
+  flex: 1 1 460px; min-width: min(340px, 100%);
+  flex-wrap: wrap; gap: 6px 12px;
+  margin-bottom: 0; padding: 5px 10px; border-width: 1.5px;
 }
-.game-toolbar .kingdom-head::-webkit-scrollbar,
-.game-toolbar .dungeon-floor-head::-webkit-scrollbar { display: none; }
 .game-toolbar .kingdom-head-title,
 .game-toolbar .dungeon-floor-title {
-  display: flex; align-items: baseline; gap: 7px;
-  margin-right: 0; white-space: nowrap;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
+  flex: 1 1 190px; min-width: 0; margin-right: 0;
 }
 .game-toolbar .kingdom-kicker,
 .game-toolbar .dungeon-floor-kicker { font-size: 10px; }
 .game-toolbar .kingdom-goal,
-.game-toolbar .dungeon-floor-name { font-size: 15px; white-space: nowrap; }
+.game-toolbar .dungeon-floor-name { font-size: 15px; line-height: 1.2; }
 .game-toolbar .kingdom-chips, .game-toolbar .dungeon-floor-chips {
-  flex-wrap: nowrap; gap: 4px;
+  flex: 0 1 auto; flex-wrap: wrap; gap: 6px;
+  align-items: center; justify-content: flex-end; margin-left: auto;
 }
 .game-toolbar .kingdom-chip, .game-toolbar .dungeon-par-chip {
-  gap: 5px; padding: 2px 8px; font-size: 11.5px;
+  flex: none; gap: 5px; padding: 3px 9px; font-size: 11.5px;
 }
 .game-toolbar .kingdom-chip b, .game-toolbar .dungeon-par-chip b {
   font-size: 13px;
@@ -6121,7 +6119,10 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
     font-size: 12.5px; line-height: 1.3;
   }
   .game-toolbar .kingdom-head, .game-toolbar .dungeon-floor-head {
-    order: 9; flex-basis: 100%;
+    order: 9; flex-basis: 100%; min-width: 0;
+  }
+  .game-toolbar .kingdom-chips, .game-toolbar .dungeon-floor-chips {
+    justify-content: flex-start; margin-left: 0;
   }
   .game-toolbar .kingdom-goal,
   .game-toolbar .dungeon-floor-name { font-size: 15px; }
