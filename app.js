@@ -1,11 +1,12 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-board-scale';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-board-scale';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-board-scale';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-board-scale';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-tiny-kingdom';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-tiny-kingdom';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-tiny-kingdom';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-tiny-kingdom';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-tiny-kingdom';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-board-scale';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-tiny-kingdom';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -41,11 +42,12 @@ function gameStars(profile, game) {
 }
 function totalStars(profile) {
   return gameStars(profile, 'rover') + gameStars(profile, 'lights') +
-    gameStars(profile, 'runner') + gameStars(profile, 'dungeon');
+    gameStars(profile, 'runner') + gameStars(profile, 'dungeon') +
+    gameStars(profile, 'kingdom');
 }
 
 // ---------- Installable PWA (offline after first load) ----------
-// The service worker precaches the app shell and all four games.
+// The service worker precaches the app shell and all five games.
 // HTML is network-first there, so updates are never stuck behind a
 // stale cached index; versioned assets are cache-first.
 let deferredInstallPrompt = null;
@@ -185,6 +187,9 @@ const THEMES = [
   { id: 'pixel', name: 'Pixel',
     vibe: 'Classy pixel geometry: navy grid, sharp corners, hard shadows, limited palette.',
     music: 'Pixel Rain · bright soft arp run · 116 BPM' },
+  { id: 'synthwave', name: 'Synthwave Night Drive',
+    vibe: 'Midnight highway: chrome title, neon edge lines, dark glass. Vaporwave after dark.',
+    music: 'Midnight Highway · pulsing bass, gated pads · 102 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -293,6 +298,7 @@ const TRACK_INFO = [
   { id: 'ocean', title: 'Slow Tide', vibe: 'Rolling 6/8 wave arp, bubbles, long space' },
   { id: 'ink', title: 'White Space', vibe: 'Sparse piano-like notes and silence, no drums' },
   { id: 'pixel', title: 'Pixel Rain', vibe: 'Bright soft arp run over a light four-beat' },
+  { id: 'synthwave', title: 'Midnight Highway', vibe: 'Pulsing octave bass, gated pads, sparse neon lead' },
 ];
 function musicMode() {
   return store.musicMode === 'pinned' &&
@@ -382,7 +388,7 @@ function renderMusic() {
   });
 }
 
-// Per-theme synthesized tracks: one engine, eleven track definitions.
+// Per-theme synthesized tracks: one engine, twelve track definitions.
 // Each track sets tempo, chords (bass root, pad notes, arp/lead line),
 // voice character, delay space, and a step-pattern style. No audio
 // files; everything is oscillators plus one generated noise buffer.
@@ -528,6 +534,19 @@ const TRACKS = {
       { name: 'Abmaj7', bass: 32, pad: [51, 55, 56, 60], arp: [68, 75, 72, 80, 75, 72, 68, 63] },
       { name: 'Fm7',    bass: 41, pad: [53, 56, 60, 63], arp: [68, 72, 75, 80, 75, 72, 68, 63] },
       { name: 'Dbmaj7', bass: 37, pad: [53, 56, 60, 61], arp: [73, 77, 80, 84, 80, 77, 73, 68] },
+      { name: 'Eb6',    bass: 39, pad: [51, 55, 58, 60], arp: [70, 75, 79, 82, 79, 75, 70, 65] },
+    ],
+  },
+  synthwave: { // Midnight Highway: F minor, pulsing octave bass, gated pads
+    bpm: 102, style: 'nightdrive', meter: '4/4', rhythm: 'highway-pulse', stepsPerBar: 16, swing: 0,
+    delay: { wet: 0.22, feedback: 0.42, filter: 1900 },
+    pad: { type: 'triangle', filter: 780, gain: 0.048, attack: 0.55, detune: 7, send: 0.45 },
+    arp: { type: 'triangle', filter: 2100, gain: 0.026, attack: 0.01, send: 0.8, shimmer: true },
+    bass: { type: 'triangle', filter: 560, gain: 0.13 },
+    chords: [
+      { name: 'Fm9',    bass: 41, pad: [53, 56, 60, 63], arp: [65, 68, 72, 75, 79, 75, 72, 68] },
+      { name: 'Dbmaj7', bass: 37, pad: [53, 56, 60, 61], arp: [73, 77, 80, 84, 80, 77, 73, 68] },
+      { name: 'Abmaj7', bass: 44, pad: [56, 60, 63, 67], arp: [80, 77, 75, 72, 68, 72, 75, 77] },
       { name: 'Eb6',    bass: 39, pad: [51, 55, 58, 60], arp: [70, 75, 79, 82, 79, 75, 70, 65] },
     ],
   },
@@ -745,6 +764,16 @@ function startMusic(trackId = selectedTrackId()) {
       if ((bar % 2 === 0 && s === 0) || (bar % 2 === 1 && s === 10))
         arpNote(chord.arp[bar % 8], t, 1.9);
       if (s === 0 && bar % 2 === 0) bassNote(chord.bass, t, 1.8);
+    } else if (def.style === 'nightdrive') { // Midnight Highway: driving pulse, sparse lead
+      if (s === 0) padChord(chord, t);
+      if ([0, 4, 8, 12].includes(s)) // gated pad stabs on the beat
+        [chord.pad[1], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.3));
+      if (s === 6 || s === 14) arpNote(chord.arp[(s + bar) % 8], t, 0.55); // neon lead flicks
+      if (s % 2 === 0) // eighth-note octave bass: the highway pulse
+        bassNote(chord.bass + (s % 4 === 2 ? 12 : 0), t, 0.21);
+      if (s % 4 === 0) kick(t, 0.14); // four-on-the-floor, low
+      if (s === 4 || s === 12) snare(t, 0.038); // gated backbeat, delay does the tail
+      if (s % 4 === 2) hat(t, 0.016, 0.06); // offbeat hats
     } else { // Blackglass Pulse: dotted sub throb, tense motif
       if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * stepsPerBar, 0.014); }
       if (s === 0 || s === 11) arpNote(chord.arp[(bar + s) % 8], t, 1.0);
@@ -813,7 +842,7 @@ function updateMusicBtn() {
 document.getElementById('music-btn').addEventListener('click', () => openWindow('music'));
 
 // ---------- Window manager ----------
-const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];
+const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
@@ -873,7 +902,8 @@ function fitWindowToContent(win) {
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
   const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
-    win.id === 'win-runner' || win.id === 'win-dungeon') ? 700 : naturalH;
+    win.id === 'win-runner' || win.id === 'win-dungeon' ||
+    win.id === 'win-kingdom') ? 700 : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -1145,6 +1175,7 @@ function openWindow(id) {
   if (id === 'lights') ensureLightsMounted();
   if (id === 'runner') ensureRunnerMounted();
   if (id === 'dungeon') ensureDungeonMounted();
+  if (id === 'kingdom') ensureKingdomMounted();
   placeWindow(win);
   if (id === 'players') growWindowForPlayers();
   focusWindow(id);
@@ -1179,7 +1210,7 @@ function renderTaskButtons() {
     b.dataset.windowId = id;
     b.className = 'task-btn' +
       (minimized ? ' minimized' : win.classList.contains('focused') ? ' active' : '');
-    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner', dungeon: '⚔️ Dungeon',
+    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner', dungeon: '⚔️ Dungeon', kingdom: '👑 Kingdom',
       leaderboard: '🏆 Board', players: '👥 Players', backup: '💾 Backup', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
     b.title = minimized ? `Restore ${win.dataset.title} (minimized)` : win.dataset.title;
@@ -1704,8 +1735,8 @@ function addPlayer(name) {
     id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
     name,
     color: COLORS[store.profiles.length % COLORS.length],
-    stars: { rover: {}, lights: {}, runner: {}, dungeon: {} },
-    bests: { rover: {}, lights: {}, runner: {}, dungeon: {} }
+    stars: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {} },
+    bests: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {} }
   };
   store.profiles.push(profile);
   return profile;
@@ -1723,6 +1754,7 @@ function syncPlayerUI() {
   if (lightsApi) lightsApi.refresh();
   if (runnerApi) runnerApi.refresh();
   if (dungeonApi) dungeonApi.refresh();
+  if (kingdomApi) kingdomApi.refresh();
   const playersWin = windows.get('players');
   if (playersWin && !playersWin.hidden) renderPlayers();
   updateBackupSummary();
@@ -1978,7 +2010,7 @@ function boardFolder(id, icon, title, subtitle, tableHtml) {
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
-    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, Runner, and Dungeon Crawler.</p>';
+    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom.</p>';
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
@@ -1994,9 +2026,9 @@ function renderLeaderboard() {
     return `Tied: ${shown}${rest} ★ ${topStars}`;
   };
   let html = '<h3>🏆 Family total stars</h3><div class="board-scroll">' +
-    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Dungeon ★</th></tr>';
+    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Dungeon ★</th><th>Kingdom ★</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>★ ${gameStars(p, 'dungeon')}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>★ ${gameStars(p, 'dungeon')}</td><td>★ ${gameStars(p, 'kingdom')}</td></tr>`;
   });
   html += '</table></div><p class="muted board-hint">Open a game folder for its full chart.</p>';
 
@@ -2053,6 +2085,21 @@ function renderLeaderboard() {
   html += boardFolder('dungeon', '⚔️', 'Dungeon Crawler — stars per floor',
     `${leader('dungeon')} · ${FLOORS.length} floors`, dungeonTable);
 
+  let kingdomTable = '<table class="board-table"><tr><th>Scenario</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  SCENARIOS.forEach(sc => DIFFICULTIES.forEach(d => {
+    const k = kingdomKey(sc.id, d.id);
+    kingdomTable += `<tr><td>${sc.name} · ${d.name}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).kingdom || {})[k] || 0;
+      const best = (((p.bests || {}).kingdom) || {})[k]?.best;
+      const last = (((p.bests || {}).kingdom) || {})[k]?.last;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">won in ${best.turns} turns</span>` : last ? ` <span class="muted">fell turn ${last.turns}</span>` : ''}</td>`;
+    }).join('') + '</tr>';
+  }));
+  kingdomTable += '</table>';
+  html += boardFolder('kingdom', '👑', 'Tiny Kingdom — stars per scenario',
+    `${leader('kingdom')} · ${SCENARIOS.length} scenarios × ${DIFFICULTIES.length} difficulties`, kingdomTable);
+
   html += `<h3 class="info-section-title">How stars work</h3>
     <div class="rule-cards">
       <section class="rule-card" aria-label="Rover Commands stars">
@@ -2079,6 +2126,12 @@ function renderLeaderboard() {
         <div class="star-row"><span class="star-mark">★</span><span>Escape the floor</span></div>
         <div class="star-row"><span class="star-mark">★★</span><span>Escape within Escape par + 4 moves</span></div>
         <div class="star-row"><span class="star-mark">★★★</span><span>Perfect run: Perfect-run moves or fewer, every gold coin, no damage</span></div>
+      </section>
+      <section class="rule-card" aria-label="Tiny Kingdom stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">👑</span>Tiny Kingdom</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Reach the scenario goal before the clock — starving loses</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Reach it by the par turn</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Well before par, with a rich surplus</span></div>
       </section>
     </div>
     <div class="rule-notes">
@@ -2250,10 +2303,50 @@ function ensureDungeonMounted() {
     beep
   });
 }
+// ---------- Tiny Kingdom ----------
+let kingdomMounted = false;
+let kingdomApi = null;
+function ensureKingdomMounted() {
+  const root = document.getElementById('kingdom-root');
+  if (kingdomMounted && root.childElementCount) { kingdomApi.refresh(); return; }
+  kingdomMounted = true;
+  kingdomApi = mountKingdom(root, {
+    playerKey,
+    getStars(k) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).kingdom || {})[k] || 0) : 0;
+    },
+    // Beat-your-best record per scenario+difficulty: { best, last },
+    // each { turns, surplus, population, buildings, stars, won }.
+    // Best is only ever a win; last records falls too.
+    getBest(k) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).kingdom) || {})[k] || null) : null;
+    },
+    saveResult(k, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.kingdom) p.stars.kingdom = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.kingdom) p.bests.kingdom = {};
+      if (result.stars > (p.stars.kingdom[k] || 0))
+        p.stars.kingdom[k] = result.stars;
+      const record = p.bests.kingdom[k] || {};
+      record.last = result;
+      if (result.won && (!record.best || isBetter(result, record.best)))
+        record.best = result;
+      p.bests.kingdom[k] = record;
+      save();
+    },
+    beep
+  });
+}
 ensureRoverMounted();
 ensureLightsMounted();
 ensureRunnerMounted();
 ensureDungeonMounted();
+ensureKingdomMounted();
 
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default

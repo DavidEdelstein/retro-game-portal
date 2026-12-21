@@ -10,6 +10,7 @@ const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), '
 const rover = readFileSync(new URL('../games/rover.js', import.meta.url), 'utf8');
 const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
 const dungeon = readFileSync(new URL('../games/dungeon.js', import.meta.url), 'utf8');
+const kingdom = readFileSync(new URL('../games/kingdom.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const startHtml = html.slice(html.indexOf('id="start-menu"'));
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
@@ -45,13 +46,13 @@ const checks = [
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
   ['games keep larger desired height up to 700',
-    js.includes("win.id === 'win-runner' || win.id === 'win-dungeon') ? 700 : naturalH;")],
+    js.includes("win.id === 'win-kingdom') ? 700 : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-dungeon', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-dungeon', 'win-kingdom', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
   ['Backup icon/window/Start/taskbar use generic window behavior',
@@ -63,11 +64,11 @@ const checks = [
     css.includes('.icon[data-open="backup"]') &&
     css.includes('#win-backup { --accent:') &&
     css.includes('#win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
-  ['Backup is a utility: no player gate, themed in all eleven looks',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];") &&
+  ['Backup is a utility: no player gate, themed in all twelve looks',
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];") &&
     !js.includes("'backup', 'rover'") &&
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
-     'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+     'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] #win-backup`)) &&
     css.includes('.backup-pointer') && css.includes('.backup-summary')],
   ['Backup window is two big sections; code is collapsed Other ways',
@@ -104,18 +105,18 @@ const checks = [
     js.includes('save(); syncPlayerUI(); renderPlayers();') &&
     js.includes("if (boardWin && !boardWin.hidden) renderLeaderboard();")],
   // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
-  ['eleven per-theme tracks with their tempos',
+  ['twelve per-theme tracks with their tempos',
     ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {',
-     'space: {', 'dungeon: {', 'ocean: {', 'ink: {', 'pixel: {']
+     'space: {', 'dungeon: {', 'ocean: {', 'ink: {', 'pixel: {', 'synthwave: {']
       .every(k => js.includes(k)) &&
     ['bpm: 96', 'bpm: 104', 'bpm: 76', 'bpm: 112', 'bpm: 100', 'bpm: 82',
-     'bpm: 72', 'bpm: 78', 'bpm: 66', 'bpm: 116']
+     'bpm: 72', 'bpm: 78', 'bpm: 66', 'bpm: 116', 'bpm: 102']
       .every(b => js.includes(b))],
   ['track tempos genuinely spread out, 66-116 BPM',
     (() => {
       const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
       const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
-      return bpms.length === 11 && Math.min(...bpms) === 66 &&
+      return bpms.length === 12 && Math.min(...bpms) === 66 &&
         Math.max(...bpms) === 116 && new Set(bpms).size >= 10;
     })()],
   ['no square-wave voices anywhere in the music tracks',
@@ -129,7 +130,7 @@ const checks = [
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
     ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'", "style: 'retrokeys'",
-     "style: 'orbit'", "style: 'quest'", "style: 'tide'", "style: 'ink'", "style: 'pixelarp'"]
+     "style: 'orbit'", "style: 'quest'", "style: 'tide'", "style: 'ink'", "style: 'pixelarp'", "style: 'nightdrive'"]
       .every(st => js.includes(st))],
   ['arps are filtered and drums sit low in the mix',
     js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
@@ -157,10 +158,10 @@ const checks = [
     html.includes('id="music-root"')],
   // Music picker: follow-theme default, pinned track persists and
   // survives theme changes, tapping a track plays it now.
-  ['music picker lists eleven named tracks with vibe, bpm, theme tag',
+  ['music picker lists twelve named tracks with vibe, bpm, theme tag',
     ['Sunset Drive', 'Neon Glide', 'Phosphor Drift', 'Cabinet Groove',
      'Blackglass Pulse', 'Desktop Keys', 'Orbital', 'Torchlight Waltz',
-     'Slow Tide', 'White Space', 'Pixel Rain']
+     'Slow Tide', 'White Space', 'Pixel Rain', 'Midnight Highway']
       .every(title => js.includes(`title: '${title}'`)) &&
     js.includes('TRACK_INFO.forEach') && js.includes('track-theme') &&
     js.includes('${TRACKS[info.id].bpm} BPM')],
@@ -206,13 +207,13 @@ const checks = [
     lights.includes('Same 3×3 board as Starter') &&
     lights.includes('lane-sub') && css.includes('.lane-sub') &&
     html.includes('3×3 · solves in 1–2 taps') && html.includes('3×3 · takes 3+ taps')],
-  // Theme lab: eleven themes, instant switch, persisted, default vaporwave.
-  ['eleven themes defined with names and vibes, no candy pop',
+  // Theme lab: twelve themes, instant switch, persisted, default vaporwave.
+  ['twelve themes defined with names and vibes, no candy pop',
     ['vaporwave', 'sleek', 'terminal', 'arcade', 'cyberdeck', 'retro',
-     'space', 'dungeon', 'ocean', 'ink', 'pixel']
+     'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave']
       .every(id => js.includes(`id: '${id}'`)) &&
     ['Vaporwave Sunset', 'Sleek Neon', 'Exapunks Terminal', 'Arcade Cabinet', 'Cyberdeck', 'Retro Desktop',
-     'Space Station', 'Dungeon', 'Deep Ocean', 'Monochrome Ink', 'Pixel']
+     'Space Station', 'Dungeon', 'Deep Ocean', 'Monochrome Ink', 'Pixel', 'Synthwave Night Drive']
       .every(name => js.includes(`name: '${name}'`)) &&
     !js.includes("id: 'candy'")],
   ['default theme is vaporwave',
@@ -233,17 +234,17 @@ const checks = [
     js.includes("card.setAttribute('aria-pressed', String(t.id === active));") &&
     js.includes('theme-cycle')],
   ['each non-default theme has CSS overrides and a preview swatch',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"]`) && css.includes(`.sw-${id}`)) &&
     css.includes('.sw-vaporwave')],
   ['every theme restyles desktop, windows, taskbar, and board',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] #desktop`) &&
       css.includes(`html[data-theme="${id}"] .window {`) &&
       css.includes(`html[data-theme="${id}"] #taskbar`) &&
       css.includes(`html[data-theme="${id}"] .board {`))],
   ['every theme keeps a hero RUN button',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] .debug-row button[data-act="run"]`))],
   ['cyberdeck has clipped corners and HUD brackets',
     css.includes('html[data-theme="cyberdeck"] .window::before') &&
@@ -287,7 +288,7 @@ const checks = [
   ['tagline sits on a dark pill backdrop',
     /#portal-title \.tagline \{[^}]*background: rgba\(12, 2, 36, \.78\);[^}]*border-radius: 999px;/s.test(css)],
   ['every theme tints the tagline pill, none removes it',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] #portal-title \\.tagline \\{[^}]*background: rgba`).test(css))],
   // Icon fit: desktop wraps to a second column, phone scrolls, both
   // stopping above the taskbar so no icon hides behind it.
@@ -408,12 +409,12 @@ const checks = [
   ['lights stars save per lane, guest earns none, totals include lights',
     js.includes('p.stars.lights[laneId] = result.stars;') &&
     js.includes('guest play earns no saved stars or bests') &&
-    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'runner') + gameStars(profile, 'dungeon');")],
+    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'kingdom');")],
   ['leaderboard breaks down Rover and Lights Out',
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
   ['every theme styles lamps and the New puzzle hero',
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] .lamp.on`) &&
       css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
     css.includes('.lamp.hinted') && css.includes('.lamp.flipped .orb')],
@@ -473,7 +474,7 @@ const checks = [
     css.includes('.rover .cell { min-height: 0; }')],
   ['phone sticky surfaces solid in every theme',
     css.includes('--sticky-bg: #ffe9f8;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] .rover, html[data-theme="${id}"] .lights { --sticky-bg:`)) &&
     css.includes('background: var(--sticky-bg);')],
   ['phone RUN stays hero in sticky bar, all actions one row',
@@ -483,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-board-scale') &&
-    html.includes('app.js?v=20261221-board-scale') &&
-    js.includes('rover.js?v=20261221-board-scale') &&
-    js.includes('lightsout.js?v=20261221-board-scale')],
+    html.includes('styles.css?v=20261221-tiny-kingdom') &&
+    html.includes('app.js?v=20261221-tiny-kingdom') &&
+    js.includes('rover.js?v=20261221-tiny-kingdom') &&
+    js.includes('lightsout.js?v=20261221-tiny-kingdom')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -502,7 +503,7 @@ const checks = [
     css.includes('.lamp.flipped .orb') && css.includes('@keyframes orb-flip')],
   ['orb colors per theme via variables',
     css.includes('--orb-core: #fff8dc;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] \\{[^}]*--orb-mid:`).test(css)) &&
     css.includes('--orb-mid: #00d5ff;') && css.includes('--orb-mid: #3ddc84;') &&
     css.includes('--orb-mid: #ffd83d;') && css.includes('--orb-mid: #00e5ff;') &&
@@ -589,7 +590,7 @@ const checks = [
     js.includes("def.style === 'pixelarp'") &&
     js.includes('Pixel Rain · bright soft arp run · 116 BPM')],
   // Runner port: canvas game, fair spawning, stars/bests, pause on
-  // close/hidden, phone sticky stage, palette in all eleven themes.
+  // close/hidden, phone sticky stage, palette in all twelve themes.
   ['runner window hosts the game, no placeholder',
     html.includes('id="runner-root"') && !html.includes('Prototype — coming soon') &&
     !html.includes('placeholder. The runner') &&
@@ -637,9 +638,9 @@ const checks = [
     js.includes('Runner — best stars and distance per mechanic and lane') &&
     js.includes('guest play earns no saved stars or bests') &&
     js.includes('p.bests.runner[k] = meters')],
-  ['runner canvas palette in all eleven themes',
+  ['runner canvas palette in all twelve themes',
     css.includes('.runner {') && css.includes('--run-bot: #00e5b0;') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] \\.runner \\{[^}]*--run-bot:`).test(css))],
   ['phone runner sticky stage and action bar, windowed not fullscreen',
     /\.runner \.board-wrap \{\s*position: sticky; top: -8px; z-index: 20;/s.test(css) &&
@@ -647,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-board-scale')],
+    js.includes('runner.js?v=20261221-tiny-kingdom')],
   // Board auto-size + side toggle (David Dec 21): board column is
   // flexible, side panel fixed/scrolling, board sized by column,
   // height x aspect, and max-tile cap; toggle hides the side.
@@ -660,8 +661,8 @@ const checks = [
     css.includes('.board-side {') &&
     css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);') >
       css.indexOf('.dungeon-main { display: grid; gap: 10px; }')],
-  ['side panel toggle in all four games, delegated, aria wired',
-    [rover, lights, runner, dungeon].every(src =>
+  ['side panel toggle in all five games, delegated, aria wired',
+    [rover, lights, runner, dungeon, kingdom].every(src =>
       src.includes('class="side-toggle" aria-expanded="true">Hide side panel') &&
       src.includes('board-game') && src.includes('board-main') &&
       src.includes('board-side')) &&
@@ -723,7 +724,7 @@ const checks = [
   // Who's playing (David Dec 21): picker on every game open from
   // closed, title-bar chip mid-session, guest prompt never blocks.
   ['who\'s playing picker asks on game open from closed only',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon'];") &&
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];") &&
     js.includes('const wasHidden = win.hidden;') &&
     js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);') &&
     js.includes('Dismissal is') && js.includes('per window-open only')],
@@ -879,10 +880,10 @@ const checks = [
     js.includes('taskBtn.focus({ preventScroll: true });') &&
     js.includes("win.querySelector('.win-min')") &&
     js.includes('runnerApi.focusStage();')],
-  ['min button styled in base and all ten non-default themes',
+  ['min button styled in base and all eleven non-default themes',
     css.includes('.win-close, .win-max, .win-min {') &&
     css.includes('.win-min {') &&
-    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] .win-min`)) &&
     css.includes('html[data-theme="retro"] .win-min:active') &&
     css.includes('background: #c0c0c0; color: #111;')],
@@ -950,7 +951,7 @@ const checks = [
     css.includes('.dungeon .board-wrap {') &&
     css.includes('.dungeon .dungeon-actions {') &&
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
-     'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+     'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       css.includes(`html[data-theme="${id}"] #win-dungeon`))],
   ['dungeon round 2: spikes, tab auto-scroll, final-floor choices',
     dungeon.includes('spikeCheck') && dungeon.includes('dungeon-spikes') &&
@@ -961,7 +962,56 @@ const checks = [
     dungeon.includes('lastTabFloor') &&
     dungeon.includes('tabs.scrollLeft') &&
     rover.includes('lastTabLevel') && rover.includes('tabs.scrollLeft')],
+  // Synthwave Night Drive (held build, ships with next game).
+  ['synthwave: midnight highway desktop, chrome moon, rolling dashes',
+    css.includes('html[data-theme="synthwave"] #desktop {') &&
+    css.includes('clip-path: polygon(43% 0, 57% 0, 94% 100%, 6% 100%);') &&
+    css.includes('@keyframes synthwave-road') &&
+    css.includes('html[data-theme="synthwave"] #desktop::before') &&
+    css.includes('.sw-synthwave') && html.includes("'synthwave'")],
+  ['synthwave: bare icons stay bare, no tile box',
+    /html\[data-theme="synthwave"\] #icons \.icon \{[^}]*background: transparent; border: 0; box-shadow: none;/s.test(css) &&
+    /html\[data-theme="synthwave"\] #icons \.icon \.icon-art \{[^}]*background: transparent; border: 0; box-shadow: none;/s.test(css)],
+  ['synthwave music: Midnight Highway nightdrive pulse, no square lead',
+    js.includes('synthwave: { // Midnight Highway: F minor, pulsing octave bass, gated pads') &&
+    js.includes("bpm: 102, style: 'nightdrive'") &&
+    js.includes("def.style === 'nightdrive'") &&
+    js.includes('Midnight Highway · pulsing bass, gated pads · 102 BPM')],
+  ['synthwave: runner/dungeon/backup/music surfaces + phone sticky',
+    css.includes('html[data-theme="synthwave"] .runner {') &&
+    css.includes('html[data-theme="synthwave"] #win-dungeon') &&
+    css.includes('html[data-theme="synthwave"] #win-backup') &&
+    css.includes('html[data-theme="synthwave"] #win-music') &&
+    css.includes('html[data-theme="synthwave"] .dungeon {') &&
+    css.includes('--sticky-bg: #0d1026;')],
+  ['tiny kingdom asset version bumped beyond synthwave',
+    html.includes('styles.css?v=20261221-tiny-kingdom') &&
+    html.includes('app.js?v=20261221-tiny-kingdom')],
 
+  ['kingdom window, icon, Start, taskbar wired as a game',
+    html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&
+    html.includes('id="kingdom-root"') &&
+    html.includes('class="icon" data-open="kingdom"') &&
+    html.includes('data-open="kingdom">👑 Tiny Kingdom</button>') &&
+    js.includes("kingdom: '👑 Kingdom'") &&
+    js.includes("if (id === 'kingdom') ensureKingdomMounted();") &&
+    js.indexOf("if (id === 'kingdom') ensureKingdomMounted();") < placeAt],
+  ['kingdom stars/bests save per scenario+difficulty, guest earns none',
+    js.includes('p.stars.kingdom[k] = result.stars;') &&
+    js.includes("gameStars(profile, 'kingdom')") &&
+    js.includes("boardFolder('kingdom'") &&
+    js.includes('result.won && (!record.best')],
+  ['kingdom win/lose spine, scenarios, difficulties, events in module',
+    kingdom.includes("'first-village'") && kingdom.includes("'winter-stores'") &&
+    kingdom.includes("'the-wonder'") && kingdom.includes("'cozy'") &&
+    kingdom.includes("'hard'") && kingdom.includes('starved') &&
+    kingdom.includes('pendingEvent') && kingdom.includes('event-choice') &&
+    kingdom.includes('Hide side panel')],
+  ['kingdom phone sticky board and End turn, synthwave surface',
+    css.includes('.kingdom .board-wrap {') &&
+    css.includes('.kingdom .kingdom-actions {') &&
+    css.includes('html[data-theme="synthwave"] #win-kingdom') &&
+    css.includes('html[data-theme="synthwave"] .kingdom { --sticky-bg: #0d1026; }')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

@@ -55,7 +55,7 @@ const checks = [
     html.includes('name="mobile-web-app-capable" content="yes"')],
   ['asset version consistent across html, app imports, and SW',
     !!version && html.includes(`app.js?v=${version}`) &&
-    ['rover', 'lightsout', 'runner', 'dungeon'].every(game =>
+    ['rover', 'lightsout', 'runner', 'dungeon', 'kingdom'].every(game =>
       js.includes(`games/${game}.js?v=${version}`)) &&
     sw.includes(`const ASSET_VERSION = '${version}';`)],
   ['SW precaches shell, manifest, styles, app, and all games',
@@ -63,6 +63,7 @@ const checks = [
      `./styles.css?v=${version}`, `./app.js?v=${version}`,
      `./games/rover.js?v=${version}`, `./games/lightsout.js?v=${version}`,
      `./games/runner.js?v=${version}`, `./games/dungeon.js?v=${version}`,
+     `./games/kingdom.js?v=${version}`,
      './icons/icon-192.png', './icons/icon-512.png',
      './icons/icon-maskable-512.png']
       .every(entry => precache.includes(entry))],

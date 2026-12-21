@@ -9,7 +9,7 @@ bubbly scale: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
 ready for GitHub Pages as-is. It is also an installable PWA: after the
-first load over HTTPS (or localhost) the app shell and all four games
+first load over HTTPS (or localhost) the app shell and all five games
 are cached, so the installed app plays offline. Updates are safe —
 HTML is network-first, so a fresh `index.html` with new versioned asset
 URLs is picked up immediately when online, and the old cache is deleted
@@ -94,7 +94,7 @@ and who's playing is asked only when you open a game.
    wide and 80% of the desktop height, centered with desktop visible
    around them (smaller windows shorter) — and maximize only when you
    tap ▢; they drag by the title bar and resize from the corner there
-   too. In Rover Commands, Lights Out, Runner, and Dungeon Crawler the board/course sticks to the top of the
+   too. In Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom the board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. On a computer, enlarging or
@@ -154,20 +154,33 @@ and who's playing is asked only when you open a game.
    dungeon with replay / back-to-floor-1 choices.
    Par and perfect par are solver-verified per floor; the HUD shows
    hearts, moves vs par, gold, loot, and your best/last escape.
-7. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
+7. **Tiny Kingdom** (playable): a tiny engine-builder on a 7×7 island.
+   Assign workers to plains/forest/hills (food/wood/stone), spend 3
+   actions a turn, and raise houses, workshops, markets, and granaries
+   on plains tiles so every turn compounds — the village tableau is the
+   reward. The spine is absolute win/lose: reach the scenario goal
+   before the clock ends, and never let food hit zero (starvation
+   loses). Three scenarios — **First Village** (12 people in 20 turns),
+   **Winter Stores** (stockpile 45 food in 16), **The Wonder** (build
+   it in 20) — each in Cozy / Normal / Hard lanes, with deterministic
+   one-tap event cards every few turns. Stars for winning by par turn
+   and early with a surplus; best is fewest turns to win.
+8. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
    Lights Out solve = 1, within par + 3 moves = 2, par or better with no
    hints = 3. Runner stars by the distance thresholds above. Dungeon Crawler escape = 1,
    within par + 4 moves = 2, perfect (perfect par, every gold coin, no
-   damage) = 3. Best stars
+   damage) = 3. Tiny Kingdom win = 1, by par turn = 2, well before par
+   with a rich surplus = 3. Best stars
    per level/lane/board are saved per player, along with beat-your-best
    records (Rover chips/bumps, Lights Out moves, Runner distance) and last
    results; guest play earns no saved stars or bests, only session bests. Nothing is locked; stars are for
    chasing. The **Leaderboard** window shows family totals up top, then
    one retro file-folder per game — Rover per-level, Lights Out per-lane,
-   Runner per-mechanic-and-lane, Dungeon per-floor — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
+   Runner per-mechanic-and-lane, Dungeon per-floor, Kingdom
+   per-scenario-and-difficulty — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
 8. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
-   instantly, no reload. Eleven looks, each with its own desktop scene:
+   instantly, no reload. Twelve looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
    (deep slate city grid, glass panels, diagonal light streaks),
    **Exapunks Terminal** (charcoal code panels, phosphor-green glyph
@@ -183,7 +196,10 @@ and who's playing is asked only when you open a game.
    and coral), **Monochrome Ink** (black, white, and gray, one red
    accent), and **Pixel** (classy pixel geometry: navy grid, sharp
    corners, hard offset shadows, limited cyan/magenta/yellow/green
-   palette, pixel-diamond orbs). The choice is remembered on
+   palette, pixel-diamond orbs), and **Synthwave Night Drive**
+   (midnight highway: low chrome moon, neon-edged road with rolling
+   center dashes, dark glass windows — Vaporwave after dark). The
+   choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
 9. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
    track picker. By default music **follows the theme** and switches live
@@ -193,7 +209,7 @@ and who's playing is asked only when you open a game.
    track's vibe and BPM (beats per minute — higher is faster), and its
    home theme. Play/pause lives at the top of the picker; mode, pinned
    track, and mute are remembered on this device.
-   Eleven synthesized ambient-electronic songs, generated with WebAudio —
+   Twelve synthesized ambient-electronic songs, generated with WebAudio —
    no audio files, nothing buzzy, drums low in the mix, but genuinely
    different arrangements: **Sunset Drive** (Vaporwave, dreamy backbeat,
    96 BPM), **Neon Glide** (Sleek Neon, four-on-the-floor pulse,
@@ -205,7 +221,9 @@ and who's playing is asked only when you open a game.
    72 BPM), **Torchlight Waltz** (Dungeon, plucked 3/4, 96 BPM),
    **Slow Tide** (Deep Ocean, rolling 6/8 wave arp, 78 BPM),
    **White Space** (Monochrome Ink, sparse notes and silence, no drums,
-   66 BPM), and **Pixel Rain** (Pixel, bright soft arp run, 116 BPM).
+   66 BPM), **Pixel Rain** (Pixel, bright soft arp run, 116 BPM), and
+   **Midnight Highway** (Synthwave Night Drive, pulsing octave bass and
+   gated pads, 102 BPM).
 
 ### Rover Commands instruction ladder
 
@@ -238,17 +256,19 @@ index.html        desktop, icons, windows, taskbar
 manifest.webmanifest  PWA manifest (standalone, icons, theme colors)
 sw.js             service worker: precache shell+games, offline play
 icons/            192/512/maskable + Apple touch icons (PNG)
-styles.css        eleven switchable themes (vaporwave default), phone-first
+styles.css        twelve switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 persistence.js    schema migration + backup export/import (pure, tested)
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
 games/runner.js  Runner mechanics, fair spawning, and canvas UI (ES module)
 games/dungeon.js Dungeon Crawler floors, tactics logic, solver, and UI (ES module)
+games/kingdom.js Tiny Kingdom scenarios, economy logic, and UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
 tests/runner.mjs   verifies Runner spawn fairness, apex, hitbox, stars
 tests/dungeon.mjs  verifies Dungeon enemy movement, telegraphs, loot, solver pars
+tests/kingdom.mjs  verifies Kingdom economy, win/lose paths, greedy-play wins
 tests/persistence.mjs verifies migration, backup roundtrip/merge, update toast
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
@@ -262,10 +282,12 @@ node --check games/rover.js
 node --check games/lightsout.js
 node --check games/runner.js
 node --check games/dungeon.js
+node --check games/kingdom.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
 node tests/dungeon.mjs    # enemy movement, telegraphs, loot choices, solver-verified pars
+node tests/kingdom.mjs    # economy invariants, starvation/clock losses, greedy wins all lanes
 node tests/window-css.mjs # window fit/minimize/reset, who's-playing picker, music + theme checks
 node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
 node tests/persistence.mjs # migration preserves, backup roundtrip/merge, toast wiring
@@ -274,10 +296,12 @@ python3 -m http.server    # then open http://localhost:8000
 
 ## Backlog summary
 
-Tryout order after this shell: Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
-tactics, card battler, Sokoban, Picross. Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo). Dungeon
+Tryout order after this shell: telegraphed tactics, card battler, Sokoban, Picross.
+Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo). Dungeon
 Crawler built Dec 21 (twelve floors, spikes from floor 7, telegraphed enemies, sword/shield/
-potion choices, solver-verified pars). Deeper loot/choices (ranged
+potion choices, solver-verified pars). Tiny Kingdom POC built Dec 21 (tableau
+engine-building + absolute win/lose, three scenarios × three difficulties),
+shipping together with the Synthwave Night Drive theme. Deeper loot/choices (ranged
 weapons, armor tiers, branching rewards) are backlog for later.
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
 per age, visible progress and rewards, graduated hints. Full list in

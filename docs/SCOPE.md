@@ -45,6 +45,10 @@ standings. Music on, mute in the corner, always.
 4. **Dungeon Crawler** (turn-based tactics, built Dec 21) — tap-to-move,
    telegraphed enemies, key/door/gold, sword/shield/potion choices, spikes from floor 7,
    twelve floors, solver-verified par/perfect-par.
+5. **Tiny Kingdom** (engine-builder POC, built Dec 21, held with Synthwave
+   theme) — 7×7 island tableau: workers, buildings, event cards; absolute
+   win/lose (goal before clock, starvation loses); three scenarios ×
+   Cozy/Normal/Hard.
 
 Parked: Slingshot Towers (only with precarious structures, weak points,
 collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
@@ -57,6 +61,8 @@ collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
 - Runner: score thresholds per lane = 1/2/3 stars; best score is the board.
 - Dungeon: escape = 1 star; within par + 4 moves = 2; perfect (perfect
   par, every gold coin, no damage) = 3.
+- Kingdom: win = 1 star; win by par turn = 2; well before par with a rich
+  surplus = 3. Best is fewest turns to win.
 - Stars unlock nothing punitive — next level always open. Stars are for
   chasing, not gating. (Revisit if a kid asks for locked levels.)
 
@@ -116,3 +122,6 @@ Dungeon Crawler built Dec 21: twelve floors, skeleton chase + slime patrol,
 red danger telegraphs, sword (one-hit skeletons), shield (blocks one
 hit), potion heal-now-or-save choice, undo, beat-your-best per floor,
 leaderboard folder. Deeper loot/choices backlogged.
+Tiny Kingdom POC built Dec 21: tableau/engine-building + absolute win/lose
+spine, three scenarios × three difficulties, deterministic event cards,
+greedy-play simulation wins all nine combos; ships with Synthwave theme.

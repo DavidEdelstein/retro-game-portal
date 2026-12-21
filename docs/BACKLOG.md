@@ -23,9 +23,16 @@ unlocks), graduated hints, retro-desktop portal presentation.
   rewards, more monster kinds, generated floors.
 
 ## Turn-based strategy (Civilization-like, simplified)
-1. Tiny Kingdom — small grid map, expand one tile per turn, gather wood/food/gold,
-   build farm/mine/tower, reach a goal (population, wonder) in N turns. No war or
-   gentle war. The Civ feeling: "one more turn," visible empire growth.
+1. Tiny Kingdom — POC BUILT Dec 21, 2026 as fifth portal game (held locally
+   with Synthwave theme, ships together): 7×7 island, workers on
+   plains/forest/hills, houses/workshops/markets/granaries/wonder rising on
+   the map, 3 actions/turn, deterministic event cards. Design spine (David
+   Dec 21): tableau/engine-building satisfaction + absolute win/lose —
+   goal before the clock, starvation loses; stars only garnish. Scenarios:
+   First Village (12 people/20 turns), Winter Stores (45 food/16), The
+   Wonder (20), each Cozy/Normal/Hard. Greedy-play simulation wins all
+   nine combos. Expansion after verdict: more scenarios/maps, tech choices,
+   neighbor trade/race, seasons.
 2. Telegraphed Tactics (Into the Breach-like) — 3 units, enemies show exactly where
    they will hit next turn; push them into each other/water. Pure logic, no luck.
 3. Turn-Based Tower Defense — place towers, then press "run wave"; between waves
@@ -69,3 +76,9 @@ Same telegraphed-tactics engine as Dungeon Crawler, military theme: squad units,
 
 ## Commands & Colors style military tactics (Memoir '44-inspired, David owns it, 2026-12-21)
 Derivative mechanics, own name/theme/scenarios: hex battlefield in left/center/right sections, command cards order units by section+count, infantry/armor/artillery with distinct move/range/dice, custom battle dice (unit symbols, grenade wild, flag retreat, star miss), terrain, victory medals. Kid version: vs simple AI or pass-and-play siblings. Parked behind dungeon verdict.
+
+## Tiny Epic inspirations + space colonization (David think-aloud, 2026-12-21)
+- Tiny Epic Quests (owns, unplayed solo): straightforward mechanics, magic track/capability building is the complex part. Tiny Epic Tactics: tactical fighting. Tiny Epic Galaxies also noted.
+- Caution (David): don't rabbit-hole into recreating his board games; derivative mechanics only.
+- Unresolved idea: satisfying space game, simpler than Terraforming Mars — Earth travelers colonizing/expanding through solar system, strategic, maybe markets. He'll figure out the mechanic; capture only.
+- Clarification (David, 2026-12-21): capability growth means tableau/engine building — building out what you as a player can do over time, not just character leveling.
