@@ -131,6 +131,13 @@ export function starCount(moves, par, hints) {
   return 1;
 }
 
+// Beat-your-best: fewest moves wins; equal moves, fewer hints wins.
+export function isBetterLights(result, best) {
+  if (!best) return true;
+  return result.moves < best.moves ||
+    (result.moves === best.moves && result.hints < best.hints);
+}
+
 // ---------- UI ----------
 const reducedMotion = () =>
   typeof matchMedia === 'function' &&
@@ -151,7 +158,8 @@ const orbMini = '<span class="orb orb-mini" aria-hidden="true">' +
   '<span class="orb-glint"></span></span>';
 
 export function mountLightsOut(root, hooks) {
-  // hooks: { getStars(laneId), saveStars(laneId, stars), beep(kind) }
+  // hooks: { getStars(laneId), getBest(laneId),
+  //          saveResult(laneId, result, isBetter), playerKey(), beep(kind) }
   let laneIndex = 0;
   let puzzle = null;      // { board, par } as generated
   let board = [];
@@ -161,6 +169,18 @@ export function mountLightsOut(root, hooks) {
   let lastFlipped = [];   // indices flipped by the latest tap (ripple)
   let lastTap = -1;
   let tipsOpen = false;
+  // Beat-your-best: session records per player+lane (guest included,
+  // never leaking across players); saved records come via hooks.
+  const sessionRecords = {};
+  let winInfo = null; // { result, prevBest, newBest } for the win coach
+  const isGuest = () => !hooks.playerKey || hooks.playerKey() === 'guest';
+  const sessionKey = () =>
+    `${(hooks.playerKey && hooks.playerKey()) || 'guest'}|${lane().id}`;
+  function record() {
+    const saved = hooks.getBest ? hooks.getBest(lane().id) : null;
+    return saved || sessionRecords[sessionKey()] || null;
+  }
+  const bestLabel = () => isGuest() ? 'Session best' : 'Your best';
 
   root.innerHTML = `
     <div class="lights">
@@ -172,7 +192,9 @@ export function mountLightsOut(root, hooks) {
         <div class="lights-side">
           <div class="lights-rules">
             <b>Stars:</b> solve = ★ · within par + 3 moves = ★★ ·
-            par or better with no hints = ★★★
+            par or better with no hints = ★★★<br>
+            <b>Beat your best:</b> fewest moves on each lane (guests chase
+            a session best).
           </div>
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
@@ -207,13 +229,13 @@ export function mountLightsOut(root, hooks) {
   function newPuzzle() {
     puzzle = generatePuzzle(lane());
     board = puzzle.board.slice();
-    moves = 0; hints = 0; won = false;
+    moves = 0; hints = 0; won = false; winInfo = null;
     hintTap = -1; lastFlipped = []; lastTap = -1;
     render();
   }
   function resetPuzzle() {
     board = puzzle.board.slice();
-    moves = 0; hints = 0; won = false;
+    moves = 0; hints = 0; won = false; winInfo = null;
     hintTap = -1; lastFlipped = []; lastTap = -1;
     render();
   }
@@ -222,9 +244,23 @@ export function mountLightsOut(root, hooks) {
     const lit = litCount(board);
     if (won) {
       const stars = starCount(moves, puzzle.par, hints);
+      const bestText = winInfo
+        ? winInfo.newBest
+          ? winInfo.prevBest
+            ? ` <b>New best!</b> Beat your ${winInfo.prevBest.moves}-move best` +
+              (moves < winInfo.prevBest.moves
+                ? ` by ${winInfo.prevBest.moves - moves}.`
+                : ' on hints.')
+            : ' <b>First best on the board!</b>'
+          : winInfo.prevBest && moves === winInfo.prevBest.moves
+            ? ` Tied your ${winInfo.prevBest.moves}-move best.`
+            : winInfo.prevBest
+              ? ` ${moves - winInfo.prevBest.moves} over your ${winInfo.prevBest.moves}-move best.`
+              : ''
+        : '';
       return `<b>All lights out!</b> ${moves} moves (par ${puzzle.par})` +
         `${hints ? `, ${hints} hint${hints > 1 ? 's' : ''}` : ', no hints'} — ` +
-        `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}. ` +
+        `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}.${bestText} ` +
         (stars < 3 ? 'New puzzle, or Reset and chase par.' : 'Perfect solve.');
     }
     if (hintTap >= 0) {
@@ -232,10 +268,17 @@ export function mountLightsOut(root, hooks) {
       return `<b>Hint:</b> tap the ringed lamp (row ${y}, column ${x}). ` +
         `It is part of a best-possible finish from here.`;
     }
-    if (moves === 0)
+    if (moves === 0) {
+      const rec = record();
       return `<b>${lane().name}:</b> ${lane().blurb} Tap a lamp — it flips ` +
         `itself and the lamps above, below, left, and right. ` +
-        `Turn all ${lit} lit lamps off in par ${puzzle.par} moves.`;
+        `Turn all ${lit} lit lamps off in par ${puzzle.par} moves.` +
+        (rec?.best
+          ? ` ${bestLabel()}: ${rec.best.moves} moves` +
+            (rec.last ? ` · last solve ${rec.last.moves}` : '') +
+            ` — beat it in ${Math.max(1, rec.best.moves - 1)} or fewer.`
+          : ' Set your first best on this lane.');
+    }
     const solution = solveBoard(board, lane().size);
     const left = solution ? solution.par : '?';
     return `<b>${lit} lamp${lit === 1 ? '' : 's'} still on.</b> ` +
@@ -246,6 +289,10 @@ export function mountLightsOut(root, hooks) {
   }
 
   function render() {
+    // A win comparison belongs to whoever won; switching player
+    // after the win must not show it as the new player's best.
+    if (winInfo && winInfo.playerKey !== ((hooks.playerKey && hooks.playerKey()) || 'guest'))
+      winInfo = null;
     const size = lane().size;
     const tabs = $('.lights-lanes'); tabs.innerHTML = '';
     LANES.forEach((l, i) => {
@@ -260,11 +307,15 @@ export function mountLightsOut(root, hooks) {
       tabs.appendChild(b);
     });
     $('.coach').innerHTML = coachText();
+    const rec = record();
     $('.lights-hud').innerHTML =
       `<span class="hud-chip">Moves ${moves}</span>` +
       `<span class="hud-chip">Par ${puzzle.par}</span>` +
       `<span class="hud-chip">${orbMini} On ${litCount(board)}</span>` +
-      `<span class="hud-chip">Hints ${hints}</span>`;
+      `<span class="hud-chip">Hints ${hints}</span>` +
+      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
+      `${bestLabel()} ${rec?.best ? rec.best.moves + ' moves' : '—'}</span>` +
+      `<span class="hud-chip">Last ${rec?.last ? rec.last.moves + ' moves' : '—'}</span>`;
 
     const boardEl = $('.lights-board');
     boardEl.innerHTML = '';
@@ -340,7 +391,14 @@ export function mountLightsOut(root, hooks) {
     hintTap = -1;
     if (litCount(board) === 0) {
       won = true;
-      hooks.saveStars(lane().id, starCount(moves, puzzle.par, hints));
+      const result = { moves, hints, stars: starCount(moves, puzzle.par, hints) };
+      const prevBest = record()?.best || null;
+      winInfo = { result, prevBest, playerKey: (hooks.playerKey && hooks.playerKey()) || 'guest', newBest: isBetterLights(result, prevBest) };
+      const session = sessionRecords[sessionKey()] || {};
+      session.last = result;
+      if (isBetterLights(result, session.best)) session.best = result;
+      sessionRecords[sessionKey()] = session;
+      if (hooks.saveResult) hooks.saveResult(lane().id, result, isBetterLights);
       hooks.beep('win');
     } else {
       hooks.beep(board[i] ? 'pop-on' : 'pop-off');

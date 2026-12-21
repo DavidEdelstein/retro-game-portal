@@ -1,6 +1,6 @@
 // Verify every Rover level: intended solution wins, fits chip limit and
 // repeat cap, and par matches the solution chip count.
-import { LEVELS, simulate, flatten } from '../games/rover.js';
+import { LEVELS, simulate, flatten, isBetterRover } from '../games/rover.js';
 
 let failures = 0;
 for (const level of LEVELS) {
@@ -29,6 +29,20 @@ for (const level of LEVELS) {
     failures++;
     problems.forEach(p => console.log(`     - ${p}`));
   }
+}
+// Beat-your-best: stars, then chips, then bumps.
+const bestChecks = [
+  [{ stars: 3, chips: 9, bumps: 2 }, { stars: 2, chips: 4, bumps: 0 }, true],
+  [{ stars: 2, chips: 4, bumps: 3 }, { stars: 2, chips: 5, bumps: 0 }, true],
+  [{ stars: 2, chips: 5, bumps: 0 }, { stars: 2, chips: 5, bumps: 1 }, true],
+  [{ stars: 2, chips: 5, bumps: 1 }, { stars: 2, chips: 5, bumps: 1 }, false],
+  [{ stars: 1, chips: 3, bumps: 0 }, { stars: 2, chips: 9, bumps: 9 }, false],
+  [{ stars: 1, chips: 9, bumps: 9 }, null, true],
+];
+for (const [result, best, want] of bestChecks) {
+  const got = isBetterRover(result, best);
+  console.log(`${got === want ? 'ok  ' : 'FAIL'} rover best ${JSON.stringify(result)} vs ${JSON.stringify(best)}`);
+  if (got !== want) failures++;
 }
 if (failures) {
   console.error(`\n${failures} level(s) failed verification.`);

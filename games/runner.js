@@ -741,6 +741,10 @@ export function mountRunner(root, hooks) {
   function runnerIsTopmost() {
     const win = root.closest('.window');
     if (!win || win.hidden) return false;
+    // The who's-playing picker owns the keyboard while it is open:
+    // Space picks a player, it never starts a run behind the picker.
+    const gate = win.querySelector('.player-gate');
+    if (gate && !gate.hidden) return false;
     const z = el => parseInt(el.style.zIndex, 10) || 0;
     return [...document.querySelectorAll('.window')].every(other =>
       other === win || other.hidden || z(other) < z(win) ||
@@ -779,7 +783,14 @@ export function mountRunner(root, hooks) {
 
   reset();
   return {
-    refresh: () => { draw(); renderChrome(); },
+    refresh: () => {
+      // Player switch: the beat-your-best target becomes the new
+      // player's best (a live run keeps its captured target).
+      if (phase !== 'running' && phase !== 'countdown') {
+        targetBest = displayBest(); passedBest = false;
+      }
+      draw(); renderChrome();
+    },
     focusStage,
     pause,
     // Theme switches recolor the canvas on the next frame; when idle,

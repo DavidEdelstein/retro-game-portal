@@ -418,12 +418,26 @@ const roverSVG = carrying => `
     </g>` : ''}
   </svg>`;
 
+// Beat-your-best: more stars wins; equal stars, fewer chips; then
+// fewer bumps.
+export function isBetterRover(result, best) {
+  if (!best) return true;
+  if (result.stars !== best.stars) return result.stars > best.stars;
+  if (result.chips !== best.chips) return result.chips < best.chips;
+  return result.bumps < best.bumps;
+}
+
 export function mountRover(root, hooks) {
-  // hooks: { getStars(levelId), saveStars(levelId, stars), beep(kind) }
+  // hooks: { getStars(levelId), getBest(levelId),
+  //          saveResult(levelId, result, isBetter), playerKey(), beep(kind) }
   let levelIndex = 0;
   let queue = [], inLoop = false, repeatCount = 3, hintLevel = 0;
   let sim = initialState(LEVELS[0]);
   let timer = null;
+  // Beat-your-best: session records per player+level (guest included,
+  // never leaking across players); saved records come via hooks.
+  const sessionRecords = {};
+  let winInfo = null; // { result, prevBest, newBest } for the win coach
   let lastRender = null; // {level, tick, status} of previous render
   let roverAngle = angleFor(sim.dir); // cumulative, for shortest-way turns
 
@@ -446,13 +460,24 @@ export function mountRover(root, hooks) {
             <button type="button" data-act="reset"><span aria-hidden="true">↺</span> Reset</button>
             <button type="button" data-act="hint">✦ Hint</button>
           </div>
-          <p class="rover-note">Reset keeps your program. The red chip is the command that bumped.</p>
+          <p class="rover-note">Reset keeps your program. The red chip is the command that bumped. Beat your best: more stars, then fewer chips, then fewer bumps (guests chase a session best).</p>
         </div>
       </div>
     </div>`;
 
   const $ = sel => root.querySelector(sel);
   const level = () => LEVELS[levelIndex];
+  const isGuest = () => !hooks.playerKey || hooks.playerKey() === 'guest';
+  const sessionKey = (levelId = level().id) =>
+    `${(hooks.playerKey && hooks.playerKey()) || 'guest'}|${levelId}`;
+  function record(levelId = level().id) {
+    const saved = hooks.getBest ? hooks.getBest(levelId) : null;
+    return saved || sessionRecords[sessionKey(levelId)] || null;
+  }
+  const bestLabel = () => isGuest() ? 'Session best' : 'Your best';
+  const resultText = r => r
+    ? `${'★'.repeat(r.stars)} ${r.chips} chips · ${r.bumps} bump${r.bumps === 1 ? '' : 's'}`
+    : '—';
 
   function stopAuto() { if (timer) { clearInterval(timer); timer = null; } }
   function resetWorld() { sim = initialState(level()); }
@@ -462,7 +487,16 @@ export function mountRover(root, hooks) {
     const lv = level(), steps = flatten(queue);
     if (sim.status === 'won') {
       const stars = starCount();
-      return `<b>Mission complete</b> with ${queue.length} chips (par ${lv.par}) — ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}${hintLevel ? `, using ${hintLevel} hint${hintLevel > 1 ? 's' : ''}` : ''}. ${stars < 3 ? 'Try for par with no bumps for 3 stars.' : 'Clean program.'}`;
+      const bestText = winInfo
+        ? winInfo.newBest
+          ? winInfo.prevBest
+            ? ` <b>New best!</b> Beat ${resultText(winInfo.prevBest)}.`
+            : ' <b>First best on the board!</b>'
+          : winInfo.prevBest
+            ? ` Your best is still ${resultText(winInfo.prevBest)}.`
+            : ''
+        : '';
+      return `<b>Mission complete</b> with ${queue.length} chips (par ${lv.par}) — ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}${hintLevel ? `, using ${hintLevel} hint${hintLevel > 1 ? 's' : ''}` : ''}.${bestText} ${stars < 3 ? 'Try for par with no bumps for 3 stars.' : 'Clean program.'}`;
     }
     if (sim.status === 'bumped')
       return `<b class="bad">Bump.</b> The red command drove into the red-ringed square. Fix that command, press Reset, and step again.`;
@@ -483,6 +517,8 @@ export function mountRover(root, hooks) {
   }
 
   function render() {
+    if (winInfo && winInfo.playerKey !== ((hooks.playerKey && hooks.playerKey()) || 'guest'))
+      winInfo = null;
     const lv = level(), steps = flatten(queue);
     // A real executed step (not an edit/reset/level change) animates.
     const isStep = !!lastRender && lastRender.level === levelIndex &&
@@ -504,14 +540,19 @@ export function mountRover(root, hooks) {
       b.className = 'level-tab' + (i === levelIndex ? ' active' : '');
       const st = hooks.getStars(l.id);
       b.textContent = `${i + 1}. ${l.name}${st ? ' ' + '★'.repeat(st) : ''}`;
-      b.title = l.tier;
-      b.onclick = () => { stopAuto(); levelIndex = i; queue = []; inLoop = false; hintLevel = 0; resetWorld(); render(); };
+      const tabBest = record(l.id)?.best;
+      b.title = l.tier + (tabBest ? ` · ${bestLabel()}: ${resultText(tabBest)}` : '');
+      b.onclick = () => { stopAuto(); levelIndex = i; queue = []; inLoop = false; hintLevel = 0; winInfo = null; resetWorld(); render(); };
       tabs.appendChild(b);
     });
     $('.coach').innerHTML = coachText();
+    const rec = record();
     $('.hud').innerHTML =
       `<span class="hud-chip">▦ Chips ${queue.length}/${lv.limit}</span>` +
       `<span class="hud-chip">Par ${lv.par}</span>` +
+      `<span class="hud-chip${winInfo?.newBest ? ' best-flash' : ''}">` +
+      `${bestLabel()} ${resultText(rec?.best)}</span>` +
+      `<span class="hud-chip">Last ${resultText(rec?.last)}</span>` +
       (lv.terminals ? `<span class="hud-chip">▣ Memory: ${sim.memory === null ? 'empty' : sim.memory}</span>` : '') +
       (lv.cargo ? `<span class="hud-chip">📦 Cargo: ${sim.cargoDelivered ? 'delivered' : sim.carrying ? 'carried' : 'waiting'}</span>` : '');
 
@@ -783,7 +824,7 @@ export function mountRover(root, hooks) {
   }
 
   function add(cmd) {
-    stopAuto();
+    stopAuto(); winInfo = null;
     if (sim.status !== 'ready') resetWorld();
     clearBump();
     if (inLoop) queue[queue.length - 1].body.push(cmd);
@@ -795,7 +836,7 @@ export function mountRover(root, hooks) {
     render();
   }
   function openLoop() {
-    stopAuto();
+    stopAuto(); winInfo = null;
     if (sim.status !== 'ready') resetWorld();
     clearBump();
     if (inLoop || queue.length >= level().limit) return;
@@ -812,7 +853,17 @@ export function mountRover(root, hooks) {
   function doStep() {
     const steps = flatten(queue);
     const cont = stepOnce(level(), sim, steps);
-    if (sim.status === 'won') { hooks.saveStars(level().id, starCount()); hooks.beep('win'); }
+    if (sim.status === 'won' && !winInfo) {
+      const result = { stars: starCount(), chips: queue.length, bumps: sim.bumps };
+      const prevBest = record()?.best || null;
+      winInfo = { result, prevBest, playerKey: (hooks.playerKey && hooks.playerKey()) || 'guest', newBest: isBetterRover(result, prevBest) };
+      const session = sessionRecords[sessionKey()] || {};
+      session.last = result;
+      if (isBetterRover(result, session.best)) session.best = result;
+      sessionRecords[sessionKey()] = session;
+      if (hooks.saveResult) hooks.saveResult(level().id, result, isBetterRover);
+      hooks.beep('win');
+    }
     if (sim.status === 'bumped') hooks.beep('bump');
     render();
     return cont;
@@ -825,12 +876,12 @@ export function mountRover(root, hooks) {
     timer = setInterval(() => { if (!doStep()) { stopAuto(); render(); } }, 450);
     render();
   };
-  root.querySelector('[data-act="reset"]').onclick = () => { stopAuto(); resetWorld(); render(); };
+  root.querySelector('[data-act="reset"]').onclick = () => { stopAuto(); winInfo = null; resetWorld(); render(); };
   root.querySelector('[data-act="hint"]').onclick = () => {
     if (hintLevel < 3) { hintLevel++; hooks.beep('tap'); render(); }
   };
   root.querySelector('[data-act="undo"]').onclick = () => {
-    stopAuto();
+    stopAuto(); winInfo = null;
     if (sim.status !== 'ready') resetWorld();
     clearBump();
     if (inLoop) {
@@ -842,5 +893,10 @@ export function mountRover(root, hooks) {
   };
 
   render();
-  return { refresh: render };
+  return {
+    refresh: render,
+    // Shell pauses auto-run when the who's-playing picker opens or
+    // the window closes, so a mission never runs behind the picker.
+    pause: () => { stopAuto(); render(); },
+  };
 }

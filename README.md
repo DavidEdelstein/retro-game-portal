@@ -12,16 +12,27 @@ ready for GitHub Pages as-is.
 
 ## How to play
 
-1. Tap **Who's Playing** and pick your name (or add a player). The ✕ beside a
-   name removes that player and their stars, after a confirmation. No
-   passwords — profiles and stars live in `localStorage` on this device only
-   and do not sync between devices.
-2. Open a game from its desktop icon or the Start menu. On a computer,
-   icons drag to wherever you want them (positions are remembered;
-   **Start → Reset icon layout** tidies them back), and
-   windows drag by their title bar, resize from the bottom-right corner, and
-   maximize/restore with the ▢ button (or double-click the title bar). Every
-   window opens at its full content height, on first open and on reopen, and
+1. Open a game and it asks **Who's playing?** — tap your name (or
+   **Play as current**, **Guest**, or add a player) so stars and bests save
+   to the right kid. It asks on every open from closed, never per level or
+   run; the small name chip in each game's title bar switches player
+   mid-session. With no profiles yet, a non-blocking bar prompts you to add
+   a name or play as Guest. **Who's Playing** also manages names; the ✕
+   beside a name removes that player and their stars, after a confirmation.
+   No passwords — profiles and stars live in `localStorage` on this device
+   only and do not sync between devices.
+2. Open a game from its desktop icon or the Start menu. Icons move:
+   drag them on a computer, or **press and hold** (~half a second) to lift
+   one on a phone, drag, and release to drop it with a light snap — a
+   normal tap still opens, and scrolling the icon grid is never hijacked.
+   Phone and computer layouts are remembered separately;
+   **Start → Reset icon layout** tidies both back to the grid. Windows:
+   they drag by their title bar, resize from the bottom-right corner, and
+   maximize/restore with the ▢ button (or double-click the title bar).
+   Closing a window forgets its maximized/resized/dragged geometry —
+   reopening always lands at the default size and spot (icon
+   positions still persist). Every
+   window opens at its full content height, and
    always stays above the taskbar; taller content scrolls inside, so every
    control is reachable. On a phone windows open as windows — about 94%
    wide and 80% of the desktop height, centered with desktop visible
@@ -45,7 +56,9 @@ ready for GitHub Pages as-is.
    from a solved board so they are always solvable, and par is the true
    optimal solution from a solver. **Hint** rings one tap from a
    best-possible finish (counted), **Tips** teaches chasing the lights down,
-   **Reset** restarts the same puzzle, **New puzzle** deals another.
+   **Reset** restarts the same puzzle, **New puzzle** deals another. The HUD
+   shows your best (fewest moves, then fewest hints) and last solve per
+   lane; guests chase a session best.
 5. **Runner** (playable): one-button arcade in three mechanics —
    **Flip** (tap to reverse gravity, run on the ceiling), **Jump** (tap
    to jump pillars; some ceiling blocks punish jumping — run under
@@ -67,8 +80,9 @@ ready for GitHub Pages as-is.
 6. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
    Lights Out solve = 1, within par + 3 moves = 2, par or better with no
    hints = 3. Runner stars by the distance thresholds above. Best stars
-   per level/lane/board (and Runner best distance) are saved per player;
-   guest play earns no saved stars. Nothing is locked; stars are for
+   per level/lane/board are saved per player, along with beat-your-best
+   records (Rover chips/bumps, Lights Out moves, Runner distance) and last
+   results; guest play earns no saved stars or bests, only session bests. Nothing is locked; stars are for
    chasing. The **Leaderboard** window shows family totals plus Rover
    per-level, Lights Out per-lane, and Runner per-mechanic-and-lane
    breakdowns.
@@ -164,7 +178,7 @@ node --check games/runner.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
-node tests/window-css.mjs # window fit/taskbar, player removal, music + theme checks
+node tests/window-css.mjs # window fit/reset, who's-playing picker, music + theme checks
 python3 -m http.server    # then open http://localhost:8000
 ```
 

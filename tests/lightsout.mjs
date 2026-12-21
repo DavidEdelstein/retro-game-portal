@@ -3,7 +3,7 @@
 // remaining optimal distance by one, and star rules match the UI text.
 import {
   LANES, generatePuzzle, solveBoard, applyTap, affected,
-  litCount, emptyBoard, starCount
+  litCount, emptyBoard, starCount, isBetterLights
 } from '../games/lightsout.js';
 
 let failed = 0;
@@ -99,6 +99,13 @@ check('stars: par + no hints = 3', starCount(5, 5, 0) === 3 && starCount(4, 5, 0
 check('stars: par with hints = 2', starCount(5, 5, 1) === 2);
 check('stars: par+3 = 2, par+4 = 1',
   starCount(8, 5, 0) === 2 && starCount(9, 5, 0) === 1);
+// Beat-your-best: fewest moves, then fewest hints.
+check('lights best: fewer moves wins, equal moves fewer hints wins',
+  isBetterLights({ moves: 4, hints: 2 }, { moves: 5, hints: 0 }) &&
+  isBetterLights({ moves: 5, hints: 0 }, { moves: 5, hints: 1 }) &&
+  !isBetterLights({ moves: 5, hints: 1 }, { moves: 5, hints: 1 }) &&
+  !isBetterLights({ moves: 6, hints: 0 }, { moves: 5, hints: 2 }) &&
+  isBetterLights({ moves: 9, hints: 3 }, null));
 check('lanes are Starter/Easy/Medium/Hard at 3/3/4/5',
   LANES.map(l => l.id).join(',') === 'starter,easy,medium,hard' &&
   LANES.map(l => l.size).join(',') === '3,3,4,5');

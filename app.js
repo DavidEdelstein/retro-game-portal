@@ -1,7 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner-tuning';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner-tuning';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner-tuning';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-icon-longpress';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-icon-longpress';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-icon-longpress';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -694,6 +694,7 @@ function updateMusicBtn() {
 document.getElementById('music-btn').addEventListener('click', () => openWindow('music'));
 
 // ---------- Window manager ----------
+const GAME_IDS = ['rover', 'lights', 'runner'];
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
@@ -732,14 +733,15 @@ function clampWindow(win) {
   win.style.top = top + 'px';
 }
 
-// Fit-on-open: every desktop open (first open and every reopen) sizes the
-// window to its full natural content height at its current width, so no
-// window ever opens as a sliver that needs a manual resize. The user's
-// dragged position and width are preserved; only the height is refit, and
-// the position is clamped so the window stays above the taskbar and its
-// title bar stays reachable. Phone and maximized windows are CSS-sized
-// and left untouched. Callers must render dynamic content and unhide the
-// window before this measures it (openWindow does both).
+// Fit-on-open: every desktop open from closed sizes the window to its
+// full natural content height at its default width, so no window ever
+// opens as a sliver that needs a manual resize. Closing a window resets
+// its geometry (see closeWindow), so a reopened window is never still
+// maximized, resized, or dragged off to where it was left. Within one
+// open session, dragging/resizing/maximizing work as usual. Phone and
+// maximized windows are CSS-sized and left untouched. Callers must
+// render dynamic content and unhide the window before this measures it
+// (openWindow does both).
 function fitWindowToContent(win) {
   if (win.hidden || isPhone() || win.classList.contains('maximized')) return;
   const areaH = desktopHeight();
@@ -757,9 +759,9 @@ function fitWindowToContent(win) {
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
   win.style.height = height + 'px';
-  // Preserve the dragged position, clamped: at least 140px of title bar
-  // reachable horizontally, and the whole window above the taskbar when
-  // it fits (otherwise pinned to the top margin).
+  // Clamp the placed position: at least 140px of title bar reachable
+  // horizontally, and the whole window above the taskbar when it fits
+  // (otherwise pinned to the top margin).
   const rect = win.getBoundingClientRect();
   const left = Math.max(-(rect.width - 140),
     Math.min(window.innerWidth - 140, rect.left));
@@ -778,8 +780,9 @@ function clearInlineGeometry(win) {
 function placeWindow(win) {
   const state = winState.get(win.id);
   if (isPhone()) {
-    // Phone windows open windowed (94% x ~80%, CSS-sized). First phone
-    // open drops stale desktop geometry; reopen preserves the user's
+    // Phone windows open windowed (94% x ~80%, CSS-sized). Opening from
+    // closed drops any stale geometry so the CSS default size/spot
+    // applies; refocusing an already-open window keeps the user's
     // dragged position and resized vars, clamped above the taskbar.
     if (!state.phonePlaced) {
       state.phonePlaced = true;
@@ -801,9 +804,33 @@ function placeWindow(win) {
       win.style.top = (18 + cascade) + 'px';
     }
   }
-  // First open and reopen alike: refit height to content. On a phone
-  // this returns immediately and CSS pins the window above the taskbar.
+  // Opening from closed (and refocusing) refits height to content. On
+  // a phone this returns immediately and CSS sizes the window.
   fitWindowToContent(win);
+}
+
+// Closing forgets geometry: maximized/resized/dragged state belongs to
+// one open session only (David Dec 21). Reopening always lands at the
+// default size and spot, ready to maximize again. Desktop icon
+// positions are separate and still persist.
+function resetWindowGeometry(win) {
+  const state = winState.get(win.id);
+  win.classList.remove('maximized');
+  clearInlineGeometry(win);
+  if (state) {
+    state.placed = false;
+    state.phonePlaced = false;
+    state.prevRect = null;
+  }
+  updateMaxButton(win);
+}
+function updateMaxButton(win) {
+  const btn = win.querySelector('.win-max');
+  if (!btn) return;
+  const maxed = win.classList.contains('maximized');
+  btn.textContent = maxed ? '❐' : '▢';
+  btn.setAttribute('aria-label', (maxed ? 'Restore ' : 'Maximize ') + win.dataset.title);
+  btn.title = maxed ? 'Restore' : 'Maximize';
 }
 
 function toggleMaximize(id) {
@@ -824,13 +851,7 @@ function toggleMaximize(id) {
     };
     win.classList.add('maximized');
   }
-  const btn = win.querySelector('.win-max');
-  if (btn) {
-    const maxed = win.classList.contains('maximized');
-    btn.textContent = maxed ? '❐' : '▢';
-    btn.setAttribute('aria-label', (maxed ? 'Restore ' : 'Maximize ') + win.dataset.title);
-    btn.title = maxed ? 'Restore' : 'Maximize';
-  }
+  updateMaxButton(win);
   focusWindow(id);
 }
 
@@ -852,6 +873,7 @@ document.querySelectorAll('.window').forEach((win, index) => {
   handle.title = 'Drag to resize';
   handle.setAttribute('aria-hidden', 'true');
   win.appendChild(handle);
+  if (GAME_IDS.includes(id)) createPlayerChrome(win, id);
   win.querySelector('.win-close').addEventListener('click', () => closeWindow(id));
   win.addEventListener('pointerdown', () => focusWindow(id));
   makeDraggable(win);
@@ -866,6 +888,7 @@ function focusWindow(id) {
 function openWindow(id) {
   const win = windows.get(id);
   if (!win) return;
+  const wasHidden = win.hidden;
   win.hidden = false;
   // Render dynamic content before measuring, or an empty window body
   // gets measured as a title-bar-height sliver and stays that way.
@@ -878,14 +901,24 @@ function openWindow(id) {
   if (id === 'runner') ensureRunnerMounted();
   placeWindow(win);
   focusWindow(id);
-  // Runner: autofocus the stage so Space/arrows work without a click.
-  if (id === 'runner' && runnerApi) runnerApi.focusStage();
+  // Games ask who's playing on every open from closed (not on taskbar
+  // refocus, not per level/run), so stars and bests land on the right
+  // kid. The title-bar player chip reopens the picker mid-session.
+  if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);
+  // Runner: autofocus the stage so Space/arrows work without a click,
+  // once the who's-playing picker has been answered.
+  if (id === 'runner' && runnerApi && !playerGateOpen(id)) runnerApi.focusStage();
   document.getElementById('start-menu').hidden = true;
 }
 function closeWindow(id) {
   const win = windows.get(id);
   if (id === 'runner' && runnerApi) runnerApi.pause();
-  if (win) win.hidden = true;
+  if (id === 'rover' && roverApi) roverApi.pause();
+  hidePlayerGate(id);
+  if (win) {
+    win.hidden = true;
+    resetWindowGeometry(win); // reopen at default size/spot, never maximized
+  }
   renderTaskButtons();
 }
 function renderTaskButtons() {
@@ -998,17 +1031,23 @@ document.addEventListener('click', e => {
   if (!startMenu.hidden && !e.target.closest('#start-menu')) startMenu.hidden = true;
 });
 
-// ---------- Movable desktop icons ----------
-// Desktop only: drag an icon like a real desktop; a plain click still
-// opens it (drag starts past a small movement threshold, and the click
-// after a drag is swallowed). Positions persist in the store, clamp
-// inside the desktop above the taskbar, and snap lightly on drop.
-// Phones keep the tap-to-open grid; saved spots return on desktop.
+// ---------- Movable icons ----------
+// Desktop: drag an icon like a real desktop; a plain click still opens
+// it (drag starts past a small movement threshold, and the click after
+// a drag is swallowed). Phone: a normal tap opens, scrolling the icon
+// grid stays free, and press-and-hold (~450ms) lifts the icon so it
+// can be dragged; releasing drops it with the same light snap. Phone
+// and desktop positions persist separately, so arranging one never
+// scrambles the other. Positions clamp inside the desktop above the
+// taskbar.
 const desktopEl = document.getElementById('desktop');
 const iconsEl = document.getElementById('icons');
 const iconEls = [...iconsEl.querySelectorAll('.icon')];
 const ICON_SNAP = 8;
+const ICON_LONG_PRESS_MS = 450;
+const ICON_LONG_PRESS_SLOP = 10; // px of movement that cancels the hold
 let suppressIconClickUntil = 0;
+const iconPosKey = () => isPhone() ? 'iconPosPhone' : 'iconPos';
 
 function clampIconPos(el, x, y) {
   return {
@@ -1039,27 +1078,30 @@ function exitFreeform() {
   iconEls.forEach(el => { el.style.left = ''; el.style.top = ''; });
 }
 function applySavedIconPos() {
-  const saved = store.iconPos;
-  if (isPhone() || !saved || !Object.keys(saved).length) return;
+  const saved = store[iconPosKey()];
+  if (!saved || !Object.keys(saved).length) { exitFreeform(); return; }
   enterFreeform();
   iconEls.forEach(el => {
     const pos = saved[el.dataset.open];
     if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y))
       placeIcon(el, pos.x, pos.y);
+    else placeIcon(el, parseFloat(el.style.left) || 0,
+      parseFloat(el.style.top) || 0); // re-clamp to current size
   });
 }
 function persistIconPos() {
-  store.iconPos = {};
+  const saved = {};
   iconEls.forEach(el => {
-    store.iconPos[el.dataset.open] = {
+    saved[el.dataset.open] = {
       x: Math.round(parseFloat(el.style.left) || 0),
       y: Math.round(parseFloat(el.style.top) || 0),
     };
   });
+  store[iconPosKey()] = saved;
   save();
 }
 iconEls.forEach(el => {
-  el.title = 'Click to open · drag to move';
+  el.title = 'Tap to open · drag to move (phone: press and hold)';
   // Swallow the click that follows a drag so dropping never opens.
   el.addEventListener('click', e => {
     if (Date.now() < suppressIconClickUntil) {
@@ -1067,31 +1109,57 @@ iconEls.forEach(el => {
       e.stopPropagation();
     }
   }, true);
+  // A phone long-press must lift the icon, not open a context menu.
+  el.addEventListener('contextmenu', e => { if (isPhone()) e.preventDefault(); });
   el.addEventListener('pointerdown', e => {
-    if (isPhone() || e.button !== 0) return;
+    if (e.button !== 0 || e.isPrimary === false) return;
+    const phone = isPhone();
+    const pointerId = e.pointerId;
     const startX = e.clientX, startY = e.clientY;
-    let dragging = false, origin = null;
+    let dragging = false, cancelled = false, origin = null, holdTimer = null;
+    const beginDrag = () => {
+      dragging = true;
+      enterFreeform();
+      origin = {
+        x: parseFloat(el.style.left) || 0,
+        y: parseFloat(el.style.top) || 0,
+      };
+      el.classList.add('dragging');
+      if (phone) {
+        el.classList.add('lifted'); // scale + shadow cue
+        try { navigator.vibrate && navigator.vibrate(15); } catch (err) { /* no haptics */ }
+      }
+      try { el.setPointerCapture(pointerId); } catch (err) { /* already released */ }
+    };
+    // Once lifted, the drag owns the touch: no grid scroll underneath.
+    // Before the lift nothing is prevented, so scrolling stays free.
+    const touchMove = ev => { if (dragging) ev.preventDefault(); };
     const move = ev => {
+      if (ev.pointerId !== pointerId || cancelled) return;
       const dx = ev.clientX - startX, dy = ev.clientY - startY;
       if (!dragging) {
+        if (phone) {
+          // Moving before the hold lands means scroll/tap, not drag.
+          if (Math.hypot(dx, dy) > ICON_LONG_PRESS_SLOP) {
+            cancelled = true;
+            if (holdTimer) clearTimeout(holdTimer);
+          }
+          return;
+        }
         if (Math.hypot(dx, dy) < 6) return; // still a click
-        dragging = true;
-        enterFreeform();
-        origin = {
-          x: parseFloat(el.style.left) || 0,
-          y: parseFloat(el.style.top) || 0,
-        };
-        el.classList.add('dragging');
-        el.setPointerCapture(ev.pointerId);
+        beginDrag();
       }
+      ev.preventDefault();
       placeIcon(el, origin.x + dx, origin.y + dy);
     };
-    const up = () => {
+    const finish = () => {
+      if (holdTimer) clearTimeout(holdTimer);
       el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
-      if (!dragging) return;
-      el.classList.remove('dragging');
+      el.removeEventListener('pointerup', finish);
+      el.removeEventListener('pointercancel', finish);
+      el.removeEventListener('touchmove', touchMove);
+      if (!dragging) return; // plain tap/click: opens as usual
+      el.classList.remove('dragging', 'lifted');
       // Light snap-to-grid, then clamp so it can never hide under
       // the taskbar or off the desktop edge.
       placeIcon(el,
@@ -1100,21 +1168,33 @@ iconEls.forEach(el => {
       persistIconPos();
       suppressIconClickUntil = Date.now() + 350;
     };
+    if (phone) {
+      holdTimer = setTimeout(() => { if (!cancelled) beginDrag(); },
+        ICON_LONG_PRESS_MS);
+    }
     el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('touchmove', touchMove, { passive: false });
   });
 });
 document.getElementById('reset-icons').addEventListener('click', () => {
   delete store.iconPos;
+  delete store.iconPosPhone;
   save();
   exitFreeform(); // back to the tidy wrapping grid
   startMenu.hidden = true;
   beep('tap');
 });
+let iconsWerePhone = isPhone();
 window.addEventListener('resize', () => {
-  if (isPhone()) { if (iconsEl.classList.contains('freeform')) exitFreeform(); }
-  else applySavedIconPos(); // re-clamp saved spots to the new size
+  const phone = isPhone();
+  if (phone !== iconsWerePhone) {
+    // Crossing phone/desktop: each form factor keeps its own layout.
+    iconsWerePhone = phone;
+    exitFreeform();
+  }
+  applySavedIconPos(); // restore + re-clamp saved spots to the new size
 });
 applySavedIconPos();
 function tickClock() {
@@ -1124,6 +1204,223 @@ function tickClock() {
 }
 tickClock();
 setInterval(tickClock, 20000);
+
+// ---------- Who's playing: picker on game open + title-bar chip ----------
+// Kids share one device, so a game opened from closed asks who's
+// playing before stars/bests can land on the wrong name. Dismissal is
+// per window-open only: close and reopen asks again; levels and runs
+// inside one open session never re-ask. The small player chip in each
+// game title bar switches player mid-session. With no profiles yet the
+// prompt is a non-blocking bar (add a name, or play as Guest) instead
+// of an overlay.
+function safeColor(color) {
+  return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#7d3c98';
+}
+function createPlayerChrome(win, id) {
+  const bar = win.querySelector('.titlebar');
+  const btns = win.querySelector('.win-btns');
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'player-chip';
+  chip.dataset.playerChip = id;
+  chip.setAttribute('aria-expanded', 'false');
+  chip.onclick = () => {
+    const prompt = win.querySelector('.player-prompt');
+    if (playerGateOpen(id) || (prompt && !prompt.hidden)) dismissPlayerGate(id);
+    else showPlayerGate(id, { focusPrompt: true });
+  };
+  bar.insertBefore(chip, btns);
+  const prompt = document.createElement('div');
+  prompt.className = 'player-prompt';
+  prompt.hidden = true;
+  win.insertBefore(prompt, win.querySelector('.window-body'));
+  const gate = document.createElement('div');
+  gate.className = 'player-gate';
+  gate.hidden = true;
+  gate.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); dismissPlayerGate(id); }
+  });
+  win.appendChild(gate);
+  updatePlayerChip(win);
+}
+function updatePlayerChip(win) {
+  const chip = win.querySelector('.player-chip');
+  if (!chip) return;
+  const p = currentProfile();
+  chip.innerHTML = p
+    ? `<span class="player-chip-dot" style="background:${safeColor(p.color)}" aria-hidden="true">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span>` +
+      `<span class="player-chip-name">${escapeHtml(p.name)}</span><span aria-hidden="true">▾</span>`
+    : `<span aria-hidden="true">👤</span><span class="player-chip-name">Guest</span><span aria-hidden="true">▾</span>`;
+  chip.title = p ? `Playing as ${p.name} — tap to switch player`
+    : 'Playing as Guest — tap to pick a player';
+  chip.setAttribute('aria-label', chip.title);
+}
+function renderPlayerChrome() {
+  GAME_IDS.forEach(id => {
+    const win = windows.get(id);
+    if (win) updatePlayerChip(win);
+  });
+}
+function playerGateOpen(id) {
+  const win = windows.get(id);
+  const gate = win && win.querySelector('.player-gate');
+  return !!gate && !gate.hidden;
+}
+function showPlayerGate(id, opts = {}) {
+  const win = windows.get(id);
+  if (!win) return;
+  if (id === 'runner' && runnerApi) runnerApi.pause();
+  if (id === 'rover' && roverApi) roverApi.pause();
+  renderPlayerChrome();
+  const gate = win.querySelector('.player-gate');
+  const prompt = win.querySelector('.player-prompt');
+  const chip = win.querySelector('.player-chip');
+  if (!store.profiles.length) {
+    // No profiles: prompt to add one, but never block the game.
+    gate.hidden = true;
+    renderPlayerPrompt(id);
+    prompt.hidden = false;
+    if (chip) chip.setAttribute('aria-expanded', 'true');
+    if (opts.focusPrompt) {
+      const input = prompt.querySelector('input');
+      if (input) input.focus();
+    }
+    return;
+  }
+  prompt.hidden = true;
+  renderPlayerGate(id);
+  gate.hidden = false;
+  if (chip) chip.setAttribute('aria-expanded', 'true');
+  const first = gate.querySelector('.play-as-current, .player-gate-chip');
+  if (first) first.focus({ preventScroll: true });
+}
+function hidePlayerGate(id) {
+  const win = windows.get(id);
+  if (!win) return;
+  const gate = win.querySelector('.player-gate');
+  const prompt = win.querySelector('.player-prompt');
+  const chip = win.querySelector('.player-chip');
+  if (gate) gate.hidden = true;
+  if (prompt) prompt.hidden = true;
+  if (chip) chip.setAttribute('aria-expanded', 'false');
+}
+function dismissPlayerGate(id) {
+  hidePlayerGate(id);
+  if (id === 'runner' && runnerApi) runnerApi.focusStage();
+}
+function choosePlayer(playerId, gameId) {
+  setCurrentPlayer(playerId);
+  beep('tap');
+  dismissPlayerGate(gameId);
+}
+function playerChipButton(p, gameId) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'player-btn player-gate-chip' +
+    (p && p.id === store.currentId ? ' current' : '') +
+    (!p && !store.currentId ? ' current' : '');
+  b.setAttribute('aria-pressed',
+    String(p ? p.id === store.currentId : !store.currentId));
+  b.innerHTML = p
+    ? `<span class="avatar" style="background:${safeColor(p.color)}">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span>` +
+      `<span class="player-gate-name">${escapeHtml(p.name)}</span>` +
+      `<span class="muted">★ ${totalStars(p)}</span>` +
+      (p.id === store.currentId ? '<span aria-hidden="true">✓</span>' : '')
+    : `<span class="avatar guest-avatar" aria-hidden="true">👤</span>` +
+      `<span class="player-gate-name">Guest</span>` +
+      `<span class="muted">no saved stars</span>` +
+      (!store.currentId ? '<span aria-hidden="true">✓</span>' : '');
+  b.onclick = () => choosePlayer(p ? p.id : null, gameId);
+  return b;
+}
+function addPlayerForm(gameId, placeholder) {
+  const form = document.createElement('form');
+  form.className = 'add-player player-gate-add';
+  form.innerHTML =
+    `<input type="text" maxlength="20" placeholder="${placeholder}" aria-label="New player name">` +
+    `<button type="submit">＋ Add player</button>`;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = form.querySelector('input').value.trim();
+    if (!name) return;
+    const profile = addPlayer(name);
+    beep('win');
+    choosePlayer(profile.id, gameId);
+  });
+  return form;
+}
+function renderPlayerGate(id) {
+  const win = windows.get(id);
+  const gate = win.querySelector('.player-gate');
+  const current = currentProfile();
+  gate.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'player-gate-card';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', "Who's playing?");
+  const head = document.createElement('div');
+  head.className = 'player-gate-head';
+  head.innerHTML = `<b>Who's playing?</b>` +
+    `<span>Pick your name so stars and bests save to the right person.</span>`;
+  card.appendChild(head);
+  if (current) {
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'play-as-current';
+    play.textContent = `▶ Play as ${current.name}`;
+    play.onclick = () => choosePlayer(current.id, id);
+    card.appendChild(play);
+  }
+  const grid = document.createElement('div');
+  grid.className = 'player-gate-grid';
+  store.profiles.forEach(p => grid.appendChild(playerChipButton(p, id)));
+  grid.appendChild(playerChipButton(null, id)); // Guest
+  card.appendChild(grid);
+  card.appendChild(addPlayerForm(id, 'New player name'));
+  gate.appendChild(card);
+}
+function renderPlayerPrompt(id) {
+  const win = windows.get(id);
+  const prompt = win.querySelector('.player-prompt');
+  prompt.innerHTML =
+    `<span class="player-prompt-text">👤 Playing as <b>Guest</b> — add a name ` +
+    `to save stars and bests, or just play.</span>`;
+  prompt.appendChild(addPlayerForm(id, 'Your name'));
+  const guest = document.createElement('button');
+  guest.type = 'button';
+  guest.className = 'player-prompt-guest';
+  guest.textContent = 'Play as Guest';
+  guest.onclick = () => choosePlayer(null, id);
+  prompt.appendChild(guest);
+}
+function addPlayer(name) {
+  const profile = {
+    id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
+    name,
+    color: COLORS[store.profiles.length % COLORS.length],
+    stars: { rover: {}, lights: {}, runner: {} },
+    bests: { rover: {}, lights: {}, runner: {} }
+  };
+  store.profiles.push(profile);
+  return profile;
+}
+function setCurrentPlayer(playerId) {
+  store.currentId = store.profiles.some(p => p.id === playerId) ? playerId : null;
+  save();
+  syncPlayerUI();
+}
+function syncPlayerUI() {
+  updateTray();
+  renderPlayerChrome();
+  // Every game's stars/bests/HUD belong to whoever is playing now.
+  if (roverApi) roverApi.refresh();
+  if (lightsApi) lightsApi.refresh();
+  if (runnerApi) runnerApi.refresh();
+  const playersWin = windows.get('players');
+  if (playersWin && !playersWin.hidden) renderPlayers();
+  const boardWin = windows.get('leaderboard');
+  if (boardWin && !boardWin.hidden) renderLeaderboard();
+}
 
 // ---------- Profiles ----------
 function updateTray() {
@@ -1152,7 +1449,7 @@ function renderPlayers() {
     b.innerHTML = `<span class="avatar" style="background:${p.color}">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span>
       <span>${escapeHtml(p.name)}</span><span class="muted">★ ${totalStars(p)}</span>`;
     b.onclick = () => {
-      store.currentId = p.id; save(); updateTray(); renderPlayers(); beep('tap');
+      setCurrentPlayer(p.id); renderPlayers(); beep('tap');
     };
     row.appendChild(b);
     const remove = document.createElement('button');
@@ -1167,8 +1464,7 @@ function renderPlayers() {
       if (!window.confirm(`Remove ${p.name}? Their stars will be deleted too.`)) return;
       store.profiles = store.profiles.filter(other => other.id !== p.id);
       if (store.currentId === p.id) store.currentId = null; // back to Guest
-      save(); updateTray(); renderPlayers();
-      if (windows.get('leaderboard')) renderLeaderboard();
+      save(); syncPlayerUI(); renderPlayers();
     };
     row.appendChild(remove);
     list.appendChild(row);
@@ -1178,16 +1474,9 @@ function renderPlayers() {
     const input = root.querySelector('input');
     const name = input.value.trim();
     if (!name) return;
-    const profile = {
-      id: 'p' + Date.now().toString(36),
-      name,
-      color: COLORS[store.profiles.length % COLORS.length],
-      stars: { rover: {}, lights: {}, runner: {} },
-      bests: { runner: {} }
-    };
-    store.profiles.push(profile);
-    store.currentId = profile.id;
-    save(); updateTray(); renderPlayers(); beep('win');
+    const profile = addPlayer(name);
+    setCurrentPlayer(profile.id);
+    renderPlayers(); beep('win');
   });
 }
 function escapeHtml(s) {
@@ -1211,7 +1500,8 @@ function renderLeaderboard() {
   LEVELS.forEach(l => {
     html += `<tr><td>${l.name}</td>` + ranked.map(p => {
       const st = ((p.stars || {}).rover || {})[l.id] || 0;
-      return `<td>${st ? '★'.repeat(st) : '—'}</td>`;
+      const best = (((p.bests || {}).rover) || {})[l.id]?.best;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">${best.chips} chips · ${best.bumps} bump${best.bumps === 1 ? '' : 's'}</span>` : ''}</td>`;
     }).join('') + '</tr>';
   });
   html += '</table><h3>Lights Out — best stars per lane</h3><table class="board-table"><tr><th>Lane</th>' +
@@ -1219,7 +1509,8 @@ function renderLeaderboard() {
   LANES.forEach(l => {
     html += `<tr><td>${l.name} ${l.size}×${l.size}</td>` + ranked.map(p => {
       const st = ((p.stars || {}).lights || {})[l.id] || 0;
-      return `<td>${st ? '★'.repeat(st) : '—'}</td>`;
+      const best = (((p.bests || {}).lights) || {})[l.id]?.best;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">best ${best.moves} moves</span>` : ''}</td>`;
     }).join('') + '</tr>';
   });
   html += '</table><h3>Runner — best stars and distance per mechanic and lane</h3><table class="board-table"><tr><th>Board</th>' +
@@ -1232,7 +1523,7 @@ function renderLeaderboard() {
       return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` ${best}m` : ''}</td>`;
     }).join('') + '</tr>';
   }));
-  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Everything is always open — stars are for chasing, not gating.</p>';
+  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Every game also tracks your own best and last result — beat your best. Everything is always open — stars are for chasing, not gating.</p>';
   root.innerHTML = html;
 }
 
@@ -1241,49 +1532,80 @@ function renderLeaderboard() {
 // empty (interrupted load, mixed cached assets), opening the window
 // mounts the game instead of showing an empty body.
 let roverMounted = false;
+let roverApi = null;
+function playerKey() {
+  const p = currentProfile();
+  return p ? p.id : 'guest';
+}
 function ensureRoverMounted() {
   const root = document.getElementById('rover-root');
-  if (roverMounted && root.childElementCount) return;
+  if (roverMounted && root.childElementCount) { roverApi.refresh(); return; }
   roverMounted = true;
-  mountRover(root, {
-  getStars(levelId) {
-    const p = currentProfile();
-    return p ? ((p.stars.rover || {})[levelId] || 0) : 0;
-  },
-  saveStars(levelId, stars) {
-    const p = currentProfile();
-    if (!p) return;
-    if (!p.stars.rover) p.stars.rover = {};
-    if (stars > (p.stars.rover[levelId] || 0)) {
-      p.stars.rover[levelId] = stars;
+  roverApi = mountRover(root, {
+    playerKey,
+    getStars(levelId) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).rover || {})[levelId] || 0) : 0;
+    },
+    // Beat-your-best record per level: { best, last }, each
+    // { stars, chips, bumps }. Guest records live in the module.
+    getBest(levelId) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).rover) || {})[levelId] || null) : null;
+    },
+    saveResult(levelId, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.rover) p.stars.rover = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.rover) p.bests.rover = {};
+      if (result.stars > (p.stars.rover[levelId] || 0))
+        p.stars.rover[levelId] = result.stars;
+      const record = p.bests.rover[levelId] || {};
+      record.last = result;
+      if (!record.best || isBetter(result, record.best)) record.best = result;
+      p.bests.rover[levelId] = record;
       save();
-    }
-  },
+    },
     beep
   });
 }
 
 // ---------- Lights Out ----------
 let lightsMounted = false;
+let lightsApi = null;
 function ensureLightsMounted() {
   const root = document.getElementById('lights-root');
-  if (lightsMounted && root.childElementCount) return;
+  if (lightsMounted && root.childElementCount) { lightsApi.refresh(); return; }
   lightsMounted = true;
-  mountLightsOut(root, {
-  getStars(laneId) {
-    const p = currentProfile();
-    return p ? (((p.stars || {}).lights || {})[laneId] || 0) : 0;
-  },
-  saveStars(laneId, stars) {
-    const p = currentProfile();
-    if (!p) return; // guest play earns no saved stars
-    if (!p.stars) p.stars = {};
-    if (!p.stars.lights) p.stars.lights = {};
-    if (stars > (p.stars.lights[laneId] || 0)) {
-      p.stars.lights[laneId] = stars;
+  lightsApi = mountLightsOut(root, {
+    playerKey,
+    getStars(laneId) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).lights || {})[laneId] || 0) : 0;
+    },
+    // Beat-your-best record per lane: { best, last }, each
+    // { moves, hints, stars }. Guest records live in the module.
+    getBest(laneId) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).lights) || {})[laneId] || null) : null;
+    },
+    saveResult(laneId, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.lights) p.stars.lights = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.lights) p.bests.lights = {};
+      if (result.stars > (p.stars.lights[laneId] || 0))
+        p.stars.lights[laneId] = result.stars;
+      const record = p.bests.lights[laneId] || {};
+      record.last = result;
+      if (!record.best || isBetter(result, record.best)) record.best = result;
+      p.bests.lights[laneId] = record;
       save();
-    }
-  },
+    },
     beep
   });
 }
@@ -1295,10 +1617,7 @@ function ensureRunnerMounted() {
   if (runnerMounted && root.childElementCount) { runnerApi.refresh(); return; }
   runnerMounted = true;
   runnerApi = mountRunner(root, {
-    playerKey() {
-      const p = currentProfile();
-      return p ? p.id : 'guest';
-    },
+    playerKey,
     getBest(k) {
       const p = currentProfile();
       return p ? ((((p.bests || {}).runner) || {})[k] || 0) : 0;
@@ -1328,6 +1647,7 @@ ensureRunnerMounted();
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
 updateTray();
+renderPlayerChrome();
 updateMusicBtn();
 renderTaskButtons();
 if (!store.profiles.length) openWindow('players');

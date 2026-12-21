@@ -142,6 +142,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   text-shadow: 0 1px 3px rgba(20,0,60,.95), 0 0 8px rgba(20,0,60,.6);
   min-height: 78px; border-radius: 8px;
   transition: transform .15s ease;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; /* long-press lifts, no callout menu */
+  touch-action: pan-y; /* phone grid scrolls freely until an icon lifts */
 }
 .icon[data-open="rover"] { --tile: linear-gradient(160deg, #00d5ff, #2456e0); }
 .icon[data-open="lights"] { --tile: radial-gradient(circle at 50% 42%, #3d0a72, #12042e 78%); }
@@ -366,6 +369,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 #start-menu button:hover, #start-menu button:focus-visible {
   background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff;
 }
+.start-hint {
+  padding: 6px 9px 7px; font-size: 12px; font-weight: 700;
+  line-height: 1.35; color: var(--ink); opacity: .85;
+}
 
 /* ---- Shared controls ---- */
 .primary {
@@ -439,6 +446,96 @@ table.board-table tr:nth-child(even) td { background: #fdf0ff; }
   font-weight: 900; padding: 7px 13px; min-height: 44px; font-size: 14px;
   border: 2px solid; border-color: #eafff2 #045c3e #045c3e #eafff2; border-radius: 8px;
   box-shadow: 0 3px 0 rgba(20,0,60,.35), 0 0 12px rgba(0,229,176,.5);
+}
+
+/* ---- Who's playing: title-bar chip, open picker, guest prompt ----
+   Colors ride --paper/--ink/--face and the window --accent pair, so
+   all eleven themes carry the picker without per-theme blocks. */
+.titlebar > span:first-child {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.player-chip {
+  margin-left: auto; flex: none; max-width: 42%;
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 34px; padding: 3px 9px 3px 4px;
+  background: rgba(255,255,255,.2); color: #fff;
+  border: 1.5px solid rgba(255,255,255,.65); border-radius: 999px;
+  font-size: 12.5px; font-weight: 800; line-height: 1;
+  text-shadow: 0 1px 2px rgba(20,0,60,.7);
+}
+.player-chip:active { background: rgba(255,255,255,.38); }
+.player-chip-dot {
+  width: 24px; height: 24px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; font-weight: 900;
+  border: 1.5px solid rgba(255,255,255,.9);
+}
+.player-chip-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.player-gate {
+  position: absolute; left: 0; right: 0; top: 42px; bottom: 0; z-index: 40;
+  display: grid; place-items: start center; overflow-y: auto;
+  padding: 14px 12px;
+  background: rgba(10, 0, 40, .58);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.player-gate[hidden], .player-prompt[hidden] { display: none; }
+.player-gate-card {
+  width: min(520px, 100%);
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0,0,0,.55), 0 0 24px rgba(255,255,255,.18);
+  padding: 14px;
+}
+.player-gate-head { display: grid; gap: 2px; margin-bottom: 10px; }
+.player-gate-head b { font-size: 19px; }
+.player-gate-head span { font-size: 13px; font-weight: 600; opacity: .85; }
+.play-as-current {
+  width: 100%; min-height: 50px; margin-bottom: 10px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 16px; font-weight: 900;
+  border: 2px solid rgba(255,255,255,.75); border-radius: 10px;
+  box-shadow: 0 3px 0 rgba(20,0,60,.4);
+  text-shadow: 0 1px 2px rgba(20,0,60,.65);
+}
+.player-gate-grid {
+  display: grid; gap: 8px; margin-bottom: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.player-gate-chip { min-height: 54px; }
+.player-gate-name {
+  flex: 1; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.guest-avatar { background: #6b7280; }
+.player-gate-add input { min-height: 44px; }
+.player-prompt {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 7px 10px; font-size: 13px; font-weight: 600;
+  background: var(--face); color: var(--ink);
+  border-bottom: 2px solid var(--accent);
+}
+.player-prompt-text { flex: 1 1 190px; min-width: 0; }
+.player-prompt .player-gate-add { flex: 2 1 230px; }
+.player-prompt-guest {
+  min-height: 44px; padding: 6px 12px; font-weight: 900; font-size: 13.5px;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 8px;
+}
+@media (max-width: 759px) {
+  .player-gate { padding: 8px; }
+  .player-gate-card { padding: 10px; }
+  .player-gate-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+  .player-chip { max-width: 38%; font-size: 12px; }
+}
+html[data-theme="pixel"] .player-gate-card,
+html[data-theme="pixel"] .play-as-current,
+html[data-theme="pixel"] .player-chip,
+html[data-theme="terminal"] .player-gate-card,
+html[data-theme="terminal"] .play-as-current { border-radius: 0; }
+html[data-theme="ink"] .player-chip {
+  background: rgba(0,0,0,.55); border-color: #fff;
 }
 
 /* ---- Rover: mission control ---- */
@@ -2215,10 +2312,11 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
   border-radius: 3px; padding-left: calc(20px + .38em);
 }
 
-/* Movable icons (desktop): once dragged (or restored from saved
-   positions) the icon layer covers the desktop and icons sit at
-   absolute spots, clamped above the taskbar by app.js. The layer
-   itself lets clicks through to the desktop; icons take them. */
+/* Movable icons: once dragged (desktop drag, or phone press-and-hold
+   lift) or restored from saved positions, the icon layer covers the
+   desktop and icons sit at absolute spots, clamped above the taskbar
+   by app.js. The layer itself lets clicks through to the desktop;
+   icons take them. */
 #icons.freeform {
   inset: 0; top: 0; left: 0; transform: none;
   display: block; height: auto; max-height: none; overflow: visible;
@@ -2227,15 +2325,26 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
 #icons.freeform .icon {
   position: absolute; width: 88px; margin: 0; pointer-events: auto;
 }
+.icon.dragging {
+  z-index: 5; cursor: grabbing; transition: none;
+  transform: scale(1.05);
+  border-color: #fff; background: rgba(23,6,58,.78);
+  box-shadow: 0 14px 34px rgba(10,0,40,.65);
+  touch-action: none; /* a lifted icon owns the touch, no scroll fight */
+}
+.icon.dragging .icon-art { animation: none; }
+/* Phone long-press lift: bigger scale + ring so the pickup reads
+   clearly under a thumb, with a short vibration from app.js. */
+.icon.lifted {
+  transform: scale(1.14);
+  outline: 3px solid var(--yellow); outline-offset: 2px;
+  box-shadow: 0 20px 44px rgba(10,0,40,.75), 0 0 22px rgba(255,216,61,.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon.dragging, .icon.lifted { transform: none; }
+}
 @media (min-width: 760px) {
-  .icon { touch-action: none; user-select: none; -webkit-user-select: none; }
-  .icon.dragging {
-    z-index: 5; cursor: grabbing; transition: none;
-    transform: scale(1.05);
-    border-color: #fff; background: rgba(23,6,58,.78);
-    box-shadow: 0 14px 34px rgba(10,0,40,.65);
-  }
-  .icon.dragging .icon-art { animation: none; }
+  .icon { touch-action: none; }
 }
 
 /* ---- Lights Out: sleek orb panel ---- */

@@ -7,6 +7,7 @@ const js = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), 'utf8');
+const rover = readFileSync(new URL('../games/rover.js', import.meta.url), 'utf8');
 const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
@@ -62,8 +63,9 @@ const checks = [
     js.includes('e.stopPropagation(); // removing must never select the player')],
   ['removing the current player returns to guest',
     js.includes('if (store.currentId === p.id) store.currentId = null;')],
-  ['remove re-renders leaderboard when it exists',
-    js.includes("if (windows.get('leaderboard')) renderLeaderboard();")],
+  ['remove syncs tray, chips, games, and visible leaderboard',
+    js.includes('save(); syncPlayerUI(); renderPlayers();') &&
+    js.includes("if (boardWin && !boardWin.hidden) renderLeaderboard();")],
   // Music: per-theme synthesized tracks, lookahead scheduler, clean stop.
   ['eleven per-theme tracks with their tempos',
     ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {', 'retro: {',
@@ -261,19 +263,46 @@ const checks = [
   // Movable icons: drag vs click, persist, clamp, snap, reset.
   ['icon drag uses threshold, pointer capture, and click suppression',
     js.includes('if (Math.hypot(dx, dy) < 6) return; // still a click') &&
-    js.includes('el.setPointerCapture(ev.pointerId);') &&
+    js.includes('el.setPointerCapture(pointerId);') &&
     js.includes('suppressIconClickUntil = Date.now() + 350;')],
-  ['icon drag is desktop-only so phone taps stay taps',
-    js.includes('if (isPhone() || e.button !== 0) return;')],
-  ['icon positions persist and restore from the store',
-    js.includes('store.iconPos[el.dataset.open] = {') &&
-    js.includes('applySavedIconPos();')],
+  ['phone long-press lifts icon after ~450ms with cue and haptic',
+    js.includes('const ICON_LONG_PRESS_MS = 450;') &&
+    js.includes('holdTimer = setTimeout(() => { if (!cancelled) beginDrag(); },') &&
+    js.includes("el.classList.add('lifted'); // scale + shadow cue") &&
+    js.includes('navigator.vibrate && navigator.vibrate(15)') &&
+    css.includes('.icon.lifted {') && css.includes('transform: scale(1.14);')],
+  ['phone tap still opens, scroll not hijacked before lift',
+    js.includes('if (!dragging) return; // plain tap/click: opens as usual') &&
+    js.includes('const ICON_LONG_PRESS_SLOP = 10;') &&
+    js.includes('Moving before the hold lands means scroll/tap, not drag.') &&
+    css.includes('touch-action: pan-y;')],
+  ['lifted drag owns touch, drop snaps, click suppressed',
+    js.includes("el.addEventListener('touchmove', touchMove, { passive: false });") &&
+    js.includes('const touchMove = ev => { if (dragging) ev.preventDefault(); };') &&
+    css.includes('touch-action: none; /* a lifted icon owns the touch, no scroll fight */') &&
+    js.includes('suppressIconClickUntil = Date.now() + 350;')],
+  ['phone long-press does not open a context menu',
+    js.includes("el.addEventListener('contextmenu'") &&
+    css.includes('-webkit-touch-callout: none;')],
+  ['desktop drag unchanged: threshold, no long-press wait',
+    js.includes('if (Math.hypot(dx, dy) < 6) return; // still a click') &&
+    js.includes('if (phone) {\n      holdTimer = setTimeout')],
+  ['icon positions persist per form factor and restore',
+    js.includes("const iconPosKey = () => isPhone() ? 'iconPosPhone' : 'iconPos';") &&
+    js.includes('store[iconPosKey()] = saved;') &&
+    js.includes('applySavedIconPos();') &&
+    js.includes('Crossing phone/desktop: each form factor keeps its own layout.')],
+  ['icon move hint in start menu and readme',
+    html.includes('press and hold an icon to lift it. Tap opens.') &&
+    css.includes('.start-hint {') &&
+    readme.includes('press and hold') && readme.includes('normal tap still opens')],
   ['icons clamp inside the desktop above the taskbar and snap on drop',
     js.includes('desktopEl.clientHeight - el.offsetHeight') &&
     js.includes('const ICON_SNAP = 8;')],
   ['reset icon layout lives in the start menu and clears positions',
     html.includes('id="reset-icons">🧲 Reset icon layout</button>') &&
-    js.includes('delete store.iconPos;') && js.includes('exitFreeform();')],
+    js.includes('delete store.iconPos;') &&
+    js.includes('delete store.iconPosPhone;') && js.includes('exitFreeform();')],
   // Lights Out: real game, not a placeholder.
   ['lights window hosts the game module, placeholder gone',
     html.includes('id="lights-root"') && !html.includes('Lights Out is next') &&
@@ -285,8 +314,8 @@ const checks = [
     lights.includes('Chase the lights down') &&
     lights.includes('within par + 3 moves = ★★')],
   ['lights stars save per lane, guest earns none, totals include lights',
-    js.includes('p.stars.lights[laneId] = stars;') &&
-    js.includes('guest play earns no saved stars') &&
+    js.includes('p.stars.lights[laneId] = result.stars;') &&
+    js.includes('guest play earns no saved stars or bests') &&
     js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'runner');")],
   ['leaderboard breaks down Rover and Lights Out',
     js.includes('Lights Out — best stars per lane') &&
@@ -321,7 +350,7 @@ const checks = [
     js.includes('desktopHeight() - 40, ev.clientY - offY')],
   ['phone window body flexes and scrolls',
     /@media \(max-width: 759px\) \{[\s\S]*?\.window-body \{ flex: 1 1 0; min-height: 0; \}/s.test(css)],
-  ['phone first open clears stale geometry, reopen preserves drag',
+  ['phone open from closed clears stale geometry to CSS default',
     js.includes('function clearInlineGeometry(win)') &&
     /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?if \(!state\.phonePlaced\) \{[\s\S]*?clearInlineGeometry\(win\);[\s\S]*?else clampWindow\(win\);/.test(js)],
   ['phone maximize restore keeps windowed geometry',
@@ -361,11 +390,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for runner',
-    html.includes('styles.css?v=20261221-runner-tuning') &&
-    html.includes('app.js?v=20261221-runner-tuning') &&
-    js.includes('rover.js?v=20261221-runner-tuning') &&
-    js.includes('lightsout.js?v=20261221-runner-tuning')],
+  ['asset version bumped for player gate',
+    html.includes('styles.css?v=20261221-icon-longpress') &&
+    html.includes('app.js?v=20261221-icon-longpress') &&
+    js.includes('rover.js?v=20261221-icon-longpress') &&
+    js.includes('lightsout.js?v=20261221-icon-longpress')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -526,7 +555,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-runner-tuning')],
+    js.includes('runner.js?v=20261221-icon-longpress')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
@@ -538,6 +567,86 @@ const checks = [
     runner.includes('NEW BEST!') && runner.includes('best-flash') &&
     runner.includes('sessionBests') && runner.includes('lastRuns') &&
     js.includes('playerKey()') && css.includes('.hud-chip.best-flash')],
+  // Who's playing (David Dec 21): picker on every game open from
+  // closed, title-bar chip mid-session, guest prompt never blocks.
+  ['who\'s playing picker asks on game open from closed only',
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner'];") &&
+    js.includes('const wasHidden = win.hidden;') &&
+    js.includes('if (wasHidden && GAME_IDS.includes(id)) showPlayerGate(id);') &&
+    js.includes('Dismissal is') && js.includes('per window-open only')],
+  ['picker has play-as-current, every name, guest, and add player',
+    js.includes('▶ Play as ${current.name}') &&
+    js.includes('store.profiles.forEach(p => grid.appendChild(playerChipButton(p, id)));') &&
+    js.includes('grid.appendChild(playerChipButton(null, id)); // Guest') &&
+    js.includes('＋ Add player') && js.includes("head.innerHTML = `<b>Who's playing?</b>`")],
+  ['current player highlighted in picker, names escaped',
+    js.includes("(p.id === store.currentId ? ' current' : '')") &&
+    js.includes('escapeHtml(p.name)') && js.includes('safeColor(p.color)')],
+  ['no profiles: non-blocking guest prompt with add form',
+    js.includes('No profiles: prompt to add one, but never block the game.') &&
+    js.includes('Playing as <b>Guest</b>') &&
+    js.includes("guest.textContent = 'Play as Guest';") &&
+    css.includes('.player-prompt {') && css.includes('.player-prompt[hidden]')],
+  ['title-bar player chip in every game, switches mid-session',
+    js.includes("chip.className = 'player-chip';") &&
+    js.includes('bar.insertBefore(chip, btns);') &&
+    js.includes('tap to switch player') &&
+    css.includes('.player-chip {') && css.includes('.player-chip-name {')],
+  ['player switch refreshes every game HUD and visible boards',
+    js.includes('function setCurrentPlayer(playerId)') &&
+    js.includes('if (roverApi) roverApi.refresh();') &&
+    js.includes('if (lightsApi) lightsApi.refresh();') &&
+    js.includes('if (runnerApi) runnerApi.refresh();')],
+  ['picker pauses runner/rover and owns runner keyboard',
+    js.includes("if (id === 'runner' && runnerApi) runnerApi.pause();") &&
+    js.includes("if (id === 'rover' && roverApi) roverApi.pause();") &&
+    runner.includes("win.querySelector('.player-gate')") &&
+    runner.includes('Space picks a player, it never starts a run')],
+  ['picker styles ride theme variables, phone grid shrinks',
+    css.includes('background: var(--paper); color: var(--ink);') &&
+    css.includes('border: 2px solid var(--accent);') &&
+    css.includes('grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));') &&
+    css.includes('.player-gate[hidden]')],
+  // Window reopen resets (David Dec 21): maximize/resize/drag belong
+  // to one open session; icon positions still persist.
+  ['closing resets maximized, resized, and dragged geometry',
+    js.includes('function resetWindowGeometry(win)') &&
+    js.includes("win.classList.remove('maximized');") &&
+    js.includes('state.placed = false;') &&
+    js.includes('state.phonePlaced = false;') &&
+    js.includes('state.prevRect = null;') &&
+    js.includes('resetWindowGeometry(win); // reopen at default size/spot, never maximized')],
+  ['maximize button icon resets with geometry',
+    js.includes('function updateMaxButton(win)') &&
+    /function resetWindowGeometry\(win\) \{[\s\S]*?updateMaxButton\(win\);/.test(js)],
+  ['icon positions still persist across window resets',
+    js.includes('store[iconPosKey()] = saved;') &&
+    !js.slice(js.indexOf('function resetWindowGeometry'),
+      js.indexOf('function updateMaxButton')).includes('iconPos')],
+  // Beat-your-best everywhere: lights moves, rover chips/bumps,
+  // runner distance (already), guest session records, last results.
+  ['lights beat-your-best: HUD best/last, win comparison, session guest',
+    lights.includes('export function isBetterLights') &&
+    lights.includes('Session best') && lights.includes('Your best') &&
+    lights.includes('Last ${rec?.last ? rec.last.moves') &&
+    lights.includes('New best!</b> Beat your') &&
+    lights.includes('sessionRecords[sessionKey()] = session;') &&
+    js.includes('p.bests.lights[laneId] = record;')],
+  ['rover beat-your-best: HUD best/last chips and bumps, win comparison',
+    rover.includes('export function isBetterRover') &&
+    rover.includes('Session best') && rover.includes('Your best') &&
+    rover.includes('Last ${resultText(rec?.last)}') &&
+    rover.includes('New best!</b> Beat ${resultText(winInfo.prevBest)}') &&
+    rover.includes('sessionRecords[sessionKey()] = session;') &&
+    js.includes('p.bests.rover[levelId] = record;')],
+  ['best records keyed per player so they never leak across kids',
+    lights.includes('`${(hooks.playerKey && hooks.playerKey()) || \'guest\'}|${lane().id}`') &&
+    rover.includes('`${(hooks.playerKey && hooks.playerKey()) || \'guest\'}|${levelId}`') &&
+    js.includes('function playerKey()')],
+  ['leaderboard shows rover chips/bumps and lights best moves',
+    js.includes('${best.chips} chips · ${best.bumps} bump') &&
+    js.includes('best ${best.moves} moves') &&
+    js.includes('beat your best')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
