@@ -6223,7 +6223,13 @@ html[data-theme="retro"] .info-card, html[data-theme="retro"] .info-stats { bord
    board always-fit, sticky stage/actions on phone. Canvas palettes
    ride CSS vars so all twelve themes recolor both games. */
 .breaker, .missile { --board-ratio: 1.3333; --board-max: 1120px; }
-.breaker-main, .missile-main { --split: 64%; }
+/* display:grid is load-bearing (David Dec 21 screenshot): every
+   other game main declares it, and the split-pane columns only
+   apply to a grid. Without it the arcade mains fell back to block
+   flow — board full width, divider horizontal underneath, side
+   panel below — and the canvas overflowed its pane, cropping the
+   paddle/cities zone at the bottom. */
+.breaker-main, .missile-main { --split: 64%; display: grid; gap: 10px; }
 .arcade-game {
   --arcade-bg: #160a33; --arcade-bg2: #3d0a72;
   --arcade-grid: rgba(0,213,255,.18);
@@ -6403,16 +6409,29 @@ html[data-theme="ink"] .arcade-next {
   box-shadow: 0 5px 0 rgba(0,0,0,.6);
 }
 @media (min-width: 760px) {
-  .board-main .arcade-canvas { width: 100%; flex: none; }
+  /* Canvas contain-fit (David Dec 21): width is the smallest of
+     pane width, pane height (minus HUD reserve) x aspect, and the
+     cap — so the FULL 4:3 playfield, paddle/cities included, is
+     always inside the pane. A plain width:100% here (later in the
+     file, same specificity) used to override the split-pane
+     contain formula, making the canvas taller than its pane and
+     cropping the bottom zone behind the overflow-hidden border. */
+  .breaker-main, .missile-main { --hud-reserve: 84px; }
+  .board-main .arcade-canvas {
+    width: min(calc(100% - 6px), 1120px);
+    max-height: calc(100% - var(--hud-reserve));
+    height: auto; aspect-ratio: 4 / 3; flex: none;
+  }
   .board-main .arcade-overlay {
     inset: auto; left: 50%; top: 50%;
     width: min(calc(100% - 6px), 1120px);
     aspect-ratio: 4 / 3; transform: translate(-50%, calc(-50% - 24px));
   }
   @supports (width: 1cqw) {
-    .board-main .arcade-overlay {
+    .board-main .arcade-canvas, .board-main .arcade-overlay {
       width: min(calc(100cqw - 6px),
         calc((100cqh - var(--hud-reserve)) * 1.3333), 1120px);
+      max-height: none;
     }
   }
 }

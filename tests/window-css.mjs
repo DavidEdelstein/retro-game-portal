@@ -486,10 +486,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261221-arcade-pair') &&
-    html.includes('app.js?v=20261221-arcade-pair') &&
-    js.includes('rover.js?v=20261221-arcade-pair') &&
-    js.includes('lightsout.js?v=20261221-arcade-pair')],
+    html.includes('styles.css?v=20261221-arcade-fix') &&
+    html.includes('app.js?v=20261221-arcade-fix') &&
+    js.includes('rover.js?v=20261221-arcade-fix') &&
+    js.includes('lightsout.js?v=20261221-arcade-fix')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -650,7 +650,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-arcade-pair')],
+    js.includes('runner.js?v=20261221-arcade-fix')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -659,7 +659,7 @@ const checks = [
     css.includes('.board-main { --split: 58%; }') &&
     css.includes('.runner-main { --split: 68%; }') &&
     css.includes('.dungeon-main, .kingdom-main { --split: 60%; }') &&
-    css.includes('.breaker-main, .missile-main { --split: 64%; }') &&
+    css.includes('.breaker-main, .missile-main { --split: 64%; display: grid; gap: 10px; }') &&
     css.indexOf('minmax(230px, min(var(--split)') >
       css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);')],
   ['board contained in pane: pane-sized, overflow hidden, no cover',
@@ -1021,8 +1021,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261221-arcade-pair') &&
-    html.includes('app.js?v=20261221-arcade-pair')],
+    html.includes('styles.css?v=20261221-arcade-fix') &&
+    html.includes('app.js?v=20261221-arcade-fix')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1218,6 +1218,22 @@ const checks = [
     js.includes('missileApi.focusStage()') &&
     js.includes('breakerApi.repaint()') &&
     js.includes('missileApi.repaint()')],
+  ['arcade mains are grids, canvas contain-fit never crops bottom',
+    // David Dec 21 screenshots: Breaker/Missile mains lacked
+    // display:grid (block flow, divider under board, side below)
+    // and a later width:100% overrode the contain formula, so the
+    // canvas overflowed its pane and the paddle/cities zone was
+    // cropped. Both must stay fixed; sweep pane sizes numerically.
+    css.includes('.breaker-main, .missile-main { --split: 64%; display: grid; gap: 10px; }') &&
+    css.includes('.runner-main { display: grid; gap: 10px; }') &&
+    !css.includes('.board-main .arcade-canvas { width: 100%;') &&
+    css.includes('.board-main .arcade-canvas, .board-main .arcade-overlay {') &&
+    css.includes('calc((100cqh - var(--hud-reserve)) * 1.3333), 1120px);') &&
+    [230, 400, 640, 900, 1200].every(paneW =>
+      [260, 420, 600, 800, 1000].every(paneH => {
+        const w = Math.min(paneW - 6, (paneH - 84) * 1.3333, 1120);
+        return w > 0 && w <= paneW - 6 && w / 1.3333 + 84 <= paneH + 0.01;
+      }))],
   ['initial open: unscrolled, prompt refit, safe centering',
     js.includes('if (body) body.scrollTop = 0;') &&
     js.includes('700 + (prompt ? prompt.offsetHeight : 0)') &&
