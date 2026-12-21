@@ -56,10 +56,15 @@ unlocks), graduated hints, retro-desktop portal presentation.
 
 ## Arcade (reflex, use sparingly, generous windows)
 16. Snake — classic, speed lanes, walls optional for young lane.
-17. Breakout — paddle + bricks, power-ups, levels.
+17. Breakout — BUILT Dec 21, 2026 as Brick Breaker, sixth portal game:
+    six levels, steel bricks, wide/multi-ball/laser power-ups, three lives,
+    stars per level.
 18. Maze Chase (Pac-Man-like) — pellets, ghosts with simple brains, fruit bonuses.
 19. Frogger-like Crossing — timing lanes, forgiving hitboxes.
-20. Asteroids / Missile Command — aim-and-shoot, wave progression.
+20. Asteroids / Missile Command — Missile Defense BUILT Dec 21, 2026 as
+    seventh portal game: tap-to-intercept blooms with chains, five cities,
+    three bases, waves × Cozy/Normal/Hard, absolute win/lose per wave.
+    Asteroids remains unbuilt.
 
 ## Educational in disguise
 21. Math Tower Defense — answer to power towers (careful: quiz-in-costume risk).

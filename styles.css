@@ -5941,28 +5941,28 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
   /* Fallback first: plain percentage sizing can never collapse.
      Container-unit sizing (pane-height aware) layers on top only
      where supported. */
-  .board-main .board, .board-main .runner-canvas, .board-main .hud {
+  .board-main .board, .board-main .runner-canvas, .board-main .arcade-canvas, .board-main .hud {
     width: min(calc(100% - 6px), var(--board-max, 980px));
     max-height: calc(100% - var(--hud-reserve));
     flex: none;
   }
   .board-main .hud { max-height: calc(var(--hud-reserve) - 27px); }
-  .board-main .runner-overlay {
+  .board-main .runner-overlay, .board-main .arcade-overlay {
     inset: auto; left: 50%; top: 50%;
     width: min(calc(100% - 6px), 1440px);
     aspect-ratio: 2 / 1; transform: translate(-50%, calc(-50% - 24px));
   }
   @supports (width: 1cqw) {
-    .board-main .board, .board-main .runner-canvas, .board-main .hud {
+    .board-main .board, .board-main .runner-canvas, .board-main .arcade-canvas, .board-main .hud {
       width: min(calc(100cqw - 6px),
         calc((100cqh - var(--hud-reserve)) * var(--board-ratio, 1)),
         var(--board-max, 980px));
       max-height: none;
     }
     .board-main .hud { max-height: calc(var(--hud-reserve) - 27px); }
-    .board-main .runner-overlay {
+    .board-main .runner-overlay, .board-main .arcade-overlay {
       width: min(calc(100cqw - 6px),
-        calc((100cqh - var(--hud-reserve)) * 2), 1440px);
+        calc((100cqh - var(--hud-reserve)) * var(--board-ratio, 2)), 1440px);
     }
   }
   .board-main .board-side { padding: 2px 2px 2px 12px; }
@@ -6215,4 +6215,259 @@ html[data-theme="retro"] .info-card, html[data-theme="retro"] .info-stats { bord
   .kingdom-head-meta, .dungeon-floor-meta {
     margin-left: 0; white-space: normal;
   }
+}
+
+/* ===== Arcade pair: Brick Breaker + Missile Defense (David Dec 21) =====
+   Two classic canvas games sharing the portal contracts: compact
+   toolbar + full-width coach, info modal, live-only HUD, split pane,
+   board always-fit, sticky stage/actions on phone. Canvas palettes
+   ride CSS vars so all twelve themes recolor both games. */
+.breaker, .missile { --board-ratio: 1.3333; --board-max: 1120px; }
+.breaker-main, .missile-main { --split: 64%; }
+.arcade-game {
+  --arcade-bg: #160a33; --arcade-bg2: #3d0a72;
+  --arcade-grid: rgba(0,213,255,.18);
+  --arcade-brick1: #00d5ff; --arcade-brick2: #ff2e9a;
+  --arcade-brick3: #ffd83d; --arcade-steel: #8b93a7;
+  --arcade-paddle: #00e5b0; --arcade-ball: #ffffff;
+  --arcade-accent: #ffd83d; --arcade-text: #ffffff;
+  --missile-trail: #ff3860; --missile-shot: #00e5ff;
+  --missile-bloom: #ffd83d; --missile-city: #00e5b0;
+  --missile-base: #ff9a3d; --missile-ground: #00d5ff;
+}
+html[data-theme="sleek"] .arcade-game {
+  --arcade-bg: #0a1420; --arcade-bg2: #123a6e;
+  --arcade-brick1: #00d5ff; --arcade-brick2: #ff3ea5; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #00e5b0; --missile-city: #00e5b0; --missile-ground: #00d5ff;
+}
+html[data-theme="terminal"] .arcade-game {
+  --arcade-bg: #08130c; --arcade-bg2: #123d28;
+  --arcade-grid: rgba(61,220,132,.2);
+  --arcade-brick1: #3ddc84; --arcade-brick2: #ffb000; --arcade-brick3: #e8ffd8;
+  --arcade-paddle: #3ddc84; --arcade-accent: #ffb000;
+  --missile-trail: #ffb000; --missile-shot: #3ddc84;
+  --missile-city: #3ddc84; --missile-ground: #3ddc84;
+}
+html[data-theme="arcade"] .arcade-game {
+  --arcade-bg: #05081f; --arcade-bg2: #1b2456;
+  --arcade-brick1: #00d5ff; --arcade-brick2: #ff2e7e; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #00e676; --missile-city: #00e676; --missile-ground: #ffd83d;
+}
+html[data-theme="cyberdeck"] .arcade-game {
+  --arcade-bg: #050f16; --arcade-bg2: #0c2430;
+  --arcade-grid: rgba(0,229,255,.16);
+  --arcade-brick1: #00e5ff; --arcade-brick2: #ff6a3d; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #00e5ff; --arcade-accent: #ff6a3d;
+  --missile-trail: #ff6a3d; --missile-shot: #00e5ff;
+  --missile-city: #00e5ff; --missile-ground: #00e5ff;
+}
+html[data-theme="retro"] .arcade-game {
+  --arcade-bg: #008080; --arcade-bg2: #3aa6a6;
+  --arcade-grid: rgba(0,0,128,.25);
+  --arcade-brick1: #000080; --arcade-brick2: #ff2e9a; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #ffd83d; --missile-city: #ffffff;
+  --missile-base: #ff9a3d; --missile-ground: #000080;
+}
+html[data-theme="space"] .arcade-game {
+  --arcade-bg: #0b1220; --arcade-bg2: #1a2432;
+  --arcade-grid: rgba(159,216,255,.2);
+  --arcade-brick1: #9fd8ff; --arcade-brick2: #ff9632; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #ffb03a; --missile-city: #ffb03a; --missile-ground: #ffb03a;
+}
+html[data-theme="dungeon"] .arcade-game {
+  --arcade-bg: #1d1409; --arcade-bg2: #3d2f1e;
+  --arcade-grid: rgba(255,176,58,.22);
+  --arcade-brick1: #c98d5f; --arcade-brick2: #ff7a2e; --arcade-brick3: #ffd98a;
+  --arcade-paddle: #ffb03a; --missile-city: #ffd98a; --missile-ground: #c45a04;
+}
+html[data-theme="ocean"] .arcade-game {
+  --arcade-bg: #082a3d; --arcade-bg2: #17455e;
+  --arcade-grid: rgba(42,214,184,.22);
+  --arcade-brick1: #2ad6b8; --arcade-brick2: #ff7a6b; --arcade-brick3: #ffd83d;
+  --arcade-paddle: #2ad6b8; --missile-city: #2ad6b8; --missile-ground: #2ad6b8;
+}
+html[data-theme="ink"] .arcade-game {
+  --arcade-bg: #111111; --arcade-bg2: #2c2c2c;
+  --arcade-grid: rgba(255,255,255,.16);
+  --arcade-brick1: #ffffff; --arcade-brick2: #9a9a9a; --arcade-brick3: #e01e37;
+  --arcade-paddle: #ffffff; --arcade-accent: #e01e37;
+  --missile-trail: #e01e37; --missile-shot: #ffffff;
+  --missile-bloom: #ffffff; --missile-city: #ffffff;
+  --missile-base: #9a9a9a; --missile-ground: #ffffff;
+}
+html[data-theme="pixel"] .arcade-game {
+  --arcade-bg: #10131f; --arcade-bg2: #171d2e;
+  --arcade-grid: rgba(34,211,238,.22);
+  --arcade-brick1: #22d3ee; --arcade-brick2: #ff2e9a; --arcade-brick3: #ffd23f;
+  --arcade-paddle: #2ee66b; --missile-city: #2ee66b; --missile-ground: #22d3ee;
+}
+html[data-theme="synthwave"] .arcade-game {
+  --arcade-bg: #050510; --arcade-bg2: #1c0533;
+  --arcade-grid: rgba(255,0,200,.2);
+  --arcade-brick1: #00e5ff; --arcade-brick2: #ff2e88; --arcade-brick3: #ffe45e;
+  --arcade-paddle: #00ffc8; --missile-trail: #ff2e88;
+  --missile-shot: #00e5ff; --missile-city: #00ffc8; --missile-ground: #ff00c8;
+}
+.icon[data-open="breaker"] { --tile: linear-gradient(160deg, #ff2e9a, #7b2ff7); }
+.icon[data-open="missile"] { --tile: linear-gradient(160deg, #ff7a18, #d90429); }
+.game-toolbar .breaker-levels, .game-toolbar .missile-lanes {
+  flex: 1 1 380px; min-width: 0;
+  display: flex; gap: 6px; overflow-x: auto;
+  padding-bottom: 2px; margin-bottom: 0; scrollbar-width: none;
+}
+.game-toolbar .breaker-levels::-webkit-scrollbar,
+.game-toolbar .missile-lanes::-webkit-scrollbar { display: none; }
+.game-toolbar .missile-lanes .level-tab {
+  flex-direction: row; align-items: baseline; gap: 6px;
+}
+.arcade-stage-wrap { position: relative; }
+.arcade-canvas {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+  border-radius: 10px; border: 2px solid rgba(184,243,255,.4);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 rgba(0,0,0,.45),
+    0 0 22px rgba(0,213,255,.3);
+  touch-action: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.arcade-canvas:focus { outline: none; }
+.arcade-canvas:focus-visible {
+  outline: 2px solid var(--accent, #00d5ff); outline-offset: 2px;
+}
+html[data-theme="cyberdeck"] .arcade-canvas,
+html[data-theme="terminal"] .arcade-canvas,
+html[data-theme="pixel"] .arcade-canvas { border-radius: 3px; }
+html[data-theme="pixel"] .arcade-canvas {
+  border: 3px solid #2b3a5f; box-shadow: 6px 6px 0 #05070d;
+}
+.arcade-overlay {
+  position: absolute; inset: 0 0 34px; z-index: 6;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px; text-align: center;
+  background: rgba(8, 2, 28, .48); border-radius: 10px; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8); padding: 12px;
+}
+.arcade-overlay[hidden] { display: none; }
+.arcade-end-stars { font-size: 34px; line-height: 1; color: rgba(255,255,255,.45); }
+.arcade-end-stars .earned {
+  color: #ffd83d; text-shadow: 0 0 16px rgba(255,216,61,.95);
+}
+.arcade-end-title { font-size: 26px; font-weight: 900; }
+.arcade-end-sub { font-size: 13.5px; font-weight: 700; opacity: .92; }
+.arcade-end-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.arcade-again, .arcade-next {
+  margin-top: 8px; min-height: 48px; padding: 8px 22px;
+  font-size: 16px; font-weight: 900; color: #04301a;
+  background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
+  border: 2px solid; border-color: #eafff2 #045c2e #045c2e #eafff2;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.5), 0 0 24px rgba(0,230,118,.8);
+}
+.arcade-actions { margin-bottom: 8px; flex-wrap: wrap; }
+.arcade-actions button[data-act="go"] {
+  flex: 1 1 150px; min-height: 56px; padding: 7px 18px;
+  font-size: 17px; font-weight: 900; letter-spacing: .02em; color: #04301a;
+  background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
+  border: 2px solid; border-color: #eafff2 #045c2e #045c2e #eafff2;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.5), 0 0 24px rgba(0,230,118,.8),
+    inset 0 2px 0 rgba(255,255,255,.75);
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  touch-action: none; user-select: none;
+}
+.arcade-actions button[data-act="go"]:disabled { opacity: .75; }
+.arcade-actions button[data-act="pause"],
+.arcade-actions button[data-act="next"] {
+  min-height: 46px; padding: 6px 15px; font-size: 15px; color: #3d2400;
+  background: linear-gradient(180deg, #ffd83d, #ff9a3d);
+  border-color: #fff3c9 #7a4d00 #7a4d00 #fff3c9;
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 14px rgba(255,176,58,.65);
+}
+.arcade-actions button[data-act="restart"] {
+  min-height: 46px; padding: 6px 15px; font-size: 15px; color: #fff;
+  background: linear-gradient(180deg, #c65cff, #8a2be2);
+  border-color: #f3d9ff #4b1480 #4b1480 #f3d9ff;
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 14px rgba(198,92,255,.6);
+}
+html[data-theme="cyberdeck"] .arcade-actions button[data-act="go"],
+html[data-theme="cyberdeck"] .arcade-again,
+html[data-theme="cyberdeck"] .arcade-next {
+  background: linear-gradient(180deg, #ff8a4d, #ff4d2e 58%, #d63a1c);
+  color: #fff6f0; border-color: #ffb8a3;
+  box-shadow: 0 0 30px rgba(255,77,46,.75), 0 5px 0 rgba(0,0,0,.6);
+  text-shadow: 0 1px 3px rgba(60,10,0,.7);
+}
+html[data-theme="ink"] .arcade-actions button[data-act="go"],
+html[data-theme="ink"] .arcade-again,
+html[data-theme="ink"] .arcade-next {
+  background: #e01e37; color: #fff; border-color: #fff;
+  box-shadow: 0 5px 0 rgba(0,0,0,.6);
+}
+@media (min-width: 760px) {
+  .board-main .arcade-canvas { width: 100%; flex: none; }
+  .board-main .arcade-overlay {
+    inset: auto; left: 50%; top: 50%;
+    width: min(calc(100% - 6px), 1120px);
+    aspect-ratio: 4 / 3; transform: translate(-50%, calc(-50% - 24px));
+  }
+  @supports (width: 1cqw) {
+    .board-main .arcade-overlay {
+      width: min(calc(100cqw - 6px),
+        calc((100cqh - var(--hud-reserve)) * 1.3333), 1120px);
+    }
+  }
+}
+@media (max-width: 759px) {
+  .breaker, .missile { --phone-board-cap: 48; }
+  #win-breaker .window-body, #win-missile .window-body { padding: 8px; }
+  .breaker, .missile { --sticky-bg: #ffe9f8; }
+  .breaker-main, .missile-main { display: block; }
+  .breaker .board-wrap, .missile .board-wrap {
+    position: sticky; top: -8px; z-index: 20;
+    margin: 0 -8px 8px; padding: 6px 8px 7px;
+    background: var(--sticky-bg);
+    box-shadow: 0 10px 18px rgba(10, 0, 40, .35);
+  }
+  .arcade-canvas {
+    width: min(100%, calc(var(--phone-board-cap, 48) * 1.3333dvh));
+    max-height: calc(var(--phone-board-cap, 48) * 1dvh);
+    margin-inline: auto;
+  }
+  .breaker.side-hidden .arcade-canvas,
+  .missile.side-hidden .arcade-canvas {
+    width: min(100%, 85.33dvh); max-height: 64dvh;
+  }
+  .arcade-side { display: flex; flex-direction: column; }
+  .breaker .arcade-actions, .missile .arcade-actions {
+    position: sticky; bottom: -8px; z-index: 21;
+    margin: 0 -8px -8px; padding: 6px 8px 8px;
+    background: var(--sticky-bg);
+    box-shadow: 0 -10px 18px rgba(10, 0, 40, .35);
+    display: grid; grid-template-columns: 1.7fr .95fr .95fr; gap: 5px;
+    align-items: stretch;
+  }
+  .breaker .arcade-actions { grid-template-columns: 1.7fr .95fr .95fr .95fr; }
+  .arcade-actions button {
+    min-width: 0; min-height: 48px; padding: 5px 3px;
+    font-size: 13px; gap: 3px; white-space: nowrap;
+  }
+  .arcade-actions button::before { display: none; }
+  .arcade-actions button[data-act="go"] { min-height: 54px; font-size: 15px; }
+  html[data-theme="sleek"] .breaker, html[data-theme="sleek"] .missile { --sticky-bg: #101a2a; }
+  html[data-theme="terminal"] .breaker, html[data-theme="terminal"] .missile { --sticky-bg: #1c2520; }
+  html[data-theme="arcade"] .breaker, html[data-theme="arcade"] .missile { --sticky-bg: #141a3a; }
+  html[data-theme="cyberdeck"] .breaker, html[data-theme="cyberdeck"] .missile { --sticky-bg: #08131a; }
+  html[data-theme="retro"] .breaker, html[data-theme="retro"] .missile { --sticky-bg: #d4d0c8; }
+  html[data-theme="space"] .breaker, html[data-theme="space"] .missile { --sticky-bg: #1a2432; }
+  html[data-theme="dungeon"] .breaker, html[data-theme="dungeon"] .missile { --sticky-bg: #2a2118; }
+  html[data-theme="ocean"] .breaker, html[data-theme="ocean"] .missile { --sticky-bg: #0d2f42; }
+  html[data-theme="ink"] .breaker, html[data-theme="ink"] .missile { --sticky-bg: #1c1c1c; }
+  html[data-theme="pixel"] .breaker, html[data-theme="pixel"] .missile { --sticky-bg: #171d2e; }
+  html[data-theme="synthwave"] .breaker, html[data-theme="synthwave"] .missile { --sticky-bg: #0d1026; }
+}
+#win-breaker { --accent: #ff2e9a; --accent-2: #7b2ff7; }
+#win-missile { --accent: #ff7a18; --accent-2: #d90429; }
+html[data-theme="synthwave"] #win-breaker { --accent: #ff2e88; --accent-2: #00e5ff; }
+html[data-theme="synthwave"] #win-missile { --accent: #ff7a18; --accent-2: #ff00c8; }
+html[data-theme="ink"] #win-breaker, html[data-theme="ink"] #win-missile {
+  --accent: #e01e37; --accent-2: #5a5a5a;
 }

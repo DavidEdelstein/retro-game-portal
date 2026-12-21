@@ -49,6 +49,11 @@ standings. Music on, mute in the corner, always.
    theme) — 7×7 island tableau: workers, buildings, event cards; absolute
    win/lose (goal before clock, starvation loses); three scenarios ×
    Cozy/Normal/Hard.
+6. **Brick Breaker** (arcade, built Dec 21) — paddle/ball/bricks, six
+   levels, steel bricks, wide/multi-ball/laser power-ups, three lives.
+7. **Missile Defense** (arcade, built Dec 21) — tap-to-intercept blooms,
+   five cities, three bases, waves × Cozy/Normal/Hard; survive the wave
+   or lose every city.
 
 Parked: Slingshot Towers (only with precarious structures, weak points,
 collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
@@ -63,6 +68,10 @@ collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
   par, every gold coin, no damage) = 3.
 - Kingdom: win = 1 star; win by par turn = 2; well before par with a rich
   surplus = 3. Best is fewest turns to win.
+- Breaker: clear = 1 star; clear losing at most one ball = 2; flawless
+  clear = 3. Best is score per level.
+- Missile: survive wave 3 = 1 star; wave 5 = 2; wave 7 with 3+ cities = 3.
+  Best is waves survived, then score, per lane.
 - Stars unlock nothing punitive — next level always open. Stars are for
   chasing, not gating. (Revisit if a kid asks for locked levels.)
 
@@ -125,3 +134,6 @@ leaderboard folder. Deeper loot/choices backlogged.
 Tiny Kingdom POC built Dec 21: tableau/engine-building + absolute win/lose
 spine, three scenarios × three difficulties, deterministic event cards,
 greedy-play simulation wins all nine combos; ships with Synthwave theme.
+Brick Breaker + Missile Defense built Dec 21 as the arcade pair: six
+Breaker levels with power-ups; Missile waves across three lanes with
+chain blooms and absolute win/lose.

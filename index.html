@@ -21,7 +21,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261221-declutter">
+<link rel="stylesheet" href="styles.css?v=20261221-arcade-pair">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
@@ -50,6 +50,8 @@ try {
       <button type="button" class="icon" data-open="runner"><span class="icon-art">🏃</span><span>Runner</span></button>
       <button type="button" class="icon" data-open="dungeon"><span class="icon-art">⚔️</span><span>Dungeon Crawler</span></button>
       <button type="button" class="icon" data-open="kingdom"><span class="icon-art">👑</span><span>Tiny Kingdom</span></button>
+      <button type="button" class="icon" data-open="breaker"><span class="icon-art">🧱</span><span>Brick Breaker</span></button>
+      <button type="button" class="icon" data-open="missile"><span class="icon-art">🚀</span><span>Missile Defense</span></button>
     </div>
   </nav>
 
@@ -81,6 +83,18 @@ try {
     <header class="titlebar"><span>👑 Tiny Kingdom</span>
       <span class="win-btns"><button type="button" class="win-close" aria-label="Close Tiny Kingdom">✕</button></span></header>
     <div class="window-body" id="kingdom-root"></div>
+  </section>
+
+  <section class="window" id="win-breaker" data-title="Brick Breaker" hidden>
+    <header class="titlebar"><span>🧱 Brick Breaker</span>
+      <span class="win-btns"><button type="button" class="win-close" aria-label="Close Brick Breaker">✕</button></span></header>
+    <div class="window-body" id="breaker-root"></div>
+  </section>
+
+  <section class="window" id="win-missile" data-title="Missile Defense" hidden>
+    <header class="titlebar"><span>🚀 Missile Defense</span>
+      <span class="win-btns"><button type="button" class="win-close" aria-label="Close Missile Defense">✕</button></span></header>
+    <div class="window-body" id="missile-root"></div>
   </section>
 
   <section class="window" id="win-leaderboard" data-title="Leaderboard" hidden>
@@ -164,6 +178,20 @@ try {
           <div class="info-row"><span class="info-key">Lose</span><span>Starve, or run out of turns. Real stakes.</span></div>
           <div class="info-row"><span class="info-key">Scenarios</span><span>First Village · Winter Stores · The Wonder, each Cozy / Normal / Hard.</span></div>
         </section>
+        <section class="rule-card" aria-label="Brick Breaker">
+          <h4><span class="rule-card-icon" aria-hidden="true">🧱</span>Brick Breaker</h4>
+          <p class="rule-card-lede">Paddle, ball, wall of bricks. The classic.</p>
+          <div class="info-row"><span class="info-key">Steer</span><span>Mouse, finger drag, or arrow keys. Tap / Space launches.</span></div>
+          <div class="info-row"><span class="info-key">Power-ups</span><span>Wide paddle, multi-ball, laser — catch them falling.</span></div>
+          <div class="info-row"><span class="info-key">Levels</span><span>Six walls, steel blocks, tougher bricks.</span></div>
+        </section>
+        <section class="rule-card" aria-label="Missile Defense">
+          <h4><span class="rule-card-icon" aria-hidden="true">🚀</span>Missile Defense</h4>
+          <p class="rule-card-lede">Meteors rain. Your cities wait. Intercept.</p>
+          <div class="info-row"><span class="info-key">Fire</span><span>Tap/click the sky; the bloom catches meteors and chains.</span></div>
+          <div class="info-row"><span class="info-key">Win / lose</span><span>Survive the wave — or lose all five cities.</span></div>
+          <div class="info-row"><span class="info-key">Lanes</span><span>Cozy · Normal · Hard</span></div>
+        </section>
       </div>
       <section class="rule-card readme-card" aria-label="Your progress">
         <h4><span class="rule-card-icon" aria-hidden="true">💾</span>Your progress</h4>
@@ -180,7 +208,7 @@ try {
         <div class="info-row"><span class="info-key">Android</span><span>Chrome ⋮ → <b>Install app</b> or <b>Add to Home screen</b>.</span></div>
         <div class="info-row"><span class="info-key">iPhone / iPad</span><span>Safari Share → <b>Add to Home Screen</b>.</span></div>
       </section>
-      <p class="mini-note readme-note"><span aria-hidden="true">🗂️</span><span><b>On the backlog:</b> tactics · card battler · Sokoban · Picross.</span></p>
+      <p class="mini-note readme-note"><span aria-hidden="true">🗂️</span><span><b>On the backlog:</b> military tactics · Commands &amp; Colors · card battler · Sokoban · Picross.</span></p>
     </div>
   </section>
 </main>
@@ -216,6 +244,8 @@ try {
       <button type="button" data-open="runner">🏃 Runner</button>
       <button type="button" data-open="dungeon">⚔️ Dungeon Crawler</button>
       <button type="button" data-open="kingdom">👑 Tiny Kingdom</button>
+      <button type="button" data-open="breaker">🧱 Brick Breaker</button>
+      <button type="button" data-open="missile">🚀 Missile Defense</button>
     </div>
   </div>
   <button type="button" class="install-btn" id="start-install-btn">⬇ Install app</button>
@@ -223,6 +253,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261221-declutter"></script>
+<script type="module" src="app.js?v=20261221-arcade-pair"></script>
 </body>
 </html>

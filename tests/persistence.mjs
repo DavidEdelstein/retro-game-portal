@@ -74,7 +74,9 @@ const checks = [
   ['migration initializes missing game slices',
     mp.stars.lights && mp.stars.runner && mp.bests.lights && mp.bests.runner &&
     mp.stars.dungeon && mp.bests.dungeon &&
-    mp.stars.kingdom && mp.bests.kingdom],
+    mp.stars.kingdom && mp.bests.kingdom &&
+    mp.stars.breaker && mp.bests.breaker &&
+    mp.stars.missile && mp.bests.missile],
   ['migration preserves existing stars/bests',
     mp.stars.rover['first-drive'] === 3 &&
     mp.bests.rover['first-drive'].best.chips === 4],

@@ -10,7 +10,7 @@
 // this module directly.
 
 export const SCHEMA_VERSION = 2;
-export const KNOWN_GAMES = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];
+export const KNOWN_GAMES = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'];
 export const BACKUP_KIND = 'game-portal-backup';
 const CODE_PREFIX = 'GP1.';
 const MAX_BACKUP_BYTES = 1024 * 1024;
@@ -162,6 +162,14 @@ function betterRecord(a, b) {
       a.moves !== b.moves) return a.moves < b.moves ? a : b;
   if (typeof a.turns === 'number' && typeof b.turns === 'number' &&
       a.turns !== b.turns) return a.turns < b.turns ? a : b;
+  if (typeof a.waveSurvived === 'number' && typeof b.waveSurvived === 'number' &&
+      a.waveSurvived !== b.waveSurvived) return a.waveSurvived > b.waveSurvived ? a : b;
+  if (typeof a.score === 'number' && typeof b.score === 'number' &&
+      a.score !== b.score) return a.score > b.score ? a : b;
+  if (typeof a.cities === 'number' && typeof b.cities === 'number' &&
+      a.cities !== b.cities) return a.cities > b.cities ? a : b;
+  if (typeof a.lives === 'number' && typeof b.lives === 'number' &&
+      a.lives !== b.lives) return a.lives > b.lives ? a : b;
   if (typeof a.surplus === 'number' && typeof b.surplus === 'number' &&
       a.surplus !== b.surplus) return a.surplus > b.surplus ? a : b;
   if (typeof a.gold === 'number' && typeof b.gold === 'number' &&

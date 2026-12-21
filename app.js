@@ -1,12 +1,14 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-declutter';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-declutter';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-declutter';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-declutter';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-declutter';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-arcade-pair';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-arcade-pair';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-arcade-pair';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-arcade-pair';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-arcade-pair';
+import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261221-arcade-pair';
+import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261221-arcade-pair';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-declutter';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-arcade-pair';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -43,11 +45,12 @@ function gameStars(profile, game) {
 function totalStars(profile) {
   return gameStars(profile, 'rover') + gameStars(profile, 'lights') +
     gameStars(profile, 'runner') + gameStars(profile, 'dungeon') +
-    gameStars(profile, 'kingdom');
+    gameStars(profile, 'kingdom') + gameStars(profile, 'breaker') +
+    gameStars(profile, 'missile');
 }
 
 // ---------- Installable PWA (offline after first load) ----------
-// The service worker precaches the app shell and all five games.
+// The service worker precaches the app shell and all seven games.
 // HTML is network-first there, so updates are never stuck behind a
 // stale cached index; versioned assets are cache-first.
 let deferredInstallPrompt = null;
@@ -201,6 +204,8 @@ function applyTheme(id, announce = true) {
   store.theme = theme;
   document.documentElement.dataset.theme = theme;
   if (typeof runnerApi !== 'undefined' && runnerApi) runnerApi.repaint();
+  if (typeof breakerApi !== 'undefined' && breakerApi) breakerApi.repaint();
+  if (typeof missileApi !== 'undefined' && missileApi) missileApi.repaint();
   save();
   // In Follow-theme mode, playing music switches with the look. A pinned
   // track is David's explicit pick, so theme changes never override it.
@@ -842,7 +847,7 @@ function updateMusicBtn() {
 document.getElementById('music-btn').addEventListener('click', () => openWindow('music'));
 
 // ---------- Window manager ----------
-const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];
+const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'];
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
@@ -904,7 +909,8 @@ function fitWindowToContent(win) {
   const prompt = win.querySelector('.player-prompt:not([hidden])');
   const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
     win.id === 'win-runner' || win.id === 'win-dungeon' ||
-    win.id === 'win-kingdom')
+    win.id === 'win-kingdom' || win.id === 'win-breaker' ||
+    win.id === 'win-missile')
     ? 700 + (prompt ? prompt.offsetHeight : 0) : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
@@ -1033,6 +1039,8 @@ function isMinimized(id) {
 function pauseGame(id) {
   if (id === 'runner' && runnerApi) runnerApi.pause();
   if (id === 'rover' && roverApi) roverApi.pause();
+  if (id === 'breaker' && breakerApi) breakerApi.pause();
+  if (id === 'missile' && missileApi) missileApi.pause();
 }
 function minimizeWindow(id) {
   const win = windows.get(id);
@@ -1076,6 +1084,8 @@ function restoreWindow(id) {
   if (body) body.scrollTop = scrollTop;
   focusWindow(id);
   if (id === 'runner' && runnerApi && !playerGateOpen(id)) runnerApi.focusStage();
+  if (id === 'breaker' && breakerApi && !playerGateOpen(id)) breakerApi.focusStage();
+  if (id === 'missile' && missileApi && !playerGateOpen(id)) missileApi.focusStage();
   else if (playerGateOpen(id)) {
     const first = win.querySelector('.player-gate .play-as-current, .player-gate .player-gate-chip');
     if (first) first.focus({ preventScroll: true });
@@ -1184,6 +1194,8 @@ function openWindow(id) {
   if (id === 'runner') ensureRunnerMounted();
   if (id === 'dungeon') ensureDungeonMounted();
   if (id === 'kingdom') ensureKingdomMounted();
+  if (id === 'breaker') ensureBreakerMounted();
+  if (id === 'missile') ensureMissileMounted();
   placeWindow(win);
   if (id === 'players') growWindowForPlayers();
   focusWindow(id);
@@ -1224,7 +1236,7 @@ function renderTaskButtons() {
     b.dataset.windowId = id;
     b.className = 'task-btn' +
       (minimized ? ' minimized' : win.classList.contains('focused') ? ' active' : '');
-    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner', dungeon: '⚔️ Dungeon', kingdom: '👑 Kingdom',
+    const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner', dungeon: '⚔️ Dungeon', kingdom: '👑 Kingdom', breaker: '🧱 Breaker', missile: '🚀 Missile',
       leaderboard: '🏆 Board', players: '👥 Players', backup: '💾 Backup', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
     b.title = minimized ? `Restore ${win.dataset.title} (minimized)` : win.dataset.title;
@@ -1406,8 +1418,8 @@ document.addEventListener('keydown', e => {
 // persists per game, desktop and phone separately.
 const SPLIT_MIN = 32, SPLIT_MAX = 78;
 const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;
-const SPLIT_DEFAULTS = { rover: 58, lights: 58, runner: 68, dungeon: 60, kingdom: 60 };
-const PHONE_BOARD_DEFAULTS = { rover: 36, lights: 38, runner: 40, dungeon: 44, kingdom: 46 };
+const SPLIT_DEFAULTS = { rover: 58, lights: 58, runner: 68, dungeon: 60, kingdom: 60, breaker: 64, missile: 64 };
+const PHONE_BOARD_DEFAULTS = { rover: 36, lights: 38, runner: 40, dungeon: 44, kingdom: 46, breaker: 48, missile: 48 };
 const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function splitGameId(el) {
   const win = el.closest('.window');
@@ -1800,6 +1812,8 @@ function showPlayerGate(id, opts = {}) {
   if (!win) return;
   if (id === 'runner' && runnerApi) runnerApi.pause();
   if (id === 'rover' && roverApi) roverApi.pause();
+  if (id === 'breaker' && breakerApi) breakerApi.pause();
+  if (id === 'missile' && missileApi) missileApi.pause();
   renderPlayerChrome();
   const gate = win.querySelector('.player-gate');
   const prompt = win.querySelector('.player-prompt');
@@ -1842,6 +1856,8 @@ function hidePlayerGate(id) {
 function dismissPlayerGate(id) {
   hidePlayerGate(id);
   if (id === 'runner' && runnerApi) runnerApi.focusStage();
+  if (id === 'breaker' && breakerApi) breakerApi.focusStage();
+  if (id === 'missile' && missileApi) missileApi.focusStage();
 }
 function choosePlayer(playerId, gameId) {
   setCurrentPlayer(playerId);
@@ -1938,8 +1954,8 @@ function addPlayer(name) {
     id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
     name,
     color: COLORS[store.profiles.length % COLORS.length],
-    stars: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {} },
-    bests: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {} }
+    stars: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {}, breaker: {}, missile: {} },
+    bests: { rover: {}, lights: {}, runner: {}, dungeon: {}, kingdom: {}, breaker: {}, missile: {} }
   };
   store.profiles.push(profile);
   return profile;
@@ -1958,6 +1974,8 @@ function syncPlayerUI() {
   if (runnerApi) runnerApi.refresh();
   if (dungeonApi) dungeonApi.refresh();
   if (kingdomApi) kingdomApi.refresh();
+  if (breakerApi) breakerApi.refresh();
+  if (missileApi) missileApi.refresh();
   const playersWin = windows.get('players');
   if (playersWin && !playersWin.hidden) renderPlayers();
   updateBackupSummary();
@@ -2213,7 +2231,7 @@ function boardFolder(id, icon, title, subtitle, tableHtml) {
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
-    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom.</p>';
+    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, Runner, Dungeon Crawler, Tiny Kingdom, Brick Breaker, and Missile Defense.</p>';
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
@@ -2229,9 +2247,9 @@ function renderLeaderboard() {
     return `Tied: ${shown}${rest} ★ ${topStars}`;
   };
   let html = '<h3>🏆 Family total stars</h3><div class="board-scroll">' +
-    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Dungeon ★</th><th>Kingdom ★</th></tr>';
+    '<table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Dungeon ★</th><th>Kingdom ★</th><th>Breaker ★</th><th>Missile ★</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>★ ${gameStars(p, 'dungeon')}</td><td>★ ${gameStars(p, 'kingdom')}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>★ ${gameStars(p, 'dungeon')}</td><td>★ ${gameStars(p, 'kingdom')}</td><td>★ ${gameStars(p, 'breaker')}</td><td>★ ${gameStars(p, 'missile')}</td></tr>`;
   });
   html += '</table></div><p class="muted board-hint">Open a game folder for its full chart.</p>';
 
@@ -2303,6 +2321,34 @@ function renderLeaderboard() {
   html += boardFolder('kingdom', '👑', 'Tiny Kingdom — stars per scenario',
     `${leader('kingdom')} · ${SCENARIOS.length} scenarios × ${DIFFICULTIES.length} difficulties`, kingdomTable);
 
+  let breakerTable = '<table class="board-table"><tr><th>Level</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  BREAKER_LEVELS.forEach(l => {
+    breakerTable += `<tr><td>${l.name}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).breaker || {})[l.id] || 0;
+      const best = (((p.bests || {}).breaker) || {})[l.id]?.best;
+      const last = (((p.bests || {}).breaker) || {})[l.id]?.last;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">best ${best.score} points</span>` : last ? ` <span class="muted">last ${last.score} points</span>` : ''}</td>`;
+    }).join('') + '</tr>';
+  });
+  breakerTable += '</table>';
+  html += boardFolder('breaker', '🧱', 'Brick Breaker — stars per level',
+    `${leader('breaker')} · ${BREAKER_LEVELS.length} levels`, breakerTable);
+
+  let missileTable = '<table class="board-table"><tr><th>Lane</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  MISSILE_LANES.forEach(l => {
+    missileTable += `<tr><td>${l.name}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).missile || {})[l.id] || 0;
+      const best = (((p.bests || {}).missile) || {})[l.id]?.best;
+      const last = (((p.bests || {}).missile) || {})[l.id]?.last;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` <span class="muted">wave ${best.waveSurvived} survived · ${best.score} points</span>` : last ? ` <span class="muted">last wave ${last.waveSurvived} · ${last.score} points</span>` : ''}</td>`;
+    }).join('') + '</tr>';
+  });
+  missileTable += '</table>';
+  html += boardFolder('missile', '🚀', 'Missile Defense — stars per lane',
+    `${leader('missile')} · ${MISSILE_LANES.length} lanes`, missileTable);
+
   html += `<h3 class="info-section-title">How stars work</h3>
     <div class="rule-cards">
       <section class="rule-card" aria-label="Rover Commands stars">
@@ -2335,6 +2381,18 @@ function renderLeaderboard() {
         <div class="star-row"><span class="star-mark">★</span><span>Reach the scenario goal before the clock — starving loses</span></div>
         <div class="star-row"><span class="star-mark">★★</span><span>Reach it by the par turn</span></div>
         <div class="star-row"><span class="star-mark">★★★</span><span>Well before par, with a rich surplus</span></div>
+      </section>
+      <section class="rule-card" aria-label="Brick Breaker stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">🧱</span>Brick Breaker</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Clear every breakable brick</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Clear losing at most one ball</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Clear losing no balls</span></div>
+      </section>
+      <section class="rule-card" aria-label="Missile Defense stars">
+        <h4><span class="rule-card-icon" aria-hidden="true">🚀</span>Missile Defense</h4>
+        <div class="star-row"><span class="star-mark">★</span><span>Survive wave 3</span></div>
+        <div class="star-row"><span class="star-mark">★★</span><span>Survive wave 5</span></div>
+        <div class="star-row"><span class="star-mark">★★★</span><span>Survive wave 7 with 3+ cities standing</span></div>
       </section>
     </div>
     <div class="rule-notes">
@@ -2545,11 +2603,89 @@ function ensureKingdomMounted() {
     beep
   });
 }
+// ---------- Brick Breaker ----------
+let breakerMounted = false;
+let breakerApi = null;
+function ensureBreakerMounted() {
+  const root = document.getElementById('breaker-root');
+  if (breakerMounted && root.childElementCount) { breakerApi.refresh(); return; }
+  breakerMounted = true;
+  breakerApi = mountBreaker(root, {
+    playerKey,
+    getStars(levelId) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).breaker || {})[levelId] || 0) : 0;
+    },
+    // Beat-your-best record per level: { best, last }, each
+    // { won, score, lives, livesLost, stars }. Best is only a clear.
+    getBest(levelId) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).breaker) || {})[levelId] || null) : null;
+    },
+    saveResult(levelId, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.breaker) p.stars.breaker = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.breaker) p.bests.breaker = {};
+      if (result.stars > (p.stars.breaker[levelId] || 0))
+        p.stars.breaker[levelId] = result.stars;
+      const record = p.bests.breaker[levelId] || {};
+      record.last = result;
+      if (result.won && (!record.best || isBetter(result, record.best)))
+        record.best = result;
+      p.bests.breaker[levelId] = record;
+      save();
+    },
+    beep
+  });
+}
+// ---------- Missile Defense ----------
+let missileMounted = false;
+let missileApi = null;
+function ensureMissileMounted() {
+  const root = document.getElementById('missile-root');
+  if (missileMounted && root.childElementCount) { missileApi.refresh(); return; }
+  missileMounted = true;
+  missileApi = mountMissile(root, {
+    playerKey,
+    getStars(laneId) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).missile || {})[laneId] || 0) : 0;
+    },
+    // Beat-your-best record per lane: { best, last }, each
+    // { score, waveSurvived, cities, stars, won }.
+    getBest(laneId) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).missile) || {})[laneId] || null) : null;
+    },
+    saveResult(laneId, result, isBetter) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.missile) p.stars.missile = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.missile) p.bests.missile = {};
+      if (result.stars > (p.stars.missile[laneId] || 0))
+        p.stars.missile[laneId] = result.stars;
+      const record = p.bests.missile[laneId] || {};
+      record.last = result;
+      if (!record.best || isBetter(result, record.best))
+        record.best = result;
+      p.bests.missile[laneId] = record;
+      save();
+    },
+    beep
+  });
+}
 ensureRoverMounted();
 ensureLightsMounted();
 ensureRunnerMounted();
 ensureDungeonMounted();
 ensureKingdomMounted();
+ensureBreakerMounted();
+ensureMissileMounted();
 applySavedSplits(); // restore each game's divider position
 
 // ---------- Boot ----------

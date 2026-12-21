@@ -9,7 +9,7 @@ bubbly scale: retro colors, not retro chaos, and not gray office software.
 
 Static site, no build step. Open `index.html` or serve the folder; it is
 ready for GitHub Pages as-is. It is also an installable PWA: after the
-first load over HTTPS (or localhost) the app shell and all five games
+first load over HTTPS (or localhost) the app shell and all seven games
 are cached, so the installed app plays offline. Updates are safe —
 HTML is network-first, so a fresh `index.html` with new versioned asset
 URLs is picked up immediately when online, and the old cache is deleted
@@ -94,7 +94,7 @@ and who's playing is asked only when you open a game.
    wide and 80% of the desktop height, centered with desktop visible
    around them (smaller windows shorter) — and maximize only when you
    tap ▢; they drag by the title bar and resize from the corner there
-   too. In Rover Commands, Lights Out, Runner, Dungeon Crawler, and Tiny Kingdom the board/course sticks to the top of the
+   too. In every game the board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. On a computer, each game is
@@ -173,20 +173,39 @@ and who's playing is asked only when you open a game.
    it in 20) — each in Cozy / Normal / Hard lanes, with deterministic
    one-tap event cards every few turns. Stars for winning by par turn
    and early with a surplus; best is fewest turns to win.
-8. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
+8. **Brick Breaker** (playable): the classic paddle-and-ball wall.
+   Mouse, finger drag, or arrow keys steer; tap/click/Space launches
+   (and fires the laser while it lasts). Six levels from First Wall
+   to The Vault, tougher bricks worth more, steel X bricks that never
+   break, three lives, and falling power-ups — wide paddle,
+   multi-ball, laser paddle. Edge hits angle the ball out; center
+   hits go straight. Stars for clearing, clearing losing at most one
+   ball, and clearing flawless; best is score per level.
+9. **Missile Defense** (playable): meteors rain on five cities; tap
+   or click the sky (or steer the crosshair with arrows and press
+   Space) and the nearest base launches an interceptor whose bloom
+   catches meteors — chain reactions included. Survive the wave with
+   cities standing or lose them all and the game ends. Cozy / Normal /
+   Hard lanes, waves that grow faster and split, bases that reload
+   each wave, a bonus city every 10,000 points. Stars for surviving
+   waves 3 / 5 / 7 (the third needs 3+ cities standing); best is
+   waves survived, then score, per lane.
+10. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
    Lights Out solve = 1, within par + 3 moves = 2, par or better with no
    hints = 3. Runner stars by the distance thresholds above. Dungeon Crawler escape = 1,
    within par + 4 moves = 2, perfect (perfect par, every gold coin, no
    damage) = 3. Tiny Kingdom win = 1, by par turn = 2, well before par
-   with a rich surplus = 3. Best stars
+   with a rich surplus = 3. Brick Breaker clear = 1, clear losing at
+   most one ball = 2, flawless clear = 3. Missile Defense survive
+   wave 3 = 1, wave 5 = 2, wave 7 with 3+ cities = 3. Best stars
    per level/lane/board are saved per player, along with beat-your-best
    records (Rover chips/bumps, Lights Out moves, Runner distance) and last
    results; guest play earns no saved stars or bests, only session bests. Nothing is locked; stars are for
    chasing. The **Leaderboard** window shows family totals up top, then
    one retro file-folder per game — Rover per-level, Lights Out per-lane,
    Runner per-mechanic-and-lane, Dungeon per-floor, Kingdom
-   per-scenario-and-difficulty — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
-8. **Themes** is a live theme lab: tap a preview card and the whole portal
+   per-scenario-and-difficulty, Breaker per-level, Missile per-lane — tap a folder tab to open its chart. Folder subtitles say “No stars yet” until someone scores, and name ties plainly. Star rules are shown as scannable per-game cards, not a paragraph.
+11. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
    instantly, no reload. Twelve looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
@@ -209,7 +228,7 @@ and who's playing is asked only when you open a game.
    center dashes, dark glass windows — Vaporwave after dark). The
    choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
-9. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
+12. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
    track picker. By default music **follows the theme** and switches live
    when the look changes; tap any track to **pin** it — it plays
    immediately and stays pinned across themes until you choose
@@ -272,11 +291,15 @@ games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
 games/runner.js  Runner mechanics, fair spawning, and canvas UI (ES module)
 games/dungeon.js Dungeon Crawler floors, tactics logic, solver, and UI (ES module)
 games/kingdom.js Tiny Kingdom scenarios, economy logic, and UI (ES module)
+games/breaker.js Brick Breaker levels, physics, power-ups, and canvas UI (ES module)
+games/missile.js Missile Defense waves, blooms, cities, and canvas UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
 tests/runner.mjs   verifies Runner spawn fairness, apex, hitbox, stars
 tests/dungeon.mjs  verifies Dungeon enemy movement, telegraphs, loot, solver pars
 tests/kingdom.mjs  verifies Kingdom economy, win/lose paths, greedy-play wins
+tests/breaker.mjs  verifies Breaker patterns, drops, bounce, stars
+tests/missile.mjs  verifies Missile waves, bloom curve, base choice, stars
 tests/persistence.mjs verifies migration, backup roundtrip/merge, update toast
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
@@ -291,11 +314,15 @@ node --check games/lightsout.js
 node --check games/runner.js
 node --check games/dungeon.js
 node --check games/kingdom.js
+node --check games/breaker.js
+node --check games/missile.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
 node tests/dungeon.mjs    # enemy movement, telegraphs, loot choices, solver-verified pars
 node tests/kingdom.mjs    # economy invariants, starvation/clock losses, greedy wins all lanes
+node tests/breaker.mjs    # patterns clearable, deterministic drops, bounce geometry, stars
+node tests/missile.mjs    # wave fairness caps, bloom curve, base choice, stars
 node tests/window-css.mjs # window fit/minimize/reset, who's-playing picker, music + theme checks
 node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
 node tests/persistence.mjs # migration preserves, backup roundtrip/merge, toast wiring
@@ -309,7 +336,10 @@ Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo). Dungeon
 Crawler built Dec 21 (twelve floors, spikes from floor 7, telegraphed enemies, sword/shield/
 potion choices, solver-verified pars). Tiny Kingdom POC built Dec 21 (tableau
 engine-building + absolute win/lose, three scenarios × three difficulties),
-shipping together with the Synthwave Night Drive theme. Deeper loot/choices (ranged
+shipping together with the Synthwave Night Drive theme. Brick Breaker and
+Missile Defense built Dec 21 as the arcade pair (six Breaker levels with
+wide/multi-ball/laser power-ups; Missile waves × Cozy/Normal/Hard, five
+cities, chain blooms). Deeper loot/choices (ranged
 weapons, armor tiers, branching rewards) are backlog for later.
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
 per age, visible progress and rewards, graduated hints. Full list in

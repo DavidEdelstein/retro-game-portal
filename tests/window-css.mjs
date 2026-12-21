@@ -11,6 +11,8 @@ const rover = readFileSync(new URL('../games/rover.js', import.meta.url), 'utf8'
 const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
 const dungeon = readFileSync(new URL('../games/dungeon.js', import.meta.url), 'utf8');
 const kingdom = readFileSync(new URL('../games/kingdom.js', import.meta.url), 'utf8');
+const breaker = readFileSync(new URL('../games/breaker.js', import.meta.url), 'utf8');
+const missile = readFileSync(new URL('../games/missile.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const startHtml = html.slice(html.indexOf('id="start-menu"'));
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
@@ -52,7 +54,7 @@ const checks = [
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-dungeon', 'win-kingdom', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-dungeon', 'win-kingdom', 'win-breaker', 'win-missile', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
   ['Backup icon/window/Start/taskbar use generic window behavior',
@@ -65,7 +67,7 @@ const checks = [
     css.includes('#win-backup { --accent:') &&
     css.includes('#win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
   ['Backup is a utility: no player gate, themed in all twelve looks',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];") &&
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'];") &&
     !js.includes("'backup', 'rover'") &&
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
      'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
@@ -409,7 +411,7 @@ const checks = [
   ['lights stars save per lane, guest earns none, totals include lights',
     js.includes('p.stars.lights[laneId] = result.stars;') &&
     js.includes('guest play earns no saved stars or bests') &&
-    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'kingdom');")],
+    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'breaker')") && js.includes("gameStars(profile, 'missile');")],
   ['leaderboard breaks down Rover and Lights Out',
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
@@ -483,11 +485,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for declutter pass',
-    html.includes('styles.css?v=20261221-declutter') &&
-    html.includes('app.js?v=20261221-declutter') &&
-    js.includes('rover.js?v=20261221-declutter') &&
-    js.includes('lightsout.js?v=20261221-declutter')],
+  ['asset version bumped for arcade pair',
+    html.includes('styles.css?v=20261221-arcade-pair') &&
+    html.includes('app.js?v=20261221-arcade-pair') &&
+    js.includes('rover.js?v=20261221-arcade-pair') &&
+    js.includes('lightsout.js?v=20261221-arcade-pair')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +650,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-declutter')],
+    js.includes('runner.js?v=20261221-arcade-pair')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -657,6 +659,7 @@ const checks = [
     css.includes('.board-main { --split: 58%; }') &&
     css.includes('.runner-main { --split: 68%; }') &&
     css.includes('.dungeon-main, .kingdom-main { --split: 60%; }') &&
+    css.includes('.breaker-main, .missile-main { --split: 64%; }') &&
     css.indexOf('minmax(230px, min(var(--split)') >
       css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);')],
   ['board contained in pane: pane-sized, overflow hidden, no cover',
@@ -666,8 +669,8 @@ const checks = [
     css.includes('calc((100cqh - var(--hud-reserve)) * var(--board-ratio, 1))') &&
     css.includes('.board-main > .board-wrap::before { display: none; }') &&
     css.includes('.window-body:has(> .board-game) { overflow: hidden; }')],
-  ['divider in all five games with separator role and grip',
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+  ['divider in all seven games with separator role and grip',
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes('class="split-divider" role="separator" tabindex="0"') &&
       src.includes('aria-label="Resize game view and side panel"') &&
       src.includes('class="split-grip"')) &&
@@ -690,10 +693,11 @@ const checks = [
     css.includes('.split-divider { height: 20px; margin: 0 0 8px; cursor: row-resize; }') &&
     css.includes('width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh *') &&
     css.includes('.dungeon { --phone-board-cap: 44; }') &&
+    css.includes('.breaker, .missile { --phone-board-cap: 48; }') &&
     js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;') &&
     js.includes("(e.clientY - activeSplit.startY) / window.innerHeight * 100")],
-  ['side panel toggle in all five games, delegated, aria wired',
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+  ['side panel toggle in all seven games, delegated, aria wired',
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes('class="side-toggle" aria-expanded="true">Hide side panel') &&
       src.includes('board-game') && src.includes('board-main') &&
       src.includes('board-side')) &&
@@ -707,7 +711,8 @@ const checks = [
     lights.includes("wrap.style.setProperty('--board-max', `${size * 150}px`);") &&
     dungeon.includes("wrap.style.setProperty('--board-ratio', String(p.width / p.height));") &&
     dungeon.includes("wrap.style.setProperty('--board-max', `${p.width * 96}px`);") &&
-    css.includes('.runner { --board-ratio: 2; --board-max: 1440px; }')],
+    css.includes('.runner { --board-ratio: 2; --board-max: 1440px; }') &&
+    css.includes('.breaker, .missile { --board-ratio: 1.3333; --board-max: 1120px; }')],
   ['phone side-hidden board takes freed height',
     css.includes('width: min(100%, calc(64dvh * var(--board-ratio, 1)));') &&
     css.includes('.runner.side-hidden .runner-canvas {')],
@@ -752,7 +757,7 @@ const checks = [
   // Who's playing (David Dec 21): picker on every game open from
   // closed, title-bar chip mid-session, guest prompt never blocks.
   ['who\'s playing picker asks on game open from closed only',
-    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom'];") &&
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'];") &&
     js.includes('const wasHidden = win.hidden;') &&
     js.includes('if (wasHidden && GAME_IDS.includes(id)) {') &&
     js.includes('showPlayerGate(id);') &&
@@ -1015,9 +1020,9 @@ const checks = [
     css.includes('html[data-theme="synthwave"] #win-music') &&
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
-  ['declutter asset version bumped',
-    html.includes('styles.css?v=20261221-declutter') &&
-    html.includes('app.js?v=20261221-declutter')],
+  ['arcade pair asset version bumped',
+    html.includes('styles.css?v=20261221-arcade-pair') &&
+    html.includes('app.js?v=20261221-arcade-pair')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1080,8 +1085,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .kingdom { --sticky-bg: #0d1026; }')],
   // Real-estate compaction (David Dec 21 screenshot): one wrapping
   // toolbar per game, no stacked header bands, rules collapsed.
-  ['compact toolbar in all five games, no board-view band',
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+  ['compact toolbar in all seven games, no board-view band',
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes('class="game-toolbar"') &&
       src.includes('class="coach" aria-live="polite"') &&
       src.includes('class="side-toggle"') &&
@@ -1110,8 +1115,8 @@ const checks = [
   // Declutter pass (David Dec 21): retro shell, modern inside.
   // Rules/stars/tips + goal/par/best behind one info button/modal
   // per game; no permanent help panels anywhere.
-  ['info modal in all five games, no permanent help panels',
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+  ['info modal in all seven games, no permanent help panels',
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes('class="info-btn" aria-haspopup="dialog"') &&
       src.includes('class="info-modal" hidden role="dialog" aria-modal="true"') &&
       src.includes('class="info-stats"') &&
@@ -1125,7 +1130,7 @@ const checks = [
     css.includes('.info-modal {') && css.includes('.info-card {') &&
     css.includes('.game-toolbar .info-btn {')],
   ['HUD live-only: best/last/par moved to info stats',
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes("$('.info-stats').innerHTML")) &&
     !lights.includes('<span class="hud-chip">Par ${puzzle.par}</span>') &&
     !rover.includes('<span class="hud-chip">Par ${lv.par}</span>') &&
@@ -1140,11 +1145,13 @@ const checks = [
   ['shortcuts discoverable, autosave noted, empty queue teaches',
     dungeon.includes('Arrows / WASD') && dungeon.includes('Undo (free, unlimited)') &&
     runner.includes('Press P.') &&
-    [rover, lights, runner, dungeon, kingdom].every(src =>
+    [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
       src.includes('Progress saves automatically for named players')) &&
     rover.includes('Your program is empty — tap commands below to build it.')],
   ['info modal keyboard-safe: runner/dungeon keys guarded, Esc closes',
     runner.includes("win.querySelector('.info-modal')") &&
+    breaker.includes("win.querySelector('.info-modal')") &&
+    missile.includes("win.querySelector('.info-modal')") &&
     dungeon.includes("el.closest('.info-modal')") &&
     js.includes("if (e.key !== 'Escape') return;")],
   ['player chip clear of minimize button, desktop and phone',
@@ -1157,6 +1164,60 @@ const checks = [
     css.includes('.board { grid-auto-columns: minmax(0, 1fr); max-width: 100%; }') &&
     css.includes('.board > * { min-width: 0; min-height: 0; }') &&
     css.includes('.kingdom-cell { overflow: hidden; }')],
+  // Arcade pair (David Dec 21): Brick Breaker + Missile Defense.
+  ['breaker window, icon, Start, taskbar wired as a game',
+    html.includes('id="win-breaker" data-title="Brick Breaker"') &&
+    html.includes('id="breaker-root"') &&
+    html.includes('class="icon" data-open="breaker"') &&
+    html.includes('data-open="breaker">🧱 Brick Breaker</button>') &&
+    js.includes("breaker: '🧱 Breaker'") &&
+    js.includes("if (id === 'breaker') ensureBreakerMounted();") &&
+    js.indexOf("if (id === 'breaker') ensureBreakerMounted();") < placeAt &&
+    js.includes('ensureBreakerMounted();')],
+  ['missile window, icon, Start, taskbar wired as a game',
+    html.includes('id="win-missile" data-title="Missile Defense"') &&
+    html.includes('id="missile-root"') &&
+    html.includes('class="icon" data-open="missile"') &&
+    html.includes('data-open="missile">🚀 Missile Defense</button>') &&
+    js.includes("missile: '🚀 Missile'") &&
+    js.includes("if (id === 'missile') ensureMissileMounted();") &&
+    js.indexOf("if (id === 'missile') ensureMissileMounted();") < placeAt &&
+    js.includes('ensureMissileMounted();')],
+  ['breaker levels, power-ups, controls, lives in module',
+    breaker.includes("'first-wall'") && breaker.includes("'the-vault'") &&
+    breaker.includes("'wide'") && breaker.includes("'multi'") &&
+    breaker.includes("'laser'") && breaker.includes('paddleBounce') &&
+    breaker.includes('pointermove') && breaker.includes('ArrowLeft') &&
+    breaker.includes('livesLost') && breaker.includes('Hide side panel')],
+  ['missile lanes, waves, cities, win/lose in module',
+    missile.includes("'cozy'") && missile.includes("'hard'") &&
+    missile.includes('waveConfig') && missile.includes('explosionRadiusAt') &&
+    missile.includes('citiesAlive() === 0') && missile.includes('waveWon') &&
+    missile.includes('chooseBase') && missile.includes('Hide side panel')],
+  ['arcade stars/bests save per level/lane, guest earns none',
+    js.includes('p.stars.breaker[levelId] = result.stars;') &&
+    js.includes('p.stars.missile[laneId] = result.stars;') &&
+    js.includes("boardFolder('breaker'") &&
+    js.includes("boardFolder('missile'") &&
+    js.includes('<th>Breaker ★</th>') &&
+    js.includes('<th>Missile ★</th>')],
+  ['arcade canvas crisp, contained, phone sticky stage/actions',
+    breaker.includes('new ResizeObserver(syncCanvasResolution).observe(canvas);') &&
+    missile.includes('new ResizeObserver(syncCanvasResolution).observe(canvas);') &&
+    css.includes('.arcade-canvas {') &&
+    css.includes('aspect-ratio: 4 / 3;') &&
+    css.includes('.board-main .arcade-canvas') &&
+    css.includes('.breaker .board-wrap, .missile .board-wrap {') &&
+    css.includes('.breaker .arcade-actions, .missile .arcade-actions {') &&
+    css.includes('html[data-theme="synthwave"] .arcade-game {') &&
+    css.includes('html[data-theme="ink"] .arcade-game {')],
+  ['arcade pause on minimize/gate, focus on open/dismiss',
+    js.includes("if (id === 'breaker' && breakerApi) breakerApi.pause();") &&
+    js.includes("if (id === 'missile' && missileApi) missileApi.pause();") &&
+    js.includes('breakerApi.focusStage()') &&
+    js.includes('missileApi.focusStage()') &&
+    js.includes('breakerApi.repaint()') &&
+    js.includes('missileApi.repaint()')],
   ['initial open: unscrolled, prompt refit, safe centering',
     js.includes('if (body) body.scrollTop = 0;') &&
     js.includes('700 + (prompt ? prompt.offsetHeight : 0)') &&
