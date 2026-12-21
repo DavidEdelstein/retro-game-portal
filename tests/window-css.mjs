@@ -484,10 +484,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-split-pane') &&
-    html.includes('app.js?v=20261221-split-pane') &&
-    js.includes('rover.js?v=20261221-split-pane') &&
-    js.includes('lightsout.js?v=20261221-split-pane')],
+    html.includes('styles.css?v=20261221-board-fix') &&
+    html.includes('app.js?v=20261221-board-fix') &&
+    js.includes('rover.js?v=20261221-board-fix') &&
+    js.includes('lightsout.js?v=20261221-board-fix')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -648,7 +648,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-split-pane')],
+    js.includes('runner.js?v=20261221-board-fix')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1016,8 +1016,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['tiny kingdom asset version bumped beyond synthwave',
-    html.includes('styles.css?v=20261221-split-pane') &&
-    html.includes('app.js?v=20261221-split-pane')],
+    html.includes('styles.css?v=20261221-board-fix') &&
+    html.includes('app.js?v=20261221-board-fix')],
 
   ['kingdom window, icon, Start, taskbar wired as a game',
     html.includes('id="win-kingdom" data-title="Tiny Kingdom"') &&
@@ -1038,6 +1038,15 @@ const checks = [
     kingdom.includes("'hard'") && kingdom.includes('starved') &&
     kingdom.includes('pendingEvent') && kingdom.includes('event-choice') &&
     kingdom.includes('Hide side panel')],
+  // Empty-board regression (David Dec 21): size containment on a
+  // content-sized pane collapsed it; pane must stretch to grid area
+  // with a non-container fallback width that cannot collapse.
+  ['board pane stretches, fallback sizing cannot collapse',
+    css.includes('.board-game .board-main { container-type: normal; }') &&
+    /\.board-main > \.board-wrap \{[^}]*justify-self: stretch; align-self: stretch;[^}]*min-height: 260px;/s.test(css) &&
+    css.includes('width: min(100%, var(--board-max, 980px));') &&
+    css.indexOf('width: min(100%, var(--board-max, 980px));') <
+      css.indexOf('@supports (width: 1cqw)')],
   ['kingdom phone sticky board and End turn, synthwave surface',
     css.includes('.kingdom .board-wrap {') &&
     css.includes('.kingdom .kingdom-actions {') &&

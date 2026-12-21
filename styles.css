@@ -5898,9 +5898,17 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
   /* The board pane: contained, integrated panel. Board + HUD are
      sized by the PANE (cqw/cqh), never by the window, so they
      cannot spill over the divider or the instructions. */
+  /* Board pane MUST stretch to its grid area: container-type:size
+     applies size containment, so a content-sized pane collapses to
+     padding height and the cqh board math goes negative (empty
+     rectangle bug, David Dec 21). Stretch gives it a definite size
+     from the grid track + row, independent of content. */
+  .board-game .board-main { container-type: normal; }
   .board-main > .board-wrap {
     container-type: size;
-    min-width: 0; min-height: 0; overflow: hidden;
+    justify-self: stretch; align-self: stretch;
+    width: auto; height: auto;
+    min-width: 0; min-height: 260px; overflow: hidden;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: 8px; border-radius: 10px;
@@ -5908,15 +5916,28 @@ html[data-theme="terminal"] .split-grip { border-radius: 0; }
     border: 1px solid rgba(127, 127, 127, .28);
   }
   .board-main > .board-wrap::before { display: none; }
+  /* Fallback first: plain percentage sizing can never collapse.
+     Container-unit sizing (pane-height aware) layers on top only
+     where supported. */
   .board-main .board, .board-main .runner-canvas, .board-main .hud {
-    width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),
-      var(--board-max, 980px));
+    width: min(100%, var(--board-max, 980px));
+    max-height: calc(100% - 58px);
     flex: none;
   }
   .board-main .runner-overlay {
     inset: auto; left: 50%; top: 50%;
-    width: min(100cqw, calc((100cqh - 58px) * 2), 1440px);
+    width: min(100%, 1440px);
     aspect-ratio: 2 / 1; transform: translate(-50%, -56%);
+  }
+  @supports (width: 1cqw) {
+    .board-main .board, .board-main .runner-canvas, .board-main .hud {
+      width: min(100cqw, calc((100cqh - 58px) * var(--board-ratio, 1)),
+        var(--board-max, 980px));
+      max-height: none;
+    }
+    .board-main .runner-overlay {
+      width: min(100cqw, calc((100cqh - 58px) * 2), 1440px);
+    }
   }
   .board-main .board-side { padding: 2px 2px 2px 12px; }
   html[data-theme="pixel"] .board-main > .board-wrap,
