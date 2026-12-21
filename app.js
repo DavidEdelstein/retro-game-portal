@@ -1,6 +1,7 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-music-picker';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-music-picker';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-runner';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-runner';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-runner';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -26,7 +27,8 @@ function gameStars(profile, game) {
   return Object.values((profile.stars || {})[game] || {}).reduce((a, b) => a + b, 0);
 }
 function totalStars(profile) {
-  return gameStars(profile, 'rover') + gameStars(profile, 'lights');
+  return gameStars(profile, 'rover') + gameStars(profile, 'lights') +
+    gameStars(profile, 'runner');
 }
 
 // ---------- Themes (live lab: switch instantly, choice persisted) ----------
@@ -74,6 +76,7 @@ function applyTheme(id, announce = true) {
   const changed = theme !== store.theme;
   store.theme = theme;
   document.documentElement.dataset.theme = theme;
+  if (typeof runnerApi !== 'undefined' && runnerApi) runnerApi.repaint();
   save();
   // In Follow-theme mode, playing music switches with the look. A pinned
   // track is David's explicit pick, so theme changes never override it.
@@ -748,7 +751,8 @@ function fitWindowToContent(win) {
   // taller content simply scrolls inside a full-height window.
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
-  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights') ? 700 : naturalH;
+  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
+    win.id === 'win-runner') ? 700 : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -871,12 +875,14 @@ function openWindow(id) {
   if (id === 'music') renderMusic();
   if (id === 'rover') ensureRoverMounted();
   if (id === 'lights') ensureLightsMounted();
+  if (id === 'runner') ensureRunnerMounted();
   placeWindow(win);
   focusWindow(id);
   document.getElementById('start-menu').hidden = true;
 }
 function closeWindow(id) {
   const win = windows.get(id);
+  if (id === 'runner' && runnerApi) runnerApi.pause();
   if (win) win.hidden = true;
   renderTaskButtons();
 }
@@ -1174,7 +1180,8 @@ function renderPlayers() {
       id: 'p' + Date.now().toString(36),
       name,
       color: COLORS[store.profiles.length % COLORS.length],
-      stars: { rover: {}, lights: {} }
+      stars: { rover: {}, lights: {}, runner: {} },
+      bests: { runner: {} }
     };
     store.profiles.push(profile);
     store.currentId = profile.id;
@@ -1189,13 +1196,13 @@ function escapeHtml(s) {
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
-    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands and Lights Out.</p>';
+    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands, Lights Out, and Runner.</p>';
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
-  let html = '<h3>Family total stars</h3><table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Rover levels</th><th>Lights lanes</th></tr>';
+  let html = '<h3>Family total stars</h3><table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Runner ★</th><th>Rover levels</th><th>Lights lanes</th><th>Runner boards</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>${Object.keys((p.stars || {}).rover || {}).length} / ${LEVELS.length}</td><td>${Object.keys((p.stars || {}).lights || {}).length} / ${LANES.length}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>★ ${gameStars(p, 'runner')}</td><td>${Object.keys((p.stars || {}).rover || {}).length} / ${LEVELS.length}</td><td>${Object.keys((p.stars || {}).lights || {}).length} / ${LANES.length}</td><td>${Object.keys((p.stars || {}).runner || {}).length} / ${MECHANICS.length * RUNNER_LANES.length}</td></tr>`;
   });
   html += '</table><h3>Rover Commands — stars per level</h3><table class="board-table"><tr><th>Level</th>' +
     ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
@@ -1213,7 +1220,17 @@ function renderLeaderboard() {
       return `<td>${st ? '★'.repeat(st) : '—'}</td>`;
     }).join('') + '</tr>';
   });
-  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Everything is always open — stars are for chasing, not gating.</p>';
+  html += '</table><h3>Runner — best stars and distance per mechanic and lane</h3><table class="board-table"><tr><th>Board</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  MECHANICS.forEach(m => RUNNER_LANES.forEach(l => {
+    const k = boardKey(m.id, l.id);
+    html += `<tr><td>${m.name} · ${l.name}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).runner || {})[k] || 0;
+      const best = (((p.bests || {}).runner) || {})[k] || 0;
+      return `<td>${st ? '★'.repeat(st) : '—'}${best ? ` ${best}m` : ''}</td>`;
+    }).join('') + '</tr>';
+  }));
+  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Runner stars: distance thresholds per lane (Chill 100/250/500m, Normal 150/350/700m, Turbo 200/450/900m), same in every mechanic. Everything is always open — stars are for chasing, not gating.</p>';
   root.innerHTML = html;
 }
 
@@ -1268,8 +1285,39 @@ function ensureLightsMounted() {
     beep
   });
 }
+// ---------- Runner ----------
+let runnerMounted = false;
+let runnerApi = null;
+function ensureRunnerMounted() {
+  const root = document.getElementById('runner-root');
+  if (runnerMounted && root.childElementCount) { runnerApi.refresh(); return; }
+  runnerMounted = true;
+  runnerApi = mountRunner(root, {
+    getBest(k) {
+      const p = currentProfile();
+      return p ? ((((p.bests || {}).runner) || {})[k] || 0) : 0;
+    },
+    getStars(k) {
+      const p = currentProfile();
+      return p ? (((p.stars || {}).runner || {})[k] || 0) : 0;
+    },
+    saveRun(k, meters, stars) {
+      const p = currentProfile();
+      if (!p) return; // guest play earns no saved stars or bests
+      if (!p.stars) p.stars = {};
+      if (!p.stars.runner) p.stars.runner = {};
+      if (!p.bests) p.bests = {};
+      if (!p.bests.runner) p.bests.runner = {};
+      if (meters > (p.bests.runner[k] || 0)) p.bests.runner[k] = meters;
+      if (stars > (p.stars.runner[k] || 0)) p.stars.runner[k] = stars;
+      save();
+    },
+    beep
+  });
+}
 ensureRoverMounted();
 ensureLightsMounted();
+ensureRunnerMounted();
 
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default

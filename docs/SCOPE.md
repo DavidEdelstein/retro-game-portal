@@ -104,4 +104,6 @@ Shell shipped as Game Portal (retro desktop, five switchable themes with
 matching music, profiles, leaderboard). Rover Commands playable (12 levels).
 Lights Out ported Dec 21: Starter/Easy/Medium/Hard lanes, solver-optimal
 par, counted Hint, Tips panel, stars per lane feeding the family total.
-Runner remains a labeled prototype pending its final tuning pass.
+Runner ported Dec 21: Flip/Jump/Hold mechanics × Chill/Normal/Turbo
+lanes, distance-based fair spawning derived from capped top speed,
+distance star thresholds, bests per mechanic and lane.

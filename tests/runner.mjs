@@ -1,0 +1,99 @@
+// Runner fairness checks: the Dec 16 POC lessons as assertions.
+// Difficulty from speed/timing, never impossible spawns.
+import {
+  MECHANICS, LANES, WORLD, PLAYER_R, HITBOX_R, PHYS,
+  jumpApex, jumpAirtime, flipTransit, holdCrossTime,
+  minSpawnGap, nextSpawnGap, maxPillarHeight, starCount,
+  boardKey, circleHitsRect,
+} from '../games/runner.js';
+
+let failures = 0;
+const check = (name, ok) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
+  if (!ok) failures++;
+};
+
+// Shape: 3 mechanics x 3 lanes, caps ordered, stars ordered.
+check('mechanics are Flip/Jump/Hold',
+  MECHANICS.map(m => m.id).join() === 'flip,jump,hold');
+check('lanes are Chill/Normal/Turbo',
+  LANES.map(l => l.id).join() === 'chill,normal,turbo');
+check('speed caps ordered and ramp reaches cap from start',
+  LANES.every(l => l.startSpeed < l.maxSpeed && l.ramp > 0) &&
+  LANES[0].maxSpeed < LANES[1].maxSpeed &&
+  LANES[1].maxSpeed < LANES[2].maxSpeed);
+check('Chill is genuinely gentle (cap under Normal start + 40)',
+  LANES[0].maxSpeed <= LANES[1].startSpeed + 40 &&
+  LANES[0].startSpeed <= 220);
+check('star thresholds ordered per lane, harder lanes ask more',
+  LANES.every(l => l.stars[0] < l.stars[1] && l.stars[1] < l.stars[2]) &&
+  LANES[0].stars[2] < LANES[1].stars[2] &&
+  LANES[1].stars[2] < LANES[2].stars[2]);
+check('starCount honors thresholds exactly',
+  LANES.every(l =>
+    starCount(l.stars[0] - 1, l) === 0 &&
+    starCount(l.stars[0], l) === 1 &&
+    starCount(l.stars[1], l) === 2 &&
+    starCount(l.stars[2], l) === 3 &&
+    starCount(l.stars[2] + 500, l) === 3));
+check('board keys are mechanic:lane for all 9 boards',
+  new Set(MECHANICS.flatMap(m => LANES.map(l => boardKey(m.id, l.id)))).size === 9);
+
+// Jump fairness: every pillar is clearable with margin under the apex.
+const apex = jumpApex();
+check(`jump apex ${apex.toFixed(0)}px, airtime ${jumpAirtime().toFixed(2)}s`,
+  apex > 180 && jumpAirtime() > 0.7 && jumpAirtime() < 0.95);
+check('max pillar height under 75% of jump apex in every lane',
+  LANES.every(l => maxPillarHeight(l) < apex * 0.75));
+check('Chill pillars under half the apex',
+  maxPillarHeight(LANES[0]) < apex * 0.5);
+
+// Spawn fairness: at capped top speed, the minimum gap still buys the
+// react window plus the mechanic's crossing/landing time.
+for (const lane of LANES) {
+  for (const m of MECHANICS) {
+    const cross = m.id === 'flip' ? flipTransit()
+      : m.id === 'jump' ? jumpAirtime() * 0.72
+      : holdCrossTime(lane);
+    const seconds = minSpawnGap(lane, m.id) / lane.maxSpeed;
+    check(`${lane.id}/${m.id}: min gap ${minSpawnGap(lane, m.id)}px = ` +
+      `${seconds.toFixed(2)}s at top speed (react ${lane.react}s + cross ${cross.toFixed(2)}s)`,
+      seconds >= lane.react + cross);
+  }
+}
+check('spawn gaps never below the minimum (2000 samples)',
+  LANES.every(l => MECHANICS.every(m => {
+    for (let i = 0; i < 2000; i++)
+      if (nextSpawnGap(l, m.id) < minSpawnGap(l, m.id)) return false;
+    return true;
+  })));
+check('Chill gaps wider in time than Turbo gaps',
+  minSpawnGap(LANES[0], 'flip') / LANES[0].maxSpeed >
+  minSpawnGap(LANES[2], 'flip') / LANES[2].maxSpeed);
+
+// Hold fairness: gap fits the bot with room, narrower as lanes harden,
+// and the vertical crossing fits inside the spawn window (checked above).
+check('hold gaps fit bot diameter + margin, shrink by lane',
+  LANES.every(l => l.holdGap > PLAYER_R * 2 + 90) &&
+  LANES[0].holdGap > LANES[1].holdGap &&
+  LANES[1].holdGap > LANES[2].holdGap);
+check('hold max vertical speed can cross the band inside react+cross',
+  LANES.every(l => holdCrossTime(l) < 1.2));
+
+// Forgiving collision: hitbox shrunk inside sprite; grazing the sprite
+// edge does not crash, center overlap does.
+check('hitbox is shrunk inside the sprite', HITBOX_R <= PLAYER_R * 0.65);
+const rect = { x: 200, y: 200, w: 40, h: 100 };
+check('graze at sprite edge misses, hitbox overlap hits',
+  !circleHitsRect(200 - PLAYER_R + 2, 250, HITBOX_R, rect) &&
+  circleHitsRect(200 - HITBOX_R + 2, 250, HITBOX_R, rect) &&
+  !circleHitsRect(120, 250, HITBOX_R, rect));
+
+// Flip transit sanity: crossing fits a human tap rhythm.
+check(`flip transit ${flipTransit().toFixed(2)}s is tap-friendly`,
+  flipTransit() > 0.35 && flipTransit() < 0.65);
+check('world surfaces leave a real course between them',
+  WORLD.floor - WORLD.ceil > 240 && WORLD.playerX > 80);
+
+if (failures) { console.error(`${failures} runner check(s) failed`); process.exit(1); }
+console.log('All Runner checks passed.');

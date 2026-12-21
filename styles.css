@@ -247,7 +247,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   #win-players { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .62)) !important; }
   #win-leaderboard { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .7)) !important; }
   #win-themes { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
-  #win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58)) !important; }
   #win-about { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .56)) !important; }
   .window-body { flex: 1 1 0; min-height: 0; }
   .resize-handle { width: 32px; height: 32px; z-index: 30; }
@@ -4023,3 +4022,233 @@ html[data-theme="retro"] .music-now {
 }
 .lane-main { font-size: 13.5px; }
 .lane-sub { font-size: 10.5px; font-weight: 700; opacity: .84; }
+
+/* ---- Runner: one-button arcade canvas ----
+   Canvas palette comes from --run-* variables per theme (below);
+   frame, tabs, HUD, and buttons reuse the shared game chrome. */
+.runner {
+  --run-bg: #2a0a52; --run-bg2: #8a1496;
+  --run-far: rgba(255,46,154,.32); --run-near: rgba(0,229,255,.45);
+  --run-ground: #00d5ff; --run-block: #d61cda; --run-block-top: #ffd83d;
+  --run-bot: #00e5b0; --run-bot-core: #ffffff;
+  --run-trail: rgba(0,229,176,.55); --run-text: #ffffff;
+}
+.runner-tabs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.runner-mechs, .runner-lanes {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+.runner-mechs .level-tab, .runner-lanes .level-tab {
+  display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: 0; line-height: 1.15;
+  min-height: 44px; padding: 4px 10px 4px 22px; position: relative;
+  white-space: nowrap;
+}
+.runner-mechs .level-tab::before, .runner-lanes .level-tab::before {
+  position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  margin-right: 0;
+}
+.runner-main { display: grid; gap: 10px; }
+@media (min-width: 760px) {
+  .runner-main { grid-template-columns: minmax(340px, 1fr) 250px; }
+}
+.runner-stage-wrap { position: relative; }
+.runner-canvas {
+  display: block; width: 100%; height: auto; aspect-ratio: 2 / 1;
+  border-radius: 10px; border: 2px solid rgba(184,243,255,.4);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 rgba(0,0,0,.45),
+    0 0 22px rgba(0,213,255,.35);
+  touch-action: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.runner-overlay {
+  position: absolute; inset: 0 0 34px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px; text-align: center;
+  background: rgba(8, 2, 28, .45); border-radius: 10px; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8); padding: 12px;
+}
+.runner-overlay[hidden] { display: none; }
+.runner-crash-stars { font-size: 34px; line-height: 1; color: rgba(255,255,255,.45); }
+.runner-crash-stars .earned {
+  color: #ffd83d; text-shadow: 0 0 16px rgba(255,216,61,.95);
+}
+.runner-crash-title { font-size: 26px; font-weight: 900; }
+.runner-crash-sub { font-size: 13.5px; font-weight: 700; opacity: .92; }
+.runner-again {
+  margin-top: 8px; min-height: 48px; padding: 8px 22px;
+  font-size: 16px; font-weight: 900; color: #04301a;
+  background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
+  border: 2px solid; border-color: #eafff2 #045c2e #045c2e #eafff2;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.5), 0 0 24px rgba(0,230,118,.8);
+}
+.runner-rules {
+  background: linear-gradient(180deg, #063d33, #04241f);
+  border: 1.5px solid #00e5b0; border-radius: 8px;
+  box-shadow: inset 0 0 20px rgba(0,229,176,.3), 0 3px 0 rgba(20,0,60,.35);
+  color: #d8fff2; font-weight: 700; line-height: 1.5;
+  padding: 8px 10px; margin-bottom: 8px; font-size: 13.5px;
+}
+.runner-actions { margin-bottom: 8px; }
+.runner-actions button[data-act="go"] {
+  flex: 1 1 150px; min-height: 56px; padding: 7px 18px;
+  font-size: 17px; font-weight: 900; letter-spacing: .02em; color: #04301a;
+  background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
+  border: 2px solid; border-color: #eafff2 #045c2e #045c2e #eafff2;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.5), 0 0 24px rgba(0,230,118,.8),
+    inset 0 2px 0 rgba(255,255,255,.75);
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  touch-action: none; user-select: none;
+}
+.runner-actions button[data-act="go"]::before {
+  width: 12px; height: 12px; background: #fff;
+  box-shadow: 0 0 12px rgba(0,230,118,1), 0 0 0 2px #045c2e;
+}
+.runner-actions button[data-act="pause"] {
+  min-height: 46px; padding: 6px 15px; font-size: 15px; color: #3d2400;
+  background: linear-gradient(180deg, #ffd83d, #ff9a3d);
+  border-color: #fff3c9 #7a4d00 #7a4d00 #fff3c9;
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 14px rgba(255,176,58,.65);
+}
+.runner-actions button[data-act="restart"] {
+  min-height: 46px; padding: 6px 15px; font-size: 15px; color: #fff;
+  background: linear-gradient(180deg, #c65cff, #8a2be2);
+  border-color: #f3d9ff #4b1480 #4b1480 #f3d9ff;
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 14px rgba(198,92,255,.6);
+}
+
+/* Runner canvas palette per theme. Vaporwave default is above. */
+html[data-theme="sleek"] .runner {
+  --run-bg: #0a1420; --run-bg2: #123a6e;
+  --run-far: rgba(0,213,255,.22); --run-near: rgba(255,62,165,.4);
+  --run-ground: #00d5ff; --run-block: #2456e0; --run-block-top: #ff3ea5;
+  --run-bot: #00e5b0; --run-trail: rgba(0,229,176,.5);
+}
+html[data-theme="terminal"] .runner {
+  --run-bg: #08130c; --run-bg2: #123d28;
+  --run-far: rgba(61,220,132,.2); --run-near: rgba(255,176,0,.35);
+  --run-ground: #3ddc84; --run-block: #0f5132; --run-block-top: #ffb000;
+  --run-bot: #3ddc84; --run-trail: rgba(61,220,132,.5);
+}
+html[data-theme="arcade"] .runner {
+  --run-bg: #05081f; --run-bg2: #1b2456;
+  --run-far: rgba(255,46,126,.3); --run-near: rgba(0,213,255,.5);
+  --run-ground: #ffd83d; --run-block: #ff2e7e; --run-block-top: #00d5ff;
+  --run-bot: #00e676; --run-trail: rgba(0,230,118,.55);
+}
+html[data-theme="cyberdeck"] .runner {
+  --run-bg: #050f16; --run-bg2: #0c2430;
+  --run-far: rgba(0,229,255,.18); --run-near: rgba(255,106,61,.4);
+  --run-ground: #00e5ff; --run-block: #0a3d52; --run-block-top: #ff6a3d;
+  --run-bot: #00e5ff; --run-trail: rgba(0,229,255,.5);
+}
+html[data-theme="retro"] .runner {
+  --run-bg: #008080; --run-bg2: #3aa6a6;
+  --run-far: rgba(0,0,128,.25); --run-near: rgba(255,46,154,.4);
+  --run-ground: #000080; --run-block: #808080; --run-block-top: #ff2e9a;
+  --run-bot: #ffd83d; --run-trail: rgba(255,216,61,.55);
+}
+html[data-theme="space"] .runner {
+  --run-bg: #0b1220; --run-bg2: #1a2432;
+  --run-far: rgba(159,216,255,.2); --run-near: rgba(255,150,50,.4);
+  --run-ground: #ffb03a; --run-block: #26344a; --run-block-top: #ff8a2a;
+  --run-bot: #ffb03a; --run-trail: rgba(255,176,58,.5);
+}
+html[data-theme="dungeon"] .runner {
+  --run-bg: #1d1409; --run-bg2: #3d2f1e;
+  --run-far: rgba(255,176,58,.22); --run-near: rgba(255,217,138,.35);
+  --run-ground: #c45a04; --run-block: #4a3826; --run-block-top: #ffd98a;
+  --run-bot: #ffb03a; --run-trail: rgba(255,176,58,.5);
+}
+html[data-theme="ocean"] .runner {
+  --run-bg: #082a3d; --run-bg2: #17455e;
+  --run-far: rgba(42,214,184,.22); --run-near: rgba(255,122,107,.4);
+  --run-ground: #2ad6b8; --run-block: #0a5a74; --run-block-top: #ff7a6b;
+  --run-bot: #2ad6b8; --run-trail: rgba(42,214,184,.5);
+}
+html[data-theme="ink"] .runner {
+  --run-bg: #111111; --run-bg2: #2c2c2c;
+  --run-far: rgba(255,255,255,.16); --run-near: rgba(255,255,255,.3);
+  --run-ground: #ffffff; --run-block: #444444; --run-block-top: #e01e37;
+  --run-bot: #ffffff; --run-bot-core: #e01e37;
+  --run-trail: rgba(255,255,255,.45);
+}
+html[data-theme="pixel"] .runner {
+  --run-bg: #10131f; --run-bg2: #171d2e;
+  --run-far: rgba(255,56,96,.25); --run-near: rgba(34,211,238,.4);
+  --run-ground: #22d3ee; --run-block: #2b3a5f; --run-block-top: #ffd23f;
+  --run-bot: #2ee66b; --run-trail: rgba(46,230,107,.5);
+}
+html[data-theme="cyberdeck"] .runner-canvas,
+html[data-theme="terminal"] .runner-canvas,
+html[data-theme="pixel"] .runner-canvas { border-radius: 3px; }
+html[data-theme="pixel"] .runner-canvas {
+  border: 3px solid #2b3a5f; box-shadow: 6px 6px 0 #05070d;
+  image-rendering: pixelated;
+}
+html[data-theme="cyberdeck"] .runner-actions button[data-act="go"],
+html[data-theme="cyberdeck"] .runner-again {
+  /* Hot accent main action, same as RUN / New puzzle. */
+  background: linear-gradient(180deg, #ff8a4d, #ff4d2e 58%, #d63a1c);
+  color: #fff6f0; border-color: #ffb8a3;
+  box-shadow: 0 0 30px rgba(255,77,46,.75), 0 5px 0 rgba(0,0,0,.6);
+  text-shadow: 0 1px 3px rgba(60,10,0,.7);
+}
+html[data-theme="ink"] .runner-actions button[data-act="go"],
+html[data-theme="ink"] .runner-again {
+  background: #e01e37; color: #fff; border-color: #fff;
+  box-shadow: 0 5px 0 rgba(0,0,0,.6);
+}
+html[data-theme="retro"] .runner-rules {
+  background: #dfdfdf; color: #141414; border: 2px solid;
+  border-color: #ffffff #404040 #404040 #ffffff; border-radius: 2px;
+}
+
+/* Phone Runner: sticky stage + sticky action bar, same contract as
+   Rover/Lights — course and big button always in view, no scroll
+   fight, windowed (not fullscreen) above the taskbar. */
+@media (max-width: 759px) {
+  #win-runner .window-body { padding: 8px; }
+  .runner { --sticky-bg: #ffe9f8; }
+  .runner-tabs { gap: 2px 10px; }
+  .runner-mechs, .runner-lanes { padding-bottom: 6px; margin-bottom: 2px; }
+  .runner .coach { padding: 6px 8px; margin-bottom: 6px; font-size: 13px; line-height: 1.32; }
+  .runner-main { display: block; }
+  .runner .board-wrap {
+    position: sticky; top: -8px; z-index: 20;
+    margin: 0 -8px 8px; padding: 6px 8px 7px;
+    background: var(--sticky-bg);
+    box-shadow: 0 10px 18px rgba(10, 0, 40, .35);
+  }
+  .runner-canvas { max-height: 40dvh; margin-inline: auto; }
+  .runner-side { display: flex; flex-direction: column; }
+  .runner-rules { order: 1; padding: 7px 9px; margin-bottom: 6px; font-size: 13px; }
+  .runner-side .rover-note { order: 2; }
+  .runner .runner-actions {
+    order: 3; position: sticky; bottom: -8px; z-index: 21;
+    margin: 0 -8px -8px; padding: 6px 8px 8px;
+    background: var(--sticky-bg);
+    box-shadow: 0 -10px 18px rgba(10, 0, 40, .35);
+    display: grid; grid-template-columns: 1.7fr .95fr .95fr; gap: 5px;
+    align-items: stretch;
+  }
+  .runner .runner-actions button {
+    min-width: 0; min-height: 48px; padding: 5px 3px;
+    font-size: 13px; gap: 3px; white-space: nowrap;
+  }
+  .runner .runner-actions button::before { display: none; }
+  .runner .runner-actions button[data-act="go"] {
+    min-height: 54px; padding: 6px 5px; font-size: 16px;
+  }
+  html[data-theme="sleek"] .runner { --sticky-bg: #101a2a; }
+  html[data-theme="terminal"] .runner { --sticky-bg: #1c2520; }
+  html[data-theme="arcade"] .runner { --sticky-bg: #141a3a; }
+  html[data-theme="cyberdeck"] .runner { --sticky-bg: #08131a; }
+  html[data-theme="retro"] .runner { --sticky-bg: #d4d0c8; }
+  html[data-theme="space"] .runner { --sticky-bg: #1a2432; }
+  html[data-theme="dungeon"] .runner { --sticky-bg: #2a2118; }
+  html[data-theme="ocean"] .runner { --sticky-bg: #0d2f42; }
+  html[data-theme="ink"] .runner { --sticky-bg: #1c1c1c; }
+  html[data-theme="pixel"] .runner { --sticky-bg: #141a2a; }
+}

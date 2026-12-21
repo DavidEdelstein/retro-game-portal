@@ -27,9 +27,9 @@ ready for GitHub Pages as-is.
    wide and 80% of the desktop height, centered with desktop visible
    around them (smaller windows shorter) — and maximize only when you
    tap ▢; they drag by the title bar and resize from the corner there
-   too. In Rover Commands and Lights Out the board sticks to the top of the
-   window while the action bar (Run/Step/Reset/Hint/Undo, or New/Hint/Tips/
-   Reset) sticks to the bottom — commands scroll between them, so you never
+   too. In Rover Commands, Lights Out, and Runner the board/course sticks to the top of the
+   window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/Tips/
+   Reset, or the Runner big button/Pause/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. The taskbar switches between
    open windows.
 3. **Rover Commands** (playable): build a program from command chips, press
@@ -46,13 +46,27 @@ ready for GitHub Pages as-is.
    optimal solution from a solver. **Hint** rings one tap from a
    best-possible finish (counted), **Tips** teaches chasing the lights down,
    **Reset** restarts the same puzzle, **New puzzle** deals another.
-5. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
+5. **Runner** (playable): one-button arcade in three mechanics —
+   **Flip** (tap to reverse gravity, run on the ceiling), **Jump** (tap
+   to jump pillars; some ceiling blocks punish jumping — run under
+   them), and **Hold** (hold to rise, release to sink, thread the gaps;
+   floor and ceiling crash). **Chill** (gentle, ages 6+), **Normal**,
+   and **Turbo** lanes. Tap the course or the big button, or press
+   Space; P pauses; closing the window or hiding the tab pauses too.
+   Spawning is distance-based and spaced for each lane's capped top
+   speed, jump pillars stay well under the jump apex, and the hitbox
+   is shrunk inside the orb-bot — crashes are timing, never luck.
+   Stars by distance: Chill 100/250/500m, Normal 150/350/700m,
+   Turbo 200/450/900m, same thresholds in every mechanic.
+6. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
    Lights Out solve = 1, within par + 3 moves = 2, par or better with no
-   hints = 3. Best stars per level/lane are saved per player; guest play
-   earns no saved stars. Nothing is locked; stars are for chasing. The
-   **Leaderboard** window shows family totals plus Rover per-level and
-   Lights Out per-lane breakdowns.
-6. **Themes** is a live theme lab: tap a preview card and the whole portal
+   hints = 3. Runner stars by the distance thresholds above. Best stars
+   per level/lane/board (and Runner best distance) are saved per player;
+   guest play earns no saved stars. Nothing is locked; stars are for
+   chasing. The **Leaderboard** window shows family totals plus Rover
+   per-level, Lights Out per-lane, and Runner per-mechanic-and-lane
+   breakdowns.
+7. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
    instantly, no reload. Eleven looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
@@ -72,7 +86,7 @@ ready for GitHub Pages as-is.
    corners, hard offset shadows, limited cyan/magenta/yellow/green
    palette, pixel-diamond orbs). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
-7. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
+8. **Music** (desktop icon, Start menu, or the taskbar **♪** button) is a
    track picker. By default music **follows the theme** and switches live
    when the look changes; tap any track to **pin** it — it plays
    immediately and stays pinned across themes until you choose
@@ -104,8 +118,12 @@ ahead? turn instead of moving; clear ahead? move forward) → **memory**
 reading a new code replaces the old one) → Full Mission capstone composing
 all three. 12 levels, chip limits and par on every level.
 
-The Runner window is a labeled prototype for now — see the backlog for
-what ships next.
+Runner tuning (logical px/s): Chill 205→295, Normal 275→425,
+Turbo 355→545, ramped slowly and capped. Minimum obstacle gaps are
+derived from top speed × (react window + crossing/landing time):
+Chill 436–498px, Normal 572–633px, Turbo 677–734px depending on
+mechanic, plus random jitter. Jump apex is 200px; tallest pillars are
+88/118/142px by lane. Hold gaps are 196/168/148px.
 
 ## Structure
 
@@ -115,8 +133,10 @@ styles.css        eleven switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
+games/runner.js  Runner mechanics, fair spawning, and canvas UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
+tests/runner.mjs   verifies Runner spawn fairness, apex, hitbox, stars
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
 ```
@@ -127,8 +147,10 @@ docs/BACKLOG.md   game backlog and tryout order
 node --check app.js
 node --check games/rover.js
 node --check games/lightsout.js
+node --check games/runner.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
 node tests/lightsout.mjs  # generation solvable, hint descent, star rules
+node tests/runner.mjs     # spawn fairness at top speed, pillar < apex, stars
 node tests/window-css.mjs # window fit/taskbar, player removal, music + theme checks
 python3 -m http.server    # then open http://localhost:8000
 ```
@@ -137,7 +159,7 @@ python3 -m http.server    # then open http://localhost:8000
 
 Tryout order after this shell: dungeon crawler (efficiency, telegraphed
 enemies), Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
-tactics, card battler, Sokoban, Picross — plus the Runner port.
+tactics, card battler, Sokoban, Picross. Runner ported Dec 21 (Flip/Jump/Hold × Chill/Normal/Turbo).
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
 per age, visible progress and rewards, graduated hints. Full list in
 `docs/BACKLOG.md`.

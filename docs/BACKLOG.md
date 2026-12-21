@@ -12,7 +12,7 @@ unlocks), graduated hints, retro-desktop portal presentation.
 - Rover Commands (flagship) — command blocks, loops, sensors, memory. Ladder done,
   Full Mission hard-but-beatable; needs intermediate levels before capstones.
 - Lights Out — brain side dish, Starter/Hint/Tips. PORTED Dec 21, 2026: full game in portal (4 lanes, solver par, counted hints, stars/leaderboard).
-- One-Button Runner (Flip/Jump/Hold) — viable arcade, tuning bracket known, parked.
+- One-Button Runner (Flip/Jump/Hold) — PORTED Dec 21, 2026: all three mechanics × Chill/Normal/Turbo, distance-based fair spawning, stars/bests/leaderboard.
 - Slingshot Towers — side dish at best, needs precarious structures.
 - Code Breaker — CUT (pure guesswork).
 - Dungeon crawler (efficiency, telegraphed enemies) — POC built, parked unplayed.

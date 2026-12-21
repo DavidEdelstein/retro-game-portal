@@ -7,6 +7,7 @@ const js = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), 'utf8');
+const runner = readFileSync(new URL('../games/runner.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
@@ -40,8 +41,8 @@ const checks = [
     !js.includes('if (state.placed) { clampWindow(win); return; }')],
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
-  ['rover keeps its larger desired height up to 700',
-    js.includes("win.id === 'win-rover' || win.id === 'win-lights') ? 700 : naturalH;")],
+  ['games keep larger desired height up to 700',
+    js.includes("win.id === 'win-runner') ? 700 : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
@@ -286,7 +287,7 @@ const checks = [
   ['lights stars save per lane, guest earns none, totals include lights',
     js.includes('p.stars.lights[laneId] = stars;') &&
     js.includes('guest play earns no saved stars') &&
-    js.includes("return gameStars(profile, 'rover') + gameStars(profile, 'lights');")],
+    js.includes("gameStars(profile, 'lights') +") && js.includes("gameStars(profile, 'runner');")],
   ['leaderboard breaks down Rover and Lights Out',
     js.includes('Lights Out — best stars per lane') &&
     js.includes('<th>Lights Out ★</th>')],
@@ -299,7 +300,7 @@ const checks = [
     js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
     !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
   ['lights window fits like rover on open and phone',
-    js.includes("win.id === 'win-lights') ? 700")],
+    js.includes("win.id === 'win-lights' ||")],
   // Phone sliver regression (David screenshot Dec 21): every window
   // near-fullscreen with !important height, inline geometry cleared,
   // games mount-checked on open, assets versioned against mixed cache.
@@ -360,11 +361,11 @@ const checks = [
   ['phone command palette is a big-target grid',
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
-  ['asset version bumped for music picker',
-    html.includes('styles.css?v=20261221-music-picker') &&
-    html.includes('app.js?v=20261221-music-picker') &&
-    js.includes('rover.js?v=20261221-music-picker') &&
-    js.includes('lightsout.js?v=20261221-music-picker')],
+  ['asset version bumped for runner',
+    html.includes('styles.css?v=20261221-runner') &&
+    html.includes('app.js?v=20261221-runner') &&
+    js.includes('rover.js?v=20261221-runner') &&
+    js.includes('lightsout.js?v=20261221-runner')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -466,6 +467,48 @@ const checks = [
     js.includes("arp: { type: 'triangle', filter: 2200, gain: 0.024") &&
     js.includes("def.style === 'pixelarp'") &&
     js.includes('Pixel Rain · bright soft arp run · 116 BPM')],
+  // Runner port: canvas game, fair spawning, stars/bests, pause on
+  // close/hidden, phone sticky stage, palette in all eleven themes.
+  ['runner window hosts the game, no placeholder',
+    html.includes('id="runner-root"') && !html.includes('Prototype — coming soon') &&
+    !html.includes('placeholder. The runner') &&
+    js.includes("if (id === 'runner') ensureRunnerMounted();") &&
+    js.indexOf("if (id === 'runner') ensureRunnerMounted();") < placeAt],
+  ['runner mechanics, lanes, countdown, crash overlay',
+    runner.includes("id: 'flip'") && runner.includes("id: 'jump'") &&
+    runner.includes("id: 'hold'") && runner.includes("id: 'chill'") &&
+    runner.includes("id: 'turbo'") && runner.includes("phase = 'countdown'") &&
+    runner.includes('runner-again') && runner.includes('new best')],
+  ['runner fair spawning: distance-based, capped speed, shrunk hitbox',
+    runner.includes('export function minSpawnGap') &&
+    runner.includes('lane.maxSpeed * (lane.react + cross)') &&
+    runner.includes('spawnIn -= dx;') && runner.includes('HITBOX_R = 10') &&
+    runner.includes('circleHitsRect(WORLD.playerX, py, HITBOX_R, r)')],
+  ['runner controls: tap, big button, Space, hold, pause',
+    runner.includes('pressTarget(canvas);') &&
+    runner.includes("pressTarget(root.querySelector('[data-act=\"go\"]'));") &&
+    runner.includes("e.code === 'Space'") && runner.includes("e.code === 'KeyP'") &&
+    runner.includes("mech().id === 'hold'")],
+  ['runner pauses on window close and tab hidden',
+    js.includes("if (id === 'runner' && runnerApi) runnerApi.pause();") &&
+    runner.includes("document.addEventListener('visibilitychange'") &&
+    runner.includes('win.hidden) || document.hidden')],
+  ['runner stars and bests feed leaderboard and total, guest no save',
+    js.includes("gameStars(profile, 'runner')") &&
+    js.includes('Runner — best stars and distance per mechanic and lane') &&
+    js.includes('guest play earns no saved stars or bests') &&
+    js.includes('p.bests.runner[k] = meters')],
+  ['runner canvas palette in all eleven themes',
+    css.includes('.runner {') && css.includes('--run-bot: #00e5b0;') &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+      new RegExp(`html\\[data-theme="${id}"\\] \\.runner \\{[^}]*--run-bot:`).test(css))],
+  ['phone runner sticky stage and action bar, windowed not fullscreen',
+    /\.runner \.board-wrap \{\s*position: sticky; top: -8px; z-index: 20;/s.test(css) &&
+    /\.runner \.runner-actions \{\s*order: 3; position: sticky; bottom: -8px; z-index: 21;/s.test(css) &&
+    css.includes('.runner-canvas { max-height: 40dvh;') &&
+    !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
+  ['runner asset versioned in imports',
+    js.includes('runner.js?v=20261221-runner')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {
