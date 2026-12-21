@@ -30,6 +30,25 @@ on activation.
 Installed or not, profiles/stars live in that browser's `localStorage`
 on that device only.
 
+## Your progress is safe across updates
+
+Players, stars, and bests live in this browser on this device.
+**Updates and reloads keep them** — when a new version is ready the
+portal shows a "New version ready — Reload" note, and reloading never
+touches progress. Adding a game only initializes that game's empty
+slice; existing progress (including fields from newer builds) is
+preserved by schema migration.
+
+What *does* erase progress: **clearing this site's data** in the
+browser, or switching browser/device (each keeps its own progress
+until cloud sync someday). Safety net: **Who's Playing → Back up
+progress** (also in the Start menu) downloads a dated backup file or
+copies a backup code; import restores from a file or pasted code,
+either **merging** (stars/bests keep whichever is higher, nobody
+loses progress) or **replacing** everything on the device, after a
+confirmation that says how many players/stars the backup holds.
+Back up before clearing site data.
+
 ## How to play
 
 1. Open a game and it asks **Who's playing?** — tap your name (or
@@ -185,12 +204,14 @@ sw.js             service worker: precache shell+games, offline play
 icons/            192/512/maskable + Apple touch icons (PNG)
 styles.css        eleven switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
+persistence.js    schema migration + backup export/import (pure, tested)
 games/rover.js    Rover levels, simulation, and game UI (ES module)
 games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
 games/runner.js  Runner mechanics, fair spawning, and canvas UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
 tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
 tests/runner.mjs   verifies Runner spawn fairness, apex, hitbox, stars
+tests/persistence.mjs verifies migration, backup roundtrip/merge, update toast
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
 ```
@@ -207,6 +228,7 @@ node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/runner.mjs     # density ramp to fairness floor, flip/hold tuning, stars, best progress
 node tests/window-css.mjs # window fit/minimize/reset, who's-playing picker, music + theme checks
 node tests/pwa.mjs        # manifest, icon sizes, SW precache/update strategy, install UI
+node tests/persistence.mjs # migration preserves, backup roundtrip/merge, toast wiring
 python3 -m http.server    # then open http://localhost:8000
 ```
 

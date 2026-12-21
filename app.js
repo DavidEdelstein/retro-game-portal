@@ -1,7 +1,10 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-readable-rules';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-readable-rules';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-readable-rules';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-persistence-safety';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-persistence-safety';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-persistence-safety';
+
+import { migrateStore, freshStore, makeBackup, backupFilename,
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-persistence-safety';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -12,10 +15,19 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.profiles)) return parsed;
+      if (parsed && Array.isArray(parsed.profiles)) {
+        // Schema migration preserves every existing field/slice and
+        // only initializes slices for games added since; progress is
+        // never reset by an update.
+        const migrated = migrateStore(parsed);
+        if (JSON.stringify(migrated) !== raw)
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(migrated)); }
+          catch (e) { /* storage unavailable */ }
+        return migrated;
+      }
     }
   } catch (e) { /* fall through to fresh store */ }
-  return { profiles: [], currentId: null, muted: true };
+  return freshStore();
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* storage unavailable */ }
@@ -84,11 +96,55 @@ document.getElementById('start-install-btn')
   .addEventListener('click', () => handleInstallClick(true));
 document.getElementById('readme-install-btn')
   .addEventListener('click', () => handleInstallClick(false));
+// Update flow: when a new service worker takes over, offer a reload.
+// Reloading only re-reads localStorage — names, stars, and bests are
+// untouched (the service worker caches files, never progress, and
+// nothing here clears storage).
+let updateToastShown = false;
+function showUpdateToast() {
+  if (updateToastShown) return;
+  updateToastShown = true;
+  const toast = document.createElement('div');
+  toast.className = 'update-toast';
+  toast.setAttribute('role', 'status');
+  toast.innerHTML = '<span><b>New version ready.</b> ' +
+    'Reloading keeps every player, star, and best.</span>' +
+    '<button type="button" class="primary update-reload">Reload</button>' +
+    '<button type="button" class="update-later">Later</button>';
+  toast.querySelector('.update-reload').onclick = () => {
+    save(); // flush progress before the reload, belt and braces
+    window.location.reload();
+  };
+  toast.querySelector('.update-later').onclick = () => {
+    toast.remove();
+    updateToastShown = false;
+  };
+  document.body.appendChild(toast);
+}
 if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) showUpdateToast(); // an update, not first install
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register(new URL('./sw.js', document.baseURI), { scope: './' })
-      .then(registration => registration.update())
+      .then(registration => {
+        registration.update();
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' &&
+                navigator.serviceWorker.controller) showUpdateToast();
+          });
+        });
+        // Long sessions still notice new builds.
+        setInterval(() => registration.update(), 60 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) registration.update();
+        });
+      })
       .catch(() => { /* offline play is a bonus; portal still runs */ });
   });
 }
@@ -1626,6 +1682,96 @@ function updateTray() {
   const p = currentProfile();
   document.getElementById('tray-player').textContent = p ? `👤 ${p.name}` : '👤 Guest';
 }
+
+// ---------- Backup / restore progress ----------
+// Progress lives in this browser on this device. Updates and reloads
+// keep it; clearing site data erases it. A backup file/code is the
+// safety net — and the way to move progress to another device.
+function refreshAfterImport() {
+  save();
+  stopMusic();
+  applyTheme(currentTheme(), false);
+  renderThemes();
+  renderMusic();
+  updateMusicBtn();
+  exitFreeform();
+  applySavedIconPos();
+  syncPlayerUI();
+  renderPlayers();
+  const boardWin = windows.get('leaderboard');
+  if (boardWin && !boardWin.hidden) renderLeaderboard();
+}
+function importBackupText(text, mode, statusEl) {
+  let parsed;
+  try {
+    parsed = parseBackup(text);
+  } catch (e) {
+    statusEl.textContent = e.message;
+    return;
+  }
+  const { players, stars } = parsed.summary;
+  const when = parsed.backup && parsed.backup.exportedAt
+    ? ` from ${String(parsed.backup.exportedAt).slice(0, 10)}` : '';
+  const action = mode === 'replace'
+    ? 'REPLACE everything on this device with it? Current players, stars, and bests here will be overwritten.'
+    : 'Merge it in? Stars and bests keep whichever is higher; nobody loses progress.';
+  if (!window.confirm(
+      `Backup${when}: ${players} player${players === 1 ? '' : 's'}, ★ ${stars} total.\n\n${action}`)) {
+    statusEl.textContent = 'Import cancelled — nothing changed.';
+    return;
+  }
+  store = mode === 'replace' ? parsed.store : mergeStores(store, parsed.store);
+  refreshAfterImport();
+  const el = document.querySelector('.backup-status');
+  if (el) el.textContent =
+    `Imported (${mode}): ${store.profiles.length} players on this device now.`;
+  beep('win');
+}
+function wireBackupCard(root) {
+  const status = root.querySelector('.backup-status');
+  root.querySelector('.backup-download').onclick = () => {
+    const blob = new Blob([JSON.stringify(makeBackup(store), null, 2)],
+      { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupFilename();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    status.textContent = 'Backup file downloaded. Keep it somewhere safe.';
+    beep('tap');
+  };
+  root.querySelector('.backup-copy').onclick = async () => {
+    const code = backupToCode(makeBackup(store));
+    const box = root.querySelector('.backup-code');
+    box.value = code;
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = 'Backup code copied — paste it into a note or message to yourself.';
+    } catch (e) {
+      box.focus();
+      box.select();
+      status.textContent = 'Copy the backup code from the box below.';
+    }
+    beep('tap');
+  };
+  const fileInput = root.querySelector('.backup-file');
+  root.querySelector('.backup-import-file').onclick = () => fileInput.click();
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+    const mode = root.querySelector('.backup-mode').value;
+    importBackupText(await file.text(), mode, status);
+  });
+  root.querySelector('.backup-import-code').onclick = () => {
+    const mode = root.querySelector('.backup-mode').value;
+    importBackupText(root.querySelector('.backup-code').value, mode, status);
+  };
+}
+
 function renderPlayers(opts = {}) {
   const root = document.getElementById('players-root');
   root.innerHTML = `
@@ -1635,7 +1781,32 @@ function renderPlayers(opts = {}) {
     <form class="add-player">
       <input type="text" maxlength="20" placeholder="New player name" aria-label="New player name">
       <button type="submit">Add player</button>
-    </form>`;
+    </form>
+    <section class="rule-card backup-card" aria-label="Back up progress">
+      <h4><span class="rule-card-icon" aria-hidden="true">💾</span>Back up progress</h4>
+      <p class="rule-card-lede">Players, stars, and bests live in this browser on
+      this device. Updates and reloads keep them — clearing site data erases
+      them. Back up before clearing, or to move to another device.</p>
+      <div class="backup-actions">
+        <button type="button" class="primary backup-download">⬇ Download backup file</button>
+        <button type="button" class="backup-copy">Copy backup code</button>
+      </div>
+      <label class="backup-mode-row">Importing:
+        <select class="backup-mode" aria-label="Import mode">
+          <option value="merge">Merge — keep the higher stars/bests</option>
+          <option value="replace">Replace everything on this device</option>
+        </select>
+      </label>
+      <div class="backup-actions">
+        <button type="button" class="backup-import-file">Import backup file…</button>
+        <button type="button" class="backup-import-code">Import pasted code</button>
+        <input type="file" class="backup-file" accept=".json,application/json,text/plain" hidden>
+      </div>
+      <textarea class="backup-code" rows="3" spellcheck="false"
+        placeholder="Backup code appears here when you copy one — or paste a code here to import it."
+        aria-label="Backup code"></textarea>
+      <p class="backup-status" role="status"></p>
+    </section>`;
   const list = root.querySelector('.player-list');
   if (!store.profiles.length)
     list.innerHTML = '<p class="muted">No players yet. Add the first player below.</p>';
@@ -1678,6 +1849,7 @@ function renderPlayers(opts = {}) {
     // Batch entry: re-render with focus back in the cleared box.
     renderPlayers({ focusAdd: true }); beep('win');
   });
+  wireBackupCard(root);
   growWindowForPlayers();
   if (opts.focusAdd) {
     const input = root.querySelector('.add-player input');

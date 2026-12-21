@@ -1,4 +1,7 @@
 /* Game Portal service worker.
+   This worker caches FILES only. Player progress lives in
+   localStorage, which a service worker cannot read or clear —
+   updates and cache rollovers can never erase names or stars.
    Update strategy:
    - HTML/navigation: network-first, so a fresh index.html (with new
      versioned asset URLs) is picked up immediately when online; the
@@ -9,7 +12,7 @@
    Bump ASSET_VERSION with every asset change (same string as the ?v=
    queries in index.html/app.js) so the precache list and cache name
    roll forward together; activate deletes the previous caches. */
-const ASSET_VERSION = '20261221-readable-rules';
+const ASSET_VERSION = '20261221-persistence-safety';
 const CACHE_NAME = `game-portal-${ASSET_VERSION}`;
 const APP_SHELL = [
   './',
@@ -17,6 +20,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   `./styles.css?v=${ASSET_VERSION}`,
   `./app.js?v=${ASSET_VERSION}`,
+  `./persistence.js?v=${ASSET_VERSION}`,
   `./games/rover.js?v=${ASSET_VERSION}`,
   `./games/lightsout.js?v=${ASSET_VERSION}`,
   `./games/runner.js?v=${ASSET_VERSION}`,

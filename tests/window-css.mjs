@@ -391,10 +391,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-readable-rules') &&
-    html.includes('app.js?v=20261221-readable-rules') &&
-    js.includes('rover.js?v=20261221-readable-rules') &&
-    js.includes('lightsout.js?v=20261221-readable-rules')],
+    html.includes('styles.css?v=20261221-persistence-safety') &&
+    html.includes('app.js?v=20261221-persistence-safety') &&
+    js.includes('rover.js?v=20261221-persistence-safety') &&
+    js.includes('lightsout.js?v=20261221-persistence-safety')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -555,7 +555,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-readable-rules')],
+    js.includes('runner.js?v=20261221-persistence-safety')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&
