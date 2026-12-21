@@ -41,13 +41,15 @@ preserved by schema migration.
 
 What *does* erase progress: **clearing this site's data** in the
 browser, or switching browser/device (each keeps its own progress
-until cloud sync someday). Safety net: **Who's Playing → Back up
-progress** (also in the Start menu) downloads a dated backup file or
+until cloud sync someday). Safety net: the **Backup** desktop icon
+(also in the Start menu) opens its own window and downloads a dated backup file or
 copies a backup code; import restores from a file or pasted code,
 either **merging** (stars/bests keep whichever is higher, nobody
 loses progress) or **replacing** everything on the device, after a
 confirmation that says how many players/stars the backup holds.
-Back up before clearing site data.
+Back up before clearing site data. Reloading — including the
+update-toast Reload — lands on a clean desktop; no game auto-opens
+and who's playing is asked only when you open a game.
 
 ## How to play
 

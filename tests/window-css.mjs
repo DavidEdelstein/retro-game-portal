@@ -49,9 +49,32 @@ const checks = [
   ['fit-on-open clamps top so window stays above taskbar',
     js.includes('Math.max(WIN_MARGIN, areaH - height - WIN_MARGIN)')],
   ['every window exists and opens through the same fit path',
-    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-themes', 'win-music', 'win-about']
+    ['win-rover', 'win-lights', 'win-runner', 'win-leaderboard', 'win-players', 'win-backup', 'win-themes', 'win-music', 'win-about']
       .every(id => html.includes(`id="${id}"`)) &&
     placeAt > openWindowAt],
+  ['Backup icon/window/Start/taskbar use generic window behavior',
+    html.includes('class="icon" data-open="backup"') &&
+    html.includes('id="win-backup" data-title="Backup"') &&
+    html.includes('data-open="backup">💾 Backup</button>') &&
+    js.includes("backup: '💾 Backup'") &&
+    js.includes("if (id === 'backup' && wasHidden) renderBackup();") &&
+    css.includes('.icon[data-open="backup"]') &&
+    css.includes('#win-backup { --accent:') &&
+    css.includes('#win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
+  ['Backup is a utility: no player gate, themed in all eleven looks',
+    js.includes("const GAME_IDS = ['rover', 'lights', 'runner'];") &&
+    !js.includes("'backup', 'rover'") &&
+    ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space',
+     'dungeon', 'ocean', 'ink', 'pixel'].every(id =>
+      css.includes(`html[data-theme="${id}"] #win-backup`)) &&
+    css.includes('.backup-pointer') && css.includes('.backup-summary')],
+  ['reload lands on clean desktop: boot auto-opens nothing',
+    (() => {
+      const boot = js.slice(js.indexOf('// ---------- Boot ----------'));
+      return boot.includes('renderTaskButtons();') &&
+        !boot.includes('openWindow(') &&
+        js.includes('Land on a clean desktop after every load/reload');
+    })()],
   // Player removal.
   ['player rows use the row/button/remove markup contract',
     js.includes("row.className = 'player-row';") &&
@@ -391,10 +414,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-toast-test') &&
-    html.includes('app.js?v=20261221-toast-test') &&
-    js.includes('rover.js?v=20261221-toast-test') &&
-    js.includes('lightsout.js?v=20261221-toast-test')],
+    html.includes('styles.css?v=20261221-backup-window') &&
+    html.includes('app.js?v=20261221-backup-window') &&
+    js.includes('rover.js?v=20261221-backup-window') &&
+    js.includes('lightsout.js?v=20261221-backup-window')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -555,7 +578,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-toast-test')],
+    js.includes('runner.js?v=20261221-backup-window')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&

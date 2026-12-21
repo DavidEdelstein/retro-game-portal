@@ -126,8 +126,27 @@ const checks = [
     app.includes('Merge — keep the higher stars/bests') &&
     app.includes('Replace everything on this device') &&
     app.includes('window.confirm')],
-  ['Start menu offers Back up progress',
-    html.includes('💾 Back up progress')],
+  ['Backup is its own desktop icon, Start entry, and window',
+    html.includes('class="icon" data-open="backup"') &&
+    html.includes('<span>Backup</span>') &&
+    html.includes('id="win-backup"') && html.includes('id="backup-root"') &&
+    html.includes('<button type="button" data-open="backup">💾 Backup</button>') &&
+    !html.includes('data-open="players">💾')],
+  ['backup controls render in Backup window, not Who\'s Playing',
+    app.includes('function renderBackup()') &&
+    app.includes("document.getElementById('backup-root')") &&
+    app.includes("if (id === 'backup' && wasHidden) renderBackup();") &&
+    (() => {
+      const players = app.slice(app.indexOf('function renderPlayers'),
+        app.indexOf('function escapeHtml'));
+      return !players.includes('backup-download') &&
+        !players.includes('backup-import-file') &&
+        players.includes('backup-pointer') &&
+        players.includes("openWindow('backup')");
+    })()],
+  ['Backup window explains progress safety in plain language',
+    app.includes('Where it lives') && app.includes('What erases it') &&
+    app.includes('Other devices') && app.includes('backup-summary')],
   ['update toast offers reload and flushes save first',
     app.includes('New version ready.') && app.includes('showUpdateToast') &&
     app.includes('controllerchange') && app.includes('updatefound') &&

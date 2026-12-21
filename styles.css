@@ -151,6 +151,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .icon[data-open="runner"] { --tile: linear-gradient(160deg, #00e5b0, #0090c8); }
 .icon[data-open="leaderboard"] { --tile: linear-gradient(160deg, #ffae00, #ff2e7e); }
 .icon[data-open="players"] { --tile: linear-gradient(160deg, #d61cda, #6a1fd0); }
+.icon[data-open="backup"] { --tile: linear-gradient(160deg, #00c2a8, #2456e0); }
 .icon[data-open="about"] { --tile: linear-gradient(160deg, #8a6bff, #3d0a72); }
 .icon:hover { transform: translateY(-3px); }
 .icon:active, .icon:focus-visible { border-color: #fff; background: rgba(23,6,58,.68); outline: 3px solid var(--yellow); outline-offset: 1px; }
@@ -228,6 +229,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 #win-runner { --accent: #00b88f; --accent-2: #0090c8; }
 #win-leaderboard { --accent: #ff8a2a; --accent-2: #ff2e7e; }
 #win-players { --accent: #d61cda; --accent-2: #6a1fd0; }
+#win-backup { --accent: #00a88f; --accent-2: #2456e0; }
 #win-about { --accent: #8a6bff; --accent-2: #3d0a72; }
 .window.small { width: min(420px, calc(100vw - 16px)); }
 .window[hidden] { display: none; }
@@ -248,6 +250,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
   }
   /* Smaller windows default shorter, sized to their content. */
   #win-players { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .62)) !important; }
+  #win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
   #win-leaderboard { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .7)) !important; }
   #win-themes { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
   #win-about { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .56)) !important; }
@@ -557,10 +560,31 @@ html[data-theme="ink"] .rule-card-icon, html[data-theme="ink"] .tip-num {
   .star-row { grid-template-columns: 48px minmax(0, 1fr); }
   .info-row { grid-template-columns: minmax(68px, auto) minmax(0, 1fr); }
 }
-/* Backup card + update toast (persistence safety, Dec 21). */
-.backup-card { margin-top: 14px; }
+/* Backup window + update toast (persistence safety, Dec 21).
+   Backup is its own desktop program; Who's Playing only points here. */
+.backup-safety { margin-bottom: 10px; }
+.backup-summary {
+  margin: 0 0 8px; padding: 7px 9px; border-radius: 8px;
+  background: var(--face); border: 1.5px solid var(--accent);
+  font-weight: 900;
+}
+.backup-card { margin-top: 0; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.backup-actions button { min-height: 40px; }
+.backup-actions button { min-height: 44px; }
+.backup-pointer { align-items: center; margin-top: 14px; }
+.backup-pointer span:nth-child(2) { flex: 1; min-width: 0; }
+.backup-open {
+  flex: none; min-height: 40px; padding: 6px 10px;
+  background: linear-gradient(180deg, #7dffb0, #00b88f); color: #06301f;
+  border: 2px solid; border-color: #eafff2 #045c3e #045c3e #eafff2;
+  border-radius: 8px; font-weight: 900;
+  box-shadow: 0 3px 0 rgba(20,0,60,.35);
+}
+@media (max-width: 759px) {
+  .backup-actions button { flex: 1 1 100%; }
+  .backup-pointer { flex-wrap: wrap; }
+  .backup-open { flex: 1 1 100%; min-height: 44px; }
+}
 .backup-mode-row {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   font-weight: 800; margin: 8px 0;
@@ -4559,4 +4583,37 @@ html[data-theme="retro"] .runner-rules {
   html[data-theme="ocean"] .runner { --sticky-bg: #0d2f42; }
   html[data-theme="ink"] .runner { --sticky-bg: #1c1c1c; }
   html[data-theme="pixel"] .runner { --sticky-bg: #141a2a; }
+}
+
+/* Backup program accents in every theme. The generic window/icon
+   chrome already themes shape and surfaces; these rules give the
+   floppy its own tile and the Backup window its own accent pair. */
+html[data-theme="sleek"] .icon[data-open="backup"] { --tile: linear-gradient(160deg, #063d33, #123a6e); }
+html[data-theme="sleek"] #win-backup { --accent: #00e5b0; --accent-2: #2456e0; }
+html[data-theme="terminal"] .icon[data-open="backup"] { --tile: linear-gradient(160deg, #123d28, #0c2a3a); }
+html[data-theme="terminal"] #win-backup { --accent: #3ddc84; --accent-2: #065f52; }
+html[data-theme="arcade"] .icon[data-open="backup"] { --tile: linear-gradient(160deg, #00c2a8, #2456ff); }
+html[data-theme="arcade"] #win-backup { --accent: #00c2a8; --accent-2: #2456ff; }
+html[data-theme="cyberdeck"] .icon[data-open="backup"] { --tile: linear-gradient(160deg, #063d33, #0a2e3d); }
+html[data-theme="cyberdeck"] #win-backup { --accent: #00e5b0; --accent-2: #007a99; }
+html[data-theme="retro"] .icon[data-open="backup"] { --tile: linear-gradient(160deg, #00a8a8, #000080); }
+html[data-theme="retro"] #win-backup { --accent: #1084d0; --accent-2: #000080; }
+html[data-theme="space"] .icon[data-open="backup"] .icon-art { background: linear-gradient(160deg, #14524a, #141d29); border-color: rgba(0,229,176,.8); }
+html[data-theme="space"] #win-backup { --accent: #00c2a8; --accent-2: #31465e; }
+html[data-theme="dungeon"] .icon[data-open="backup"] .icon-art { background: linear-gradient(160deg, #3d5a2a, #241a0f); border-color: rgba(255,217,138,.85); }
+html[data-theme="dungeon"] #win-backup { --accent: #a8b84a; --accent-2: #5a3d18; }
+html[data-theme="ocean"] .icon[data-open="backup"] .icon-art { background: linear-gradient(160deg, #2ad6b8, #083a56); border-color: rgba(190,255,240,.9); }
+html[data-theme="ocean"] #win-backup { --accent: #2ad6b8; --accent-2: #12808a; }
+html[data-theme="ink"] .icon[data-open="backup"] .icon-art { background: linear-gradient(160deg, #3d3d3d, #0a0a0a); border-color: rgba(255,255,255,.9); }
+html[data-theme="ink"] #win-backup { --accent: #f2f2f2; --accent-2: #5a5a5a; }
+html[data-theme="pixel"] .icon[data-open="backup"] .icon-art { border-color: #00e5b0; }
+html[data-theme="pixel"] #win-backup { --accent: #2ee66b; --accent-2: #22d3ee; }
+html[data-theme="pixel"] .backup-summary,
+html[data-theme="terminal"] .backup-summary,
+html[data-theme="pixel"] .backup-open,
+html[data-theme="terminal"] .backup-open { border-radius: 0; }
+html[data-theme="retro"] .backup-summary,
+html[data-theme="retro"] .backup-open { border-radius: 2px; }
+html[data-theme="ink"] .backup-open {
+  background: #f2f2f2; color: #111; border-color: #fff #5a5a5a #5a5a5a #fff;
 }

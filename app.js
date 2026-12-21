@@ -1,10 +1,10 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-toast-test';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-toast-test';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-toast-test';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-backup-window';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-backup-window';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-backup-window';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-toast-test';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-backup-window';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1035,6 +1035,7 @@ function restoreWindow(id) {
   // state. Game windows are not re-rendered — their state is live.
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
+  if (id === 'backup') updateBackupSummary();
   if (id === 'themes') renderThemes();
   if (id === 'music') renderMusic();
   if (body) body.scrollTop = scrollTop;
@@ -1130,6 +1131,11 @@ function openWindow(id) {
   // gets measured as a title-bar-height sliver and stays that way.
   if (id === 'leaderboard') renderLeaderboard();
   if (id === 'players') renderPlayers();
+  // Backup is a utility window, not a game: no who's-playing picker.
+  // Render on open from closed; refocusing preserves a pasted code,
+  // import mode, and status already in the window.
+  if (id === 'backup' && wasHidden) renderBackup();
+  else if (id === 'backup') updateBackupSummary();
   if (id === 'themes') renderThemes();
   if (id === 'music') renderMusic();
   if (id === 'rover') ensureRoverMounted();
@@ -1170,7 +1176,7 @@ function renderTaskButtons() {
     b.className = 'task-btn' +
       (minimized ? ' minimized' : win.classList.contains('focused') ? ' active' : '');
     const SHORT = { rover: '🤖 Rover', lights: '◉ Lights', runner: '🏃 Runner',
-      leaderboard: '🏆 Board', players: '👥 Players', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
+      leaderboard: '🏆 Board', players: '👥 Players', backup: '💾 Backup', themes: '🎨 Themes', music: '♪ Music', about: '📄 README' };
     b.textContent = SHORT[id] || win.dataset.title;
     b.title = minimized ? `Restore ${win.dataset.title} (minimized)` : win.dataset.title;
     b.setAttribute('aria-label', minimized
@@ -1673,6 +1679,7 @@ function syncPlayerUI() {
   if (runnerApi) runnerApi.refresh();
   const playersWin = windows.get('players');
   if (playersWin && !playersWin.hidden) renderPlayers();
+  updateBackupSummary();
   const boardWin = windows.get('leaderboard');
   if (boardWin && !boardWin.hidden) renderLeaderboard();
 }
@@ -1698,6 +1705,7 @@ function refreshAfterImport() {
   applySavedIconPos();
   syncPlayerUI();
   renderPlayers();
+  updateBackupSummary();
   const boardWin = windows.get('leaderboard');
   if (boardWin && !boardWin.hidden) renderLeaderboard();
 }
@@ -1772,21 +1780,29 @@ function wireBackupCard(root) {
   };
 }
 
-function renderPlayers(opts = {}) {
-  const root = document.getElementById('players-root');
+function backupSummaryText() {
+  const stars = store.profiles.reduce((sum, p) => sum + totalStars(p), 0);
+  return `${store.profiles.length} player${store.profiles.length === 1 ? '' : 's'} · ★ ${stars} total on this device`;
+}
+function updateBackupSummary() {
+  const el = document.querySelector('#backup-root .backup-summary');
+  if (el) el.textContent = backupSummaryText();
+}
+function renderBackup() {
+  const root = document.getElementById('backup-root');
+  if (!root) return;
   root.innerHTML = `
-    <p>Tap your name. No password — this is a family computer.
-    Stars are saved on this device under your name.</p>
-    <div class="player-list"></div>
-    <form class="add-player">
-      <input type="text" maxlength="20" placeholder="New player name" aria-label="New player name">
-      <button type="submit">Add player</button>
-    </form>
-    <section class="rule-card backup-card" aria-label="Back up progress">
-      <h4><span class="rule-card-icon" aria-hidden="true">💾</span>Back up progress</h4>
-      <p class="rule-card-lede">Players, stars, and bests live in this browser on
-      this device. Updates and reloads keep them — clearing site data erases
-      them. Back up before clearing, or to move to another device.</p>
+    <section class="rule-card backup-safety" aria-label="How progress saving works">
+      <h4><span class="rule-card-icon" aria-hidden="true">💾</span>Your progress</h4>
+      <p class="backup-summary">${backupSummaryText()}</p>
+      <div class="info-row"><span class="info-key">Where it lives</span><span>Players, stars, and bests are saved in this browser on this device.</span></div>
+      <div class="info-row"><span class="info-key">Updates</span><span>Reloads and new versions keep your progress.</span></div>
+      <div class="info-row"><span class="info-key">What erases it</span><span>Clearing this site's data in the browser. Back up first.</span></div>
+      <div class="info-row"><span class="info-key">Other devices</span><span>Each phone or computer keeps its own progress for now. A backup file or code moves it.</span></div>
+    </section>
+    <section class="rule-card backup-card" aria-label="Back up or restore progress">
+      <h4><span class="rule-card-icon" aria-hidden="true">⬇</span>Back up or restore</h4>
+      <p class="rule-card-lede">Download a backup file, copy a backup code, or import one from another device.</p>
       <div class="backup-actions">
         <button type="button" class="primary backup-download">⬇ Download backup file</button>
         <button type="button" class="backup-copy">Copy backup code</button>
@@ -1807,6 +1823,20 @@ function renderPlayers(opts = {}) {
         aria-label="Backup code"></textarea>
       <p class="backup-status" role="status"></p>
     </section>`;
+  wireBackupCard(root);
+}
+
+function renderPlayers(opts = {}) {
+  const root = document.getElementById('players-root');
+  root.innerHTML = `
+    <p>Tap your name. No password — this is a family computer.
+    Stars are saved on this device under your name.</p>
+    <div class="player-list"></div>
+    <form class="add-player">
+      <input type="text" maxlength="20" placeholder="New player name" aria-label="New player name">
+      <button type="submit">Add player</button>
+    </form>
+    <p class="mini-note backup-pointer"><span aria-hidden="true">💾</span><span>Progress backup has its own <b>Backup</b> icon.</span><button type="button" class="backup-open">Open Backup</button></p>`;
   const list = root.querySelector('.player-list');
   if (!store.profiles.length)
     list.innerHTML = '<p class="muted">No players yet. Add the first player below.</p>';
@@ -1849,7 +1879,7 @@ function renderPlayers(opts = {}) {
     // Batch entry: re-render with focus back in the cleared box.
     renderPlayers({ focusAdd: true }); beep('win');
   });
-  wireBackupCard(root);
+  root.querySelector('.backup-open').onclick = () => openWindow('backup');
   growWindowForPlayers();
   if (opts.focusAdd) {
     const input = root.querySelector('.add-player input');
@@ -2108,5 +2138,7 @@ renderPlayerChrome();
 updateMusicBtn();
 updateInstallUI();
 renderTaskButtons();
-if (!store.profiles.length) openWindow('players');
-else openWindow('rover');
+// Land on a clean desktop after every load/reload (including the
+// update-toast Reload): no game or utility auto-opens, and who's
+// playing is asked only when the user opens a game.
+
