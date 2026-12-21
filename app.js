@@ -1,10 +1,10 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-persistence-safety';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-persistence-safety';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-persistence-safety';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-toast-test';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-toast-test';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-toast-test';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-persistence-safety';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-toast-test';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
