@@ -427,10 +427,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for readable rules',
-    html.includes('styles.css?v=20261221-dungeon-round2') &&
-    html.includes('app.js?v=20261221-dungeon-round2') &&
-    js.includes('rover.js?v=20261221-dungeon-round2') &&
-    js.includes('lightsout.js?v=20261221-dungeon-round2')],
+    html.includes('styles.css?v=20261221-dungeon-header') &&
+    html.includes('app.js?v=20261221-dungeon-header') &&
+    js.includes('rover.js?v=20261221-dungeon-header') &&
+    js.includes('lightsout.js?v=20261221-dungeon-header')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -591,18 +591,31 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-dungeon-round2')],
+    js.includes('runner.js?v=20261221-dungeon-header')],
   ['dungeon phone: help collapsed below actions, board fits, plain par labels',
     dungeon.includes('<details class="dungeon-help">') &&
     dungeon.includes('How it works &amp; stars') &&
     dungeon.includes("help.open = window.matchMedia('(min-width: 760px)').matches") &&
     css.includes('.dungeon .board { width: min(100%, 44dvh);') &&
     css.includes('.dungeon-help { order: 3;') &&
-    dungeon.includes('Escape par ${fl.par} · Perfect run ${fl.perfectPar}') &&
     dungeon.includes('Escape in ${f.par} moves.') &&
     dungeon.includes('${f.perfectPar} moves + all gold + no damage.') &&
     css.includes('.dungeon-hero-sword { right: -2%; bottom: -2%; }') &&
     !css.includes('.dungeon-hero-sword { right: -8%; top: -6%; }')],
+  // Floor header (David Dec 21): name prominent, par/perfect as
+  // separate pill chips; tabs carry the name only, never run together.
+  ['dungeon floor header: prominent name, separate par/perfect chips',
+    dungeon.includes('<header class="dungeon-floor-head"') &&
+    dungeon.includes('dungeon-floor-kicker">Floor ${floorIndex + 1} of ${FLOORS.length}') &&
+    dungeon.includes('dungeon-floor-name">${f.name}') &&
+    dungeon.includes('<span>Escape par</span><b>${f.par}</b>') &&
+    dungeon.includes('<span>Perfect run</span><b>${f.perfectPar}</b>') &&
+    !dungeon.includes('Escape par ${fl.par} · Perfect run ${fl.perfectPar}') &&
+    css.includes('.dungeon-floor-head {') &&
+    css.includes('.dungeon-floor-name { font-size: 19px;') &&
+    css.includes('.dungeon-par-chip {') &&
+    css.includes('border-radius: 999px') &&
+    css.includes('.dungeon-floor-name { font-size: 17px; }')],
   ['runner tuning: snappy flip, eased hold, density ramp',
     runner.includes('flipGravity: 4800') && runner.includes('flipKick') &&
     runner.includes('holdSinkMax: 240') && runner.includes('holdGap: 224') &&

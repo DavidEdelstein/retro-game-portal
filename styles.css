@@ -4758,6 +4758,40 @@ html[data-theme="ink"] .backup-recommended {
   --dungeon-stone-a: #2b2440; --dungeon-stone-b: #241d36;
   --dungeon-line: rgba(255,176,58,.4); --dungeon-glow: rgba(255,154,61,.55); }
 .dungeon-floors { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+/* Current-floor header (David Dec 21): floor name prominent, par and
+   perfect as separate pill chips — never run together in one line.
+   Colors ride --paper/--ink/--accent so all eleven themes carry it. */
+.dungeon-floor-head {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 8px 16px; margin-bottom: 8px; padding: 9px 12px;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 3px 0 rgba(20,0,60,.28);
+}
+.dungeon-floor-title { display: grid; gap: 1px; margin-right: auto; min-width: 0; }
+.dungeon-floor-kicker {
+  font-size: 10.5px; font-weight: 900; letter-spacing: .09em;
+  text-transform: uppercase; opacity: .72;
+}
+.dungeon-floor-name { font-size: 19px; font-weight: 900; line-height: 1.15; }
+.dungeon-floor-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.dungeon-par-chip {
+  display: inline-flex; align-items: baseline; gap: 7px;
+  padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  font-size: 12.5px; font-weight: 800; line-height: 1.2;
+}
+.dungeon-par-chip b { font-size: 16px; font-weight: 900; }
+.dungeon-par-chip.perfect {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, var(--paper));
+}
+html[data-theme="pixel"] .dungeon-floor-head,
+html[data-theme="pixel"] .dungeon-par-chip,
+html[data-theme="terminal"] .dungeon-floor-head,
+html[data-theme="terminal"] .dungeon-par-chip { border-radius: 0; }
+html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
 .dungeon-main { display: grid; gap: 10px; }
 @media (min-width: 760px) { .dungeon-main { grid-template-columns: minmax(340px, 460px) 1fr; } }
 .dungeon-board {
@@ -4874,6 +4908,10 @@ html[data-theme="ink"] .backup-recommended {
   .dungeon { --sticky-bg: #ffe9f8; }
   .dungeon-floors { padding-bottom: 4px; margin-bottom: 0; }
   .dungeon-floors .level-tab { min-height: 40px; padding: 4px 8px; }
+  .dungeon-floor-head { gap: 6px 10px; margin-bottom: 6px; padding: 7px 10px; }
+  .dungeon-floor-name { font-size: 17px; }
+  .dungeon-par-chip { padding: 4px 10px; font-size: 12px; }
+  .dungeon-par-chip b { font-size: 15px; }
   .dungeon-hud { gap: 4px; margin-top: 5px; }
   .dungeon-hud .hud-chip { padding: 2px 7px; font-size: 12px; }
   .dungeon .coach { padding: 6px 8px; margin-bottom: 6px; font-size: 13px; line-height: 1.32; }

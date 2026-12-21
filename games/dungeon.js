@@ -585,6 +585,7 @@ export function mountDungeon(root, hooks) {
   root.innerHTML = `
     <div class="dungeon">
       <div class="dungeon-floors" role="tablist" aria-label="Floors"></div>
+      <header class="dungeon-floor-head" aria-label="Current floor"></header>
       <div class="coach" aria-live="polite"></div>
       <div class="dungeon-main">
         <div class="board-wrap dungeon-board-wrap">
@@ -710,13 +711,11 @@ export function mountDungeon(root, hooks) {
     if (state.moves === 0) {
       const rec = record();
       if (floorIndex === 0)
-        return `<b>${f.name}.</b> Tap a glowing square to step there. ` +
+        return `Tap a glowing square to step there. ` +
           `Grab the <b>key</b>, avoid ending a turn on <b>red squares</b> (the slime ` +
-          `patrols its row), then reach the exit. Escape par ${f.par} = escape in ${f.par} moves. ` +
-          `Perfect run ${f.perfectPar} = ${f.perfectPar} moves + all gold + no damage.` +
+          `patrols its row), then reach the exit.` +
           (rec?.best ? ` ${bestLabel()}: ${rec.best.moves} moves.` : '');
-      return `<b>${f.name}.</b> ${f.blurb} Escape par ${f.par} = escape in ${f.par} moves. ` +
-        `Perfect run ${f.perfectPar} = ${f.perfectPar} moves + all gold + no damage.` +
+      return `${f.blurb}` +
         (rec?.best
           ? ` ${bestLabel()}: ${rec.best.moves} moves` +
             (rec.last ? ` · last escape ${rec.last.moves}` : '') + '.'
@@ -815,9 +814,10 @@ export function mountDungeon(root, hooks) {
       b.type = 'button';
       b.className = 'level-tab' + (i === floorIndex ? ' active' : '');
       const st = hooks.getStars(fl.id);
-      b.innerHTML = `<span class="lane-main">${fl.name}${st ? ' ' + '★'.repeat(st) : ''}</span>` +
-        `<span class="lane-sub">Escape par ${fl.par} · Perfect run ${fl.perfectPar}</span>`;
-      b.title = fl.blurb;
+      b.innerHTML = `<span class="lane-main">${fl.name}${st ? ' ' + '★'.repeat(st) : ''}</span>`;
+      b.title = `${fl.blurb} Escape par ${fl.par}. Perfect run ${fl.perfectPar}.`;
+      b.setAttribute('aria-label',
+        `${fl.name}, escape par ${fl.par}, perfect run ${fl.perfectPar}`);
       b.onclick = () => { hooks.beep('tap'); startFloor(i); };
       tabs.appendChild(b);
     });
@@ -827,6 +827,16 @@ export function mountDungeon(root, hooks) {
       if (active) tabs.scrollLeft = Math.max(0,
         active.offsetLeft - tabs.clientWidth / 2 + active.offsetWidth / 2);
     }
+    $('.dungeon-floor-head').innerHTML =
+      `<div class="dungeon-floor-title">` +
+      `<span class="dungeon-floor-kicker">Floor ${floorIndex + 1} of ${FLOORS.length}</span>` +
+      `<strong class="dungeon-floor-name">${f.name}</strong></div>` +
+      `<div class="dungeon-floor-chips">` +
+      `<span class="dungeon-par-chip" title="Escape in ${f.par} moves">` +
+      `<span>Escape par</span><b>${f.par}</b></span>` +
+      `<span class="dungeon-par-chip perfect" ` +
+      `title="${f.perfectPar} moves + all gold + no damage">` +
+      `<span>Perfect run</span><b>${f.perfectPar}</b></span></div>`;
     $('.coach').innerHTML = coachText();
     const help = $('.dungeon-help');
     if (help && !help.dataset.touched)
