@@ -6,6 +6,7 @@ const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const lights = readFileSync(new URL('../games/lightsout.js', import.meta.url), 'utf8');
 const openWindowAt = js.indexOf('function openWindow');
 const placeAt = js.indexOf('placeWindow(win);', openWindowAt);
 const checks = [
@@ -40,7 +41,7 @@ const checks = [
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
   ['rover keeps its larger desired height up to 780',
-    js.includes("const desiredH = win.id === 'win-rover' ? 780 : naturalH;")],
+    js.includes("win.id === 'win-rover' || win.id === 'win-lights') ? 780 : naturalH;")],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
@@ -208,6 +209,34 @@ const checks = [
   ['reset icon layout lives in the start menu and clears positions',
     html.includes('id="reset-icons">🧲 Reset icon layout</button>') &&
     js.includes('delete store.iconPos;') && js.includes('exitFreeform();')],
+  // Lights Out: real game, not a placeholder.
+  ['lights window hosts the game module, placeholder gone',
+    html.includes('id="lights-root"') && !html.includes('Lights Out is next') &&
+    js.includes("import { mountLightsOut, LANES } from './games/lightsout.js';") &&
+    js.includes("mountLightsOut(document.getElementById('lights-root')")],
+  ['lights lanes, solver, hint, tips, and star rules present',
+    ['starter', 'easy', 'medium', 'hard'].every(id => lights.includes(`id: '${id}'`)) &&
+    lights.includes('export function solveBoard') &&
+    lights.includes('Chase the lights down') &&
+    lights.includes('within par + 3 moves = ★★')],
+  ['lights stars save per lane, guest earns none, totals include lights',
+    js.includes('p.stars.lights[laneId] = stars;') &&
+    js.includes('guest play earns no saved stars') &&
+    js.includes("return gameStars(profile, 'rover') + gameStars(profile, 'lights');")],
+  ['leaderboard breaks down Rover and Lights Out',
+    js.includes('Lights Out — best stars per lane') &&
+    js.includes('<th>Lights Out ★</th>')],
+  ['every theme styles lamps and the New puzzle hero',
+    ['sleek', 'terminal', 'arcade', 'cyberdeck'].every(id =>
+      css.includes(`html[data-theme="${id}"] .lamp.on`) &&
+      css.includes(`html[data-theme="${id}"] .lights-actions button[data-act="new"]`)) &&
+    css.includes('.lamp.hinted') && css.includes('.lamp.flipped svg')],
+  ['lights sounds are soft pops, no square beeps',
+    js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
+    !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
+  ['lights window fits like rover on open and phone',
+    js.includes("win.id === 'win-lights') ? 780") &&
+    css.includes('#win-rover, #win-lights, #win-leaderboard')],
   ['freeform icon layer lets desktop clicks through',
     /#icons\.freeform \{[^}]*pointer-events: none;/s.test(css) &&
     css.includes('#icons.freeform .icon {')],

@@ -98,3 +98,10 @@ collapse-based win — pyramids are out). Cut: Code Breaker (guesswork).
 
 ## Style reference (David, 2026-12-20)
 Retro desktop-OS portal, after Multiplier.fm (https://multiplier.fm/episodes/mfm-004/): desktop-OS structure (icons, windows, taskbar/start/clock) with vaporwave colors — David clarified Dec 20 night that retro meant Multiplier's cool colors, not gray/teal office look; first shipped version read boring for kids and was restyled (sunset gradient, synthwave grid, chrome title, per-game accent title bars, candy buttons). Take the style, not the chaos: tidy, big tap targets, readable type, phone-first.
+
+## Status update (Dec 21, 2026)
+Shell shipped as Game Portal (retro desktop, five switchable themes with
+matching music, profiles, leaderboard). Rover Commands playable (12 levels).
+Lights Out ported Dec 21: Starter/Easy/Medium/Hard lanes, solver-optimal
+par, counted Hint, Tips panel, stars per lane feeding the family total.
+Runner remains a labeled prototype pending its final tuning pass.

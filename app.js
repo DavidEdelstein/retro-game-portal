@@ -1,5 +1,6 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
 import { mountRover, LEVELS } from './games/rover.js';
+import { mountLightsOut, LANES } from './games/lightsout.js';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -21,8 +22,11 @@ function save() {
 function currentProfile() {
   return store.profiles.find(p => p.id === store.currentId) || null;
 }
+function gameStars(profile, game) {
+  return Object.values((profile.stars || {})[game] || {}).reduce((a, b) => a + b, 0);
+}
 function totalStars(profile) {
-  return Object.values(profile.stars.rover || {}).reduce((a, b) => a + b, 0);
+  return gameStars(profile, 'rover') + gameStars(profile, 'lights');
 }
 
 // ---------- Themes (live lab: switch instantly, choice persisted) ----------
@@ -119,9 +123,13 @@ function tone(freq, dur = 0.12, type = 'square', gain = 0.04) {
   osc.start(); osc.stop(ctx.currentTime + dur);
 }
 function beep(kind) {
-  if (kind === 'win') { tone(523, .14); setTimeout(() => tone(659, .14), 120); setTimeout(() => tone(784, .22), 240); }
-  else if (kind === 'bump') tone(140, .2, 'sawtooth', .05);
-  else tone(660, .06, 'square', .025);
+  // Soft synthesized pops/clicks only — warm triangle/sine, never buzzy.
+  if (kind === 'win') { tone(523, .16, 'triangle', .05); setTimeout(() => tone(659, .16, 'triangle', .05), 120); setTimeout(() => tone(784, .26, 'triangle', .055), 240); }
+  else if (kind === 'bump') tone(140, .2, 'triangle', .06);
+  else if (kind === 'pop-on') tone(560, .09, 'triangle', .045);
+  else if (kind === 'pop-off') tone(340, .09, 'sine', .04);
+  else if (kind === 'hint') tone(740, .14, 'sine', .04);
+  else tone(660, .06, 'triangle', .03);
 }
 
 // Per-theme synthesized tracks: one engine, five track definitions.
@@ -472,7 +480,7 @@ function fitWindowToContent(win) {
   // taller content simply scrolls inside a full-height window.
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
-  const desiredH = win.id === 'win-rover' ? 780 : naturalH;
+  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights') ? 780 : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -860,7 +868,7 @@ function renderPlayers() {
       id: 'p' + Date.now().toString(36),
       name,
       color: COLORS[store.profiles.length % COLORS.length],
-      stars: { rover: {} }
+      stars: { rover: {}, lights: {} }
     };
     store.profiles.push(profile);
     store.currentId = profile.id;
@@ -875,23 +883,31 @@ function escapeHtml(s) {
 function renderLeaderboard() {
   const root = document.getElementById('leaderboard-root');
   if (!store.profiles.length) {
-    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands.</p>';
+    root.innerHTML = '<p>No players yet. Open <b>Who\'s Playing</b>, add a name, then earn stars in Rover Commands and Lights Out.</p>';
     return;
   }
   const ranked = [...store.profiles].sort((a, b) => totalStars(b) - totalStars(a));
-  let html = '<h3>Family total stars</h3><table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover levels done</th></tr>';
+  let html = '<h3>Family total stars</h3><table class="board-table"><tr><th>Player</th><th>★ Total</th><th>Rover ★</th><th>Lights Out ★</th><th>Rover levels</th><th>Lights lanes</th></tr>';
   ranked.forEach(p => {
-    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>${Object.keys(p.stars.rover || {}).length} / ${LEVELS.length}</td></tr>`;
+    html += `<tr><td>${escapeHtml(p.name)}</td><td>★ ${totalStars(p)}</td><td>★ ${gameStars(p, 'rover')}</td><td>★ ${gameStars(p, 'lights')}</td><td>${Object.keys((p.stars || {}).rover || {}).length} / ${LEVELS.length}</td><td>${Object.keys((p.stars || {}).lights || {}).length} / ${LANES.length}</td></tr>`;
   });
   html += '</table><h3>Rover Commands — stars per level</h3><table class="board-table"><tr><th>Level</th>' +
     ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
   LEVELS.forEach(l => {
     html += `<tr><td>${l.name}</td>` + ranked.map(p => {
-      const st = (p.stars.rover || {})[l.id] || 0;
+      const st = ((p.stars || {}).rover || {})[l.id] || 0;
       return `<td>${st ? '★'.repeat(st) : '—'}</td>`;
     }).join('') + '</tr>';
   });
-  html += '</table><p class="muted">Stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Next level is always open — stars are for chasing, not gating.</p>';
+  html += '</table><h3>Lights Out — best stars per lane</h3><table class="board-table"><tr><th>Lane</th>' +
+    ranked.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+  LANES.forEach(l => {
+    html += `<tr><td>${l.name} ${l.size}×${l.size}</td>` + ranked.map(p => {
+      const st = ((p.stars || {}).lights || {})[l.id] || 0;
+      return `<td>${st ? '★'.repeat(st) : '—'}</td>`;
+    }).join('') + '</tr>';
+  });
+  html += '</table><p class="muted">Rover stars: finish = 1, finish at or under par chips = 2, par with no bumps = 3. Lights Out stars: solve = 1, within par + 3 moves = 2, par or better with no hints = 3. Everything is always open — stars are for chasing, not gating.</p>';
   root.innerHTML = html;
 }
 
@@ -907,6 +923,25 @@ mountRover(document.getElementById('rover-root'), {
     if (!p.stars.rover) p.stars.rover = {};
     if (stars > (p.stars.rover[levelId] || 0)) {
       p.stars.rover[levelId] = stars;
+      save();
+    }
+  },
+  beep
+});
+
+// ---------- Lights Out ----------
+mountLightsOut(document.getElementById('lights-root'), {
+  getStars(laneId) {
+    const p = currentProfile();
+    return p ? (((p.stars || {}).lights || {})[laneId] || 0) : 0;
+  },
+  saveStars(laneId, stars) {
+    const p = currentProfile();
+    if (!p) return; // guest play earns no saved stars
+    if (!p.stars) p.stars = {};
+    if (!p.stars.lights) p.stars.lights = {};
+    if (stars > (p.stars.lights[laneId] || 0)) {
+      p.stars.lights[laneId] = stars;
       save();
     }
   },

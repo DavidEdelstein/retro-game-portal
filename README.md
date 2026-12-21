@@ -29,10 +29,20 @@ ready for GitHub Pages as-is.
    can debug. The red chip is the command that bumped. **Reset** keeps your
    program. **Hint** gives three graduated hints: a counting nudge, then
    checkpoints/segments, then a skeleton — plain wording, counted.
-4. Stars per level: finish = 1, finish at or under par chips = 2, par with
-   no bumps = 3. Levels are never locked; stars are for chasing. The
-   **Leaderboard** window shows family totals and per-level stars.
-5. **Themes** is a live theme lab: tap a preview card and the whole portal
+4. **Lights Out** (playable): tap a lamp to flip it and its orthogonal
+   neighbors; turn every lamp off. Lanes: **Starter** 3×3 (gentle, few lamps
+   lit), **Easy** 3×3, **Medium** 4×4, **Hard** 5×5. Puzzles are generated
+   from a solved board so they are always solvable, and par is the true
+   optimal solution from a solver. **Hint** rings one tap from a
+   best-possible finish (counted), **Tips** teaches chasing the lights down,
+   **Reset** restarts the same puzzle, **New puzzle** deals another.
+5. Stars: Rover finish = 1, at/under par chips = 2, par with no bumps = 3.
+   Lights Out solve = 1, within par + 3 moves = 2, par or better with no
+   hints = 3. Best stars per level/lane are saved per player; guest play
+   earns no saved stars. Nothing is locked; stars are for chasing. The
+   **Leaderboard** window shows family totals plus Rover per-level and
+   Lights Out per-lane breakdowns.
+6. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
    instantly, no reload. Five looks, each with its own desktop scene:
    **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
@@ -44,7 +54,7 @@ ready for GitHub Pages as-is.
    clipped corners, hot-accent Run button). The choice is remembered on
    this device; **Next theme** cycles through them for quick comparison.
    Music matches the theme and switches live when the theme changes.
-6. Music is off until you tap **Music off** in the taskbar tray. Each
+7. Music is off until you tap **Music off** in the taskbar tray. Each
    theme has its own synthesized ambient-electronic track, generated
    with WebAudio — no audio files, nothing buzzy: warm detuned pads,
    soft filtered arpeggios, round bass, drums low in the mix.
@@ -63,8 +73,8 @@ ahead? turn instead of moving; clear ahead? move forward) → **memory**
 reading a new code replaces the old one) → Full Mission capstone composing
 all three. 12 levels, chip limits and par on every level.
 
-Lights Out and Runner windows are labeled prototypes for now — see the
-backlog for what ships next.
+The Runner window is a labeled prototype for now — see the backlog for
+what ships next.
 
 ## Structure
 
@@ -73,7 +83,9 @@ index.html        desktop, icons, windows, taskbar
 styles.css        five switchable themes (vaporwave default), phone-first
 app.js            window manager, profiles, leaderboard, themes, WebAudio sound
 games/rover.js    Rover levels, simulation, and game UI (ES module)
+games/lightsout.js Lights Out lanes, solver, and game UI (ES module)
 tests/simulate.mjs  verifies every Rover level solution
+tests/lightsout.mjs verifies Lights Out generation, solver, hints, stars
 docs/SCOPE.md     original shell scope
 docs/BACKLOG.md   game backlog and tryout order
 ```
@@ -83,7 +95,9 @@ docs/BACKLOG.md   game backlog and tryout order
 ```
 node --check app.js
 node --check games/rover.js
+node --check games/lightsout.js
 node tests/simulate.mjs   # every level solution wins within chip limit + repeat cap
+node tests/lightsout.mjs  # generation solvable, hint descent, star rules
 node tests/window-css.mjs # window fit/taskbar, player removal, music + theme checks
 python3 -m http.server    # then open http://localhost:8000
 ```
@@ -92,7 +106,7 @@ python3 -m http.server    # then open http://localhost:8000
 
 Tryout order after this shell: dungeon crawler (efficiency, telegraphed
 enemies), Tiny Kingdom (simplified turn-based Civilization-like), telegraphed
-tactics, card battler, Sokoban, Picross — plus Lights Out and Runner ports.
+tactics, card battler, Sokoban, Picross — plus the Runner port.
 Bias: turn-based logic/puzzle/strategy over reflex speed, difficulty lanes
 per age, visible progress and rewards, graduated hints. Full list in
 `docs/BACKLOG.md`.

@@ -184,7 +184,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
     width: auto !important;
     max-height: calc(100dvh - var(--taskbar-h) - 16px);
   }
-  #win-rover, #win-leaderboard { height: calc(100dvh - var(--taskbar-h) - 16px); }
+  #win-rover, #win-lights, #win-leaderboard { height: calc(100dvh - var(--taskbar-h) - 16px); }
   .resize-handle { display: none; }
 }
 .window.maximized {
@@ -2172,4 +2172,180 @@ html[data-theme="cyberdeck"] #portal-title .tagline {
     box-shadow: 0 14px 34px rgba(10,0,40,.65);
   }
   .icon.dragging .icon-art { animation: none; }
+}
+
+/* ---- Lights Out: glowing lamp panel ---- */
+.lights-lanes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.lights-main { display: grid; gap: 14px; }
+@media (min-width: 760px) { .lights-main { grid-template-columns: minmax(300px, 430px) 1fr; } }
+.lights-board { gap: 7px; }
+.lamp {
+  position: relative; aspect-ratio: 1; min-height: 56px; padding: 7%;
+  border-radius: 13px; cursor: pointer;
+  border: 2px solid rgba(184,243,255,.35);
+  background:
+    radial-gradient(1.3px 1.3px at 28% 24%, rgba(255,255,255,.35) 50%, transparent 51%),
+    linear-gradient(165deg, rgba(51,65,94,.72), rgba(16,24,46,.88));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.16), inset 0 -10px 16px rgba(0,0,0,.45),
+    0 3px 0 rgba(0,0,0,.45);
+  transition: background .18s ease, box-shadow .18s ease, border-color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lamp svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.lamp.on {
+  border-color: #ffe98a;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,240,170,.95), rgba(255,176,58,.72) 52%, rgba(255,122,26,.55) 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.75), inset 0 -10px 18px rgba(224,107,0,.5),
+    0 0 22px rgba(255,196,61,.85), 0 3px 0 rgba(0,0,0,.45);
+}
+.lamp.on .lamp-halo { animation: lamp-glow 1.7s ease-in-out infinite; }
+@keyframes lamp-glow {
+  0%, 100% { opacity: .55; } 50% { opacity: 1; }
+}
+.lamp:hover:not(:disabled) { border-color: #fff; }
+.lamp:active:not(:disabled) { transform: translateY(2px); }
+.lamp:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; z-index: 2; }
+.lamp:disabled { cursor: default; opacity: .92; }
+.lamp.flipped svg { animation: lamp-flip .34s ease-out; }
+.lamp.flipped:not(.tapped) svg { animation-delay: .07s; }
+@keyframes lamp-flip {
+  0% { transform: scale(.82) rotate(-4deg); }
+  55% { transform: scale(1.14) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.lamp.hinted {
+  outline: 4px solid var(--cyan); outline-offset: -1px; z-index: 2;
+  box-shadow: 0 0 0 3px rgba(8,0,32,.65), 0 0 24px rgba(0,213,255,.95),
+    inset 0 0 18px rgba(0,213,255,.5);
+  animation: hint-ring .85s ease-in-out infinite alternate;
+}
+@keyframes hint-ring {
+  from { outline-offset: -1px; } to { outline-offset: 3px; }
+}
+.lights-rules {
+  background: linear-gradient(180deg, #2c0a5e, #17063a);
+  border: 2px solid var(--gold); border-radius: 12px;
+  box-shadow: inset 0 0 20px rgba(255,174,0,.35), 0 3px 0 rgba(20,0,60,.35);
+  color: #ffe9a8; font-weight: 700; line-height: 1.5;
+  padding: 11px 13px; margin-bottom: 12px;
+}
+.lights-actions { margin-bottom: 12px; }
+.lights-actions button[data-act="new"] {
+  flex: 1 1 170px; min-height: 66px; padding: 10px 26px;
+  font-size: 20px; font-weight: 900; letter-spacing: .02em; color: #04301a;
+  background: linear-gradient(180deg, #9dffb0, #00e676 55%, #00b84f);
+  border: 3px solid; border-color: #eafff2 #045c2e #045c2e #eafff2; border-radius: 13px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.5), 0 0 24px rgba(0,230,118,.8),
+    inset 0 2px 0 rgba(255,255,255,.75);
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+.lights-actions button[data-act="new"]::before {
+  width: 12px; height: 12px; background: #fff;
+  box-shadow: 0 0 12px rgba(0,230,118,1), 0 0 0 2px #045c2e;
+}
+.lights-actions button[data-act="tips"] {
+  min-height: 58px; padding: 8px 20px; font-size: 17px; color: #3d2400;
+  background: linear-gradient(180deg, #ffd83d, #ff9a3d);
+  border-color: #fff3c9 #7a4d00 #7a4d00 #fff3c9;
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), 0 0 14px rgba(255,176,58,.65),
+    inset 0 1px 0 rgba(255,255,255,.7);
+  text-shadow: 0 1px 0 rgba(255,255,255,.6);
+}
+.lights-actions button[data-act="tips"]::before {
+  background: #fff8e0; box-shadow: 0 0 9px rgba(255,216,61,1), 0 0 0 1.5px rgba(122,77,0,.85);
+}
+.lights-tips {
+  background: linear-gradient(180deg, #fff8e0, #ffeec2);
+  border: 3px solid #9a6200; border-radius: 12px; color: #33240a;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.65), 0 3px 0 rgba(20,0,60,.3);
+  padding: 12px 14px; margin-bottom: 12px; line-height: 1.5; font-weight: 600;
+}
+.lights-tips ul { margin: 8px 0 2px; padding-left: 20px; }
+.lights-tips li { margin-bottom: 7px; }
+
+/* Lights Out per theme: lamp glow + hero button follow the look. */
+html[data-theme="sleek"] .lamp { border-radius: 14px; border-color: rgba(0,213,255,.35); }
+html[data-theme="sleek"] .lamp.on {
+  border-color: #ffd98a;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 24px rgba(255,196,61,.75);
+}
+html[data-theme="sleek"] .lights-rules {
+  background: linear-gradient(180deg, #141f31, #0d1626); color: #ffe9a8;
+  border: 1.5px solid #b8860b; border-radius: 12px;
+}
+html[data-theme="sleek"] .lights-tips {
+  background: linear-gradient(180deg, #2e2410, #241b0a); color: #ffe9a8;
+  border: 1.5px solid #b8860b;
+}
+html[data-theme="sleek"] .lights-actions button[data-act="new"] {
+  background: linear-gradient(180deg, #4dff9d, #00c853 60%, #009e44);
+  border-radius: 14px; box-shadow: 0 0 26px rgba(0,230,118,.6), 0 5px 0 rgba(0,0,0,.5);
+}
+html[data-theme="terminal"] .lamp { border-radius: 3px; border-color: rgba(61,220,132,.45); }
+html[data-theme="terminal"] .lamp.on {
+  border-color: #ffb000;
+  background: radial-gradient(circle at 50% 42%, rgba(255,240,170,.95),
+    rgba(255,176,0,.75) 55%, rgba(122,82,0,.7) 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 0 22px rgba(255,176,0,.8);
+}
+html[data-theme="terminal"] .lamp.hinted { outline-color: #3ddc84; }
+html[data-theme="terminal"] .lights-rules {
+  background: #161e19; color: #ffe9a8; border: 2px solid #ffb000; border-radius: 3px;
+  font-family: "Courier New", ui-monospace, monospace;
+}
+html[data-theme="terminal"] .lights-tips {
+  background: #1e2822; color: #e6f2e4; border: 2px solid #3ddc84; border-radius: 3px;
+}
+html[data-theme="terminal"] .lights-actions button[data-act="new"] {
+  background: linear-gradient(180deg, #3ddc84, #1d9a54); color: #04150a;
+  border-color: #b8ffd2 #0c3d20 #0c3d20 #b8ffd2; border-radius: 4px;
+  box-shadow: 0 0 22px rgba(61,220,132,.65), 0 5px 0 rgba(0,0,0,.55);
+}
+html[data-theme="arcade"] .lamp { border-radius: 8px; border-color: rgba(0,213,255,.55); }
+html[data-theme="arcade"] .lamp.on {
+  border-color: #fff3c9;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 0 26px rgba(255,216,61,.95),
+    0 3px 0 rgba(0,0,0,.5);
+}
+html[data-theme="arcade"] .lights-rules {
+  background: #0f1430; color: #ffe9a8; border: 3px solid #ffd83d;
+}
+html[data-theme="arcade"] .lights-tips {
+  background: #171d3d; color: #f4f6ff; border: 3px solid #00d5ff;
+}
+html[data-theme="arcade"] .lights-actions button[data-act="new"] {
+  background: linear-gradient(180deg, #7dffb0, #00d84f 60%, #009e44);
+  box-shadow: 0 0 26px rgba(0,230,118,.8), 0 5px 0 rgba(0,0,0,.55);
+}
+html[data-theme="cyberdeck"] .lamp {
+  border-radius: 3px; border-color: rgba(0,229,255,.4);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+html[data-theme="cyberdeck"] .lamp.on {
+  border-color: #ffd98a;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.65), 0 0 24px rgba(255,196,61,.8);
+}
+html[data-theme="cyberdeck"] .lamp.hinted { outline-color: #00e5ff; }
+html[data-theme="cyberdeck"] .lights-rules {
+  background: #08131a; color: #ffe9a8; border: 1.5px solid rgba(255,176,58,.65);
+  border-radius: 3px; font-family: "Courier New", ui-monospace, monospace;
+}
+html[data-theme="cyberdeck"] .lights-tips {
+  background: #0c1c26; color: #d7f4ff; border: 1.5px solid rgba(0,229,255,.55);
+  border-radius: 3px;
+}
+html[data-theme="cyberdeck"] .lights-actions button[data-act="new"] {
+  /* Same hot accent as RUN: the main action. */
+  background: linear-gradient(180deg, #ff8a4d, #ff4d2e 58%, #d63a1c); color: #fff6f0;
+  border-color: #ffb8a3; border-radius: 4px;
+  box-shadow: 0 0 30px rgba(255,77,46,.75), 0 5px 0 rgba(0,0,0,.6),
+    inset 0 2px 0 rgba(255,255,255,.55);
+  text-shadow: 0 1px 3px rgba(60,10,0,.7);
+}
+html[data-theme="cyberdeck"] .lights-actions button[data-act="new"]::before {
+  background: #fff; box-shadow: 0 0 12px rgba(255,138,77,1), 0 0 0 2px #7a1c08;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp.on .lamp-halo, .lamp.flipped svg, .lamp.hinted { animation: none; }
 }
