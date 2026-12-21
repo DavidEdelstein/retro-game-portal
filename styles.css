@@ -6490,3 +6490,20 @@ html[data-theme="synthwave"] #win-missile { --accent: #ff7a18; --accent-2: #ff00
 html[data-theme="ink"] #win-breaker, html[data-theme="ink"] #win-missile {
   --accent: #e01e37; --accent-2: #5a5a5a;
 }
+
+/* Tab label/sublabel spacing + coach contrast (David Dec 21):
+   Missile tabs set flex-direction/gap but never display:flex, so
+   the gap was ignored and "Cozygentle skies" touched. Any tab
+   carrying a sublabel is a real flex row with clear air between
+   name and sublabel, in every game. */
+.level-tab:has(> .lane-sub) {
+  display: inline-flex; flex-direction: row; align-items: baseline;
+  gap: 7px;
+}
+.level-tab > .lane-sub { margin-left: 1px; }
+/* Coach bold lead-ins: Space/Ocean coach backgrounds are dark but
+   inherited the base near-black <b> color — dark on dark. */
+html[data-theme="space"] .coach b { color: #ffd9ae; }
+html[data-theme="space"] .coach .bad { color: #ff9db0; }
+html[data-theme="ocean"] .coach b { color: #b8fff2; }
+html[data-theme="ocean"] .coach .bad { color: #ffb3c2; }
