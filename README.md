@@ -34,21 +34,24 @@ ready for GitHub Pages as-is.
    **Leaderboard** window shows family totals and per-level stars.
 5. **Themes** is a live theme lab: tap a preview card and the whole portal
    — desktop, windows, taskbar, Rover board and buttons — switches
-   instantly, no reload. Five looks: **Vaporwave Sunset** (default),
-   **Sleek Neon** (slate + glass + thin neon), **Exapunks Terminal**
-   (phosphor green + amber, scanlines, sharp corners), **Arcade Cabinet**
-   (black + primary neon marquee), and **Cyberdeck** (modern hacker deck:
-   black glass, cyan data glow, HUD brackets, clipped corners, hot-accent
-   Run button). The choice is remembered on this device; **Next theme**
-   cycles through them for quick comparison. Music matches the theme and
-   switches live when the theme changes.
+   instantly, no reload. Five looks, each with its own desktop scene:
+   **Vaporwave Sunset** (default; the sun lives here), **Sleek Neon**
+   (deep slate city grid, glass panels, diagonal light streaks),
+   **Exapunks Terminal** (charcoal code panels, phosphor-green glyph
+   columns, amber, sharp corners), **Arcade Cabinet** (black starfield,
+   marquee stripes, confetti pixels, primary neon), and **Cyberdeck**
+   (modern hacker deck: black glass, a faint portal ring with HUD ticks,
+   clipped corners, hot-accent Run button). The choice is remembered on
+   this device; **Next theme** cycles through them for quick comparison.
+   Music matches the theme and switches live when the theme changes.
 6. Music is off until you tap **Music off** in the taskbar tray. Each
-   theme has its own synthesized track, generated with WebAudio — no
-   audio files: Vaporwave dreamy pads/arp (96 BPM), Sleek driving
-   synthwave (112 BPM), Terminal sparse chiptune bleeps (100 BPM),
-   Arcade upbeat 8-bit lead (132 BPM), Cyberdeck dark electronic pulse
-   with sub bass and noise sweeps (104 BPM). Tap again to stop it; the
-   choice is remembered.
+   theme has its own synthesized ambient-electronic track, generated
+   with WebAudio — no audio files, nothing buzzy: warm detuned pads,
+   soft filtered arpeggios, round bass, drums low in the mix.
+   Vaporwave dreamy pads/arp (96 BPM), Sleek chill synthwave glide
+   (92 BPM), Terminal ambient industrial pad (84 BPM), Arcade warm
+   synth-funk groove (98 BPM), Cyberdeck deep ambient pulse (88 BPM).
+   Tap again to stop it; the choice is remembered.
 
 ### Rover Commands instruction ladder
 

@@ -31,17 +31,17 @@ const THEMES = [
     vibe: 'Sunset gradient, chrome title, candy neon. The current look.',
     music: 'Dreamy pads + arpeggio · 96 BPM' },
   { id: 'sleek', name: 'Sleek Neon',
-    vibe: 'Deep slate, glassy dark windows, thin cyan + magenta neon. Grown-up.',
-    music: 'Driving synthwave pulse · 112 BPM' },
+    vibe: 'Deep slate city grid, glass panels, diagonal light streaks. Grown-up.',
+    music: 'Chill synthwave glide · 92 BPM' },
   { id: 'terminal', name: 'Exapunks Terminal',
-    vibe: 'Charcoal hacker terminal: phosphor green, amber, scanlines, sharp corners.',
-    music: 'Sparse chiptune bleeps · 100 BPM' },
+    vibe: 'Charcoal code panels: phosphor green, amber, glyph columns, sharp corners.',
+    music: 'Ambient industrial pad · 84 BPM' },
   { id: 'arcade', name: 'Arcade Cabinet',
-    vibe: 'Black cabinet, saturated primary neon, marquee title, high contrast.',
-    music: 'Upbeat 8-bit lead · 132 BPM' },
+    vibe: 'Black cabinet starfield, marquee stripes, confetti pixels, primary neon.',
+    music: 'Warm synth-funk groove · 98 BPM' },
   { id: 'cyberdeck', name: 'Cyberdeck',
-    vibe: 'Modern hacker deck: black glass, cyan data glow, HUD brackets, clipped corners.',
-    music: 'Dark electronic pulse · 104 BPM' },
+    vibe: 'Modern hacker deck: black glass, portal ring, HUD brackets, clipped corners.',
+    music: 'Deep ambient pulse · 88 BPM' },
 ];
 const DEFAULT_THEME = 'vaporwave';
 function currentTheme() {
@@ -143,56 +143,56 @@ const TRACKS = {
       { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 79, 76, 74, 71] },
     ],
   },
-  sleek: { // driving synthwave: pulsing bass, bright arp, four-on-floor
-    bpm: 112, style: 'drive',
-    delay: { wet: 0.14, feedback: 0.3, filter: 3200 },
-    pad: { type: 'sawtooth', filter: 1400, gain: 0.028, attack: 0.35, detune: 8, send: 0.25 },
-    arp: { type: 'square', gain: 0.028, send: 0.55, shimmer: true },
-    bass: { type: 'sawtooth', filter: 760, gain: 0.11 },
+  sleek: { // chill synthwave glide: warm pads, soft arp, gentle pulse
+    bpm: 92, style: 'glide',
+    delay: { wet: 0.22, feedback: 0.42, filter: 2100 },
+    pad: { type: 'triangle', filter: 1050, gain: 0.05, attack: 1.1, detune: 7, send: 0.4 },
+    arp: { type: 'triangle', filter: 1900, gain: 0.026, attack: 0.025, send: 0.8, shimmer: true },
+    bass: { type: 'sine', filter: 460, gain: 0.13 },
     chords: [
-      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 72, 76, 81, 76, 72, 69, 72] },
-      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 69, 72, 77, 72, 69, 65, 69] },
-      { name: 'C',  bass: 48, pad: [55, 60, 64], arp: [72, 76, 79, 84, 79, 76, 72, 76] },
-      { name: 'G',  bass: 43, pad: [55, 59, 62], arp: [67, 71, 74, 79, 74, 71, 67, 71] },
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [72, 76, 79, 83, 79, 76, 72, 67] },
+      { name: 'Am9',   bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 41, pad: [53, 57, 60, 64], arp: [65, 69, 72, 76, 72, 69, 65, 60] },
+      { name: 'G6',    bass: 43, pad: [55, 59, 62, 64], arp: [67, 71, 74, 76, 74, 71, 67, 62] },
     ],
   },
-  terminal: { // sparse chiptune/industrial: square bleeps, minor, mechanical
-    bpm: 100, style: 'chip',
-    delay: { wet: 0.08, feedback: 0.22, filter: 1800 },
-    pad: { type: 'square', filter: 700, gain: 0.012, attack: 0.08, detune: 0, send: 0.1 },
-    arp: { type: 'square', gain: 0.04, send: 0.3, shimmer: false },
-    bass: { type: 'square', filter: 420, gain: 0.07 },
+  terminal: { // ambient industrial: slow pad wash, soft pulse, sparse notes
+    bpm: 84, style: 'ambient',
+    delay: { wet: 0.26, feedback: 0.48, filter: 1600 },
+    pad: { type: 'triangle', filter: 720, gain: 0.052, attack: 1.7, detune: 9, send: 0.5 },
+    arp: { type: 'sine', filter: 1400, gain: 0.022, attack: 0.04, send: 0.95, shimmer: false },
+    bass: { type: 'sine', filter: 340, gain: 0.13 },
     chords: [
-      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
-      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 76, 81, 79, 76, 72, 71, 68] },
-      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
-      { name: 'E',  bass: 40, pad: [52, 56, 59], arp: [64, 71, 68, 76, 71, 68, 64, 59] },
+      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [76, 72, 69, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [72, 69, 65, 76, 72, 69, 65, 60] },
+      { name: 'Cmaj7', bass: 36, pad: [52, 59, 64, 67], arp: [79, 76, 72, 83, 79, 76, 72, 67] },
+      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [71, 67, 64, 74, 71, 67, 64, 59] },
     ],
   },
-  arcade: { // upbeat 8-bit: square lead melody, triangle bass, noise hats
-    bpm: 132, style: 'arcade',
-    delay: { wet: 0.07, feedback: 0.18, filter: 3600 },
-    pad: { type: 'triangle', filter: 1600, gain: 0.02, attack: 0.05, detune: 0, send: 0.1 },
-    arp: { type: 'square', gain: 0.045, send: 0.25, shimmer: false },
-    bass: { type: 'triangle', filter: 900, gain: 0.13 },
+  arcade: { // synth-funk groove: warm keys, round syncopated bass
+    bpm: 98, style: 'funk',
+    delay: { wet: 0.16, feedback: 0.34, filter: 2400 },
+    pad: { type: 'triangle', filter: 1500, gain: 0.034, attack: 0.14, detune: 5, send: 0.3 },
+    arp: { type: 'triangle', filter: 2200, gain: 0.024, attack: 0.012, send: 0.55, shimmer: false },
+    bass: { type: 'triangle', filter: 640, gain: 0.14 },
     chords: [
-      { name: 'C',  bass: 48, pad: [60, 64, 67], arp: [72, 76, 79, 76, 81, 79, 76, 72] },
-      { name: 'G',  bass: 43, pad: [59, 62, 67], arp: [71, 74, 79, 74, 83, 79, 74, 71] },
-      { name: 'Am', bass: 45, pad: [57, 60, 64], arp: [69, 72, 76, 72, 81, 76, 72, 69] },
-      { name: 'F',  bass: 41, pad: [53, 57, 60], arp: [65, 69, 72, 69, 77, 72, 69, 65] },
+      { name: 'Dm9',  bass: 38, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 65] },
+      { name: 'G9',   bass: 43, pad: [55, 59, 62, 65], arp: [71, 74, 77, 79, 77, 74, 71, 67] },
+      { name: 'Cmaj9', bass: 36, pad: [52, 59, 62, 64], arp: [72, 76, 79, 83, 79, 76, 72, 69] },
+      { name: 'Am9',  bass: 45, pad: [57, 60, 64, 67], arp: [69, 72, 76, 79, 76, 72, 69, 64] },
     ],
   },
-  cyberdeck: { // dark electronic pulse: sub bass, sparse minor arp, sweeps
-    bpm: 104, style: 'pulse',
-    delay: { wet: 0.2, feedback: 0.42, filter: 2000 },
-    pad: { type: 'sawtooth', filter: 620, gain: 0.03, attack: 0.7, detune: 5, send: 0.4 },
-    arp: { type: 'sine', gain: 0.055, send: 0.85, shimmer: true },
-    bass: { type: 'sine', filter: 300, gain: 0.2 },
+  cyberdeck: { // deep ambient pulse: sub throb, sparse notes, long space
+    bpm: 88, style: 'pulse',
+    delay: { wet: 0.28, feedback: 0.5, filter: 1700 },
+    pad: { type: 'triangle', filter: 560, gain: 0.048, attack: 1.4, detune: 8, send: 0.55 },
+    arp: { type: 'sine', filter: 1500, gain: 0.028, attack: 0.035, send: 0.95, shimmer: true },
+    bass: { type: 'sine', filter: 280, gain: 0.18 },
     chords: [
-      { name: 'Am', bass: 33, pad: [57, 60, 64], arp: [69, 72, 76, 72, 69, 64, 69, 72] },
-      { name: 'Am', bass: 33, pad: [57, 60, 64], arp: [76, 72, 69, 72, 79, 76, 72, 69] },
-      { name: 'F',  bass: 29, pad: [53, 57, 60], arp: [65, 69, 72, 69, 65, 60, 65, 69] },
-      { name: 'G',  bass: 31, pad: [55, 59, 62], arp: [67, 71, 74, 71, 67, 62, 67, 71] },
+      { name: 'Am9',   bass: 33, pad: [57, 60, 64, 67], arp: [69, 76, 72, 79, 76, 72, 69, 64] },
+      { name: 'Fmaj7', bass: 29, pad: [53, 57, 60, 64], arp: [65, 72, 69, 76, 72, 69, 65, 60] },
+      { name: 'Dm9',   bass: 38, pad: [57, 60, 64, 69], arp: [69, 76, 72, 81, 76, 72, 69, 65] },
+      { name: 'Em7',   bass: 40, pad: [52, 55, 59, 62], arp: [64, 71, 67, 74, 71, 67, 64, 59] },
     ],
   },
 };
@@ -272,11 +272,16 @@ function startMusic(themeId = currentTheme()) {
     });
   }
   function arpNote(m, t, dur = 0.38) {
-    const g = env(def.arp.gain, t, 0.005, t + dur);
+    const g = env(def.arp.gain, t, def.arp.attack || 0.005, t + dur);
     g.connect(master);
     const send = ctx.createGain(); send.gain.value = def.arp.send;
     g.connect(send); send.connect(delay);
-    osc(def.arp.type, midiHz(m), t, t + dur + 0.04).connect(g);
+    const note = osc(def.arp.type, midiHz(m), t, t + dur + 0.04);
+    if (def.arp.filter) { // filtered arp: warm, never buzzy
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;
+      note.connect(filter); filter.connect(g);
+    } else note.connect(g);
     if (def.arp.shimmer) {
       const shimmer = env(0.012, t, 0.005, t + dur * 0.6);
       shimmer.connect(g);
@@ -300,11 +305,11 @@ function startMusic(themeId = currentTheme()) {
     o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
     const g = env(peak, t, 0.002, t + 0.2); o.connect(g); g.connect(master);
   }
-  function snare(t) {
+  function snare(t, peak = 0.07) {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = 0.8;
     noise(t, 0.16).connect(filter);
-    const g = env(0.07, t, 0.002, t + 0.15); filter.connect(g); g.connect(master);
+    const g = env(peak, t, 0.002, t + 0.15); filter.connect(g); g.connect(master);
     const body = env(0.025, t, 0.002, t + 0.08);
     osc('triangle', 190, t, t + 0.09).connect(body); body.connect(master);
   }
@@ -314,14 +319,14 @@ function startMusic(themeId = currentTheme()) {
     noise(t, dur).connect(filter);
     const g = env(peak, t, 0.001, t + dur); filter.connect(g); g.connect(master);
   }
-  function noiseSweep(t, dur) {
+  function noiseSweep(t, dur, peak = 0.035) {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass'; filter.Q.value = 6;
     filter.frequency.setValueAtTime(300, t);
     filter.frequency.exponentialRampToValueAtTime(3200, t + dur * 0.7);
     filter.frequency.exponentialRampToValueAtTime(500, t + dur);
     noise(t, dur).connect(filter);
-    const g = env(0.035, t, dur * 0.35, t + dur);
+    const g = env(peak, t, dur * 0.35, t + dur);
     filter.connect(g); g.connect(master);
     const send = ctx.createGain(); send.gain.value = 0.5;
     g.connect(send); send.connect(delay);
@@ -338,37 +343,39 @@ function startMusic(themeId = currentTheme()) {
       if (s === 10) kick(t, 0.1); // soft ghost kick
       if (s === 4 || s === 12) snare(t);
       if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, s === 14 ? 0.18 : 0.045);
-    } else if (def.style === 'drive') { // Sleek: four-on-floor + pulse bass
+    } else if (def.style === 'glide') { // Sleek: chill glide, sparse arp
       if (s === 0) padChord(chord, t);
-      arpNote(chord.arp[s % 8] + (s >= 8 ? 12 : 0), t, 0.16); // bright 16ths
-      if (s % 2 === 0) bassNote(chord.bass + (s % 4 === 2 ? 12 : 0), t, 0.2);
-      if (s % 4 === 0) kick(t, 0.26); // four-on-floor, soft
-      if (s === 4 || s === 12) snare(t);
-      if (s % 4 === 2) hat(t, 0.045, 0.06); // offbeat hats
-      else if (s % 2 === 0) hat(t, 0.018, 0.035);
-    } else if (def.style === 'chip') { // Terminal: sparse bleeps, mechanical
+      if ([0, 4, 6, 10, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.7);
+      if (s === 0) bassNote(chord.bass, t, 0.9);
+      if (s === 8) bassNote(chord.bass, t, 0.7);
+      if (s === 11) bassNote(chord.bass + 7, t, 0.4);
+      if (s === 0 || s === 8) kick(t, 0.16);
+      if (s === 4 || s === 12) snare(t, 0.035);
+      if (s % 4 === 2) hat(t, 0.018, 0.07);
+    } else if (def.style === 'ambient') { // Terminal: pad wash, soft pulse
       if (s === 0) padChord(chord, t);
-      if ([0, 3, 6, 10, 12].includes(s)) arpNote(chord.arp[(s * 3) % 8], t, 0.14);
-      if (s === 0 || s === 8) bassNote(chord.bass, t, 0.3);
-      if (s === 11) bassNote(chord.bass + 7, t, 0.18);
-      if (s === 0) kick(t, 0.16);
-      if (s === 8) snare(t);
-      hat(t, s % 2 ? 0.03 : 0.016, 0.03); // mechanical 16th hats
-    } else if (def.style === 'arcade') { // Arcade: square lead, bouncing bass
+      if ([0, 7, 10].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.3);
+      if (s === 0) bassNote(chord.bass, t, 1.6);
+      if (s === 10) bassNote(chord.bass + 7, t, 0.8);
+      if (s === 0) kick(t, 0.12); // one soft pulse per bar
+      if (s === 8) hat(t, 0.012, 0.12);
+    } else if (def.style === 'funk') { // Arcade: warm keys + syncopated bass
       if (s === 0) padChord(chord, t);
-      if (s % 2 === 0) arpNote(chord.arp[s / 2], t, 0.2); // lead melody
-      if (s % 2 === 0) bassNote(chord.bass + (s % 4 === 2 ? 7 : 0), t, 0.18);
-      if (s === 0 || s === 8) kick(t, 0.2);
-      if (s === 4 || s === 12) snare(t);
-      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.04 : 0.02, 0.04);
-    } else { // Cyberdeck pulse: sub throb, sparse arp, noise sweeps
-      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16); }
-      if ([0, 6, 10].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 0.5);
-      if (s % 4 === 0) bassNote(chord.bass, t, 0.42); // deep sub pulse
-      if (s === 14) bassNote(chord.bass + 12, t, 0.2);
-      if (s === 0 || s === 10) kick(t, 0.2);
-      if (s === 12) snare(t);
-      if (s % 4 === 2) hat(t, 0.025, 0.09);
+      if ([0, 3, 6, 10].includes(s)) // warm key stabs, chord tones
+        [chord.pad[1], chord.pad[3]].forEach(m => arpNote(m + 12, t, 0.5));
+      if ([4, 12, 14].includes(s)) arpNote(chord.arp[(s / 2) % 8], t, 0.55);
+      const funkBass = { 0: 0, 3: 0, 6: 7, 8: 0, 11: 12, 14: 7 };
+      if (s in funkBass) bassNote(chord.bass + funkBass[s], t, 0.32);
+      if (s === 0 || s === 8 || s === 10) kick(t, 0.17);
+      if (s === 4 || s === 12) snare(t, 0.045);
+      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.022 : 0.012, 0.05);
+    } else { // Cyberdeck: deep ambient pulse, long space
+      if (s === 0) { padChord(chord, t); noiseSweep(t, stepDur * 16, 0.016); }
+      if ([0, 6, 11].includes(s)) arpNote(chord.arp[(s + step) % 8], t, 1.0);
+      if (s === 0) bassNote(chord.bass, t, 1.4); // deep sub throb
+      if (s === 8) bassNote(chord.bass, t, 0.9);
+      if (s === 0) kick(t, 0.14);
+      if (s === 12) hat(t, 0.014, 0.12);
     }
   }
   function scheduler() {

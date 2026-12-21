@@ -866,31 +866,50 @@ table.board-table tr:nth-child(even) td { background: #fdf0ff; }
 .sw-vaporwave .sw-dot:nth-of-type(2) { background: #00d5ff; }
 .sw-vaporwave .sw-dot:nth-of-type(3) { background: #ff2e9a; }
 .sw-vaporwave .sw-dot:nth-of-type(4) { background: #ffd83d; }
-.sw-sleek { background: linear-gradient(160deg, #0b1220, #16233a 60%, #0e2a3a); }
+.sw-sleek {
+  background:
+    linear-gradient(115deg, transparent 38%, rgba(0,213,255,.5) 47%, transparent 56%),
+    linear-gradient(115deg, transparent 62%, rgba(255,62,165,.4) 70%, transparent 78%),
+    linear-gradient(180deg, #0b1220, #101c30 72%, #0a1424);
+}
 .sw-sleek .sw-bar { background: rgba(0,213,255,.75); }
 .sw-sleek .sw-dot:nth-of-type(2) { background: #00d5ff; }
 .sw-sleek .sw-dot:nth-of-type(3) { background: #ff3ea5; }
 .sw-sleek .sw-dot:nth-of-type(4) { background: #00e676; }
 .sw-terminal {
   background:
-    repeating-linear-gradient(0deg, rgba(61,220,132,.14) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(61,220,132,.5) 0 5px, transparent 5px 11px),
+    repeating-linear-gradient(0deg, rgba(61,220,132,.10) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, #141a16, #0c100d);
+  background-size: 9px 62%, 100% 100%, 100% 100%;
+  background-position: 82% 30%, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, repeat;
 }
 .sw-terminal .sw-bar { background: rgba(61,220,132,.8); border-radius: 0; }
 .sw-terminal .sw-dot { border-radius: 2px; }
 .sw-terminal .sw-dot:nth-of-type(2) { background: #3ddc84; }
 .sw-terminal .sw-dot:nth-of-type(3) { background: #ffb000; }
 .sw-terminal .sw-dot:nth-of-type(4) { background: #00c2a8; }
-.sw-arcade { background: radial-gradient(90% 90% at 50% 0%, #232a5e, #05060f 75%); }
+.sw-arcade {
+  background:
+    repeating-linear-gradient(90deg, #ff2e3e 0 22px, #ffd83d 22px 44px, #00e676 44px 66px, #2456ff 66px 88px),
+    radial-gradient(2px 2px at 22% 46%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 68% 62%, #ffd83d 50%, transparent 51%),
+    radial-gradient(2px 2px at 84% 38%, #00d5ff 50%, transparent 51%),
+    linear-gradient(180deg, #10142b, #05060f 80%);
+  background-size: 100% 9px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
 .sw-arcade .sw-dot:nth-of-type(2) { background: #ff2e3e; }
 .sw-arcade .sw-dot:nth-of-type(3) { background: #2456ff; }
 .sw-arcade .sw-dot:nth-of-type(4) { background: #ffd83d; }
 .sw-cyberdeck {
   background:
+    radial-gradient(circle at 50% 58%, transparent 0 26%, rgba(0,229,255,.55) 27% 29%, transparent 30% 40%, rgba(0,229,176,.4) 41% 42.5%, transparent 44%),
     linear-gradient(90deg, rgba(0,229,255,.25) 1px, transparent 1px),
     linear-gradient(0deg, rgba(0,229,255,.18) 1px, transparent 1px),
     linear-gradient(160deg, #0a1418, #04070a 70%);
-  background-size: 18px 18px, 18px 18px, 100% 100%;
+  background-size: 100% 100%, 18px 18px, 18px 18px, 100% 100%;
   border-radius: 2px;
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
@@ -924,14 +943,35 @@ html[data-theme="sleek"] body {
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 html[data-theme="sleek"] #desktop {
+  /* Deep slate city: faint panel grid + horizon glow band, no orb. */
   background:
-    radial-gradient(60% 45% at 78% 12%, rgba(0,213,255,.16), transparent 70%),
-    radial-gradient(55% 45% at 14% 88%, rgba(255,62,165,.13), transparent 70%),
-    linear-gradient(180deg, #0b1220 0%, #0d1626 55%, #0a101d 100%);
+    linear-gradient(90deg, rgba(120,180,230,.055) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(120,180,230,.045) 1px, transparent 1px),
+    linear-gradient(180deg, #0a111e 0%, #0d1728 58%, #12233c 76%, #0a101d 100%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
 }
 html[data-theme="sleek"] #desktop::before {
-  width: min(58vmin, 480px); top: 40%;
-  background: radial-gradient(circle, rgba(0,213,255,.20), rgba(255,62,165,.10) 55%, transparent 72%);
+  /* Diagonal light streaks + glass panels + skyline silhouette.
+     Full-bleed layer replacing the vaporwave sun disc entirely. */
+  left: 0; top: 0; width: auto; height: auto; aspect-ratio: auto;
+  inset: 0; border-radius: 0; transform: none;
+  background:
+    linear-gradient(115deg, transparent 34%, rgba(0,213,255,.13) 42%, rgba(184,243,255,.20) 44%, transparent 52%),
+    linear-gradient(115deg, transparent 58%, rgba(255,62,165,.10) 66%, transparent 74%),
+    linear-gradient(115deg, transparent 12%, rgba(0,229,176,.07) 18%, transparent 26%),
+    linear-gradient(160deg, rgba(140,200,255,.10), rgba(140,200,255,.03)),
+    linear-gradient(160deg, rgba(255,120,200,.07), rgba(255,120,200,.02)),
+    linear-gradient(160deg, rgba(120,220,255,.06), rgba(120,220,255,.015)),
+    linear-gradient(180deg, rgba(0,213,255,.55), rgba(0,213,255,.55)),
+    repeating-linear-gradient(90deg, rgba(3,8,16,.92) 0 46px, transparent 46px 62px),
+    repeating-linear-gradient(90deg, rgba(5,12,24,.85) 0 30px, transparent 30px 78px);
+  background-size: 100% 100%, 100% 100%, 100% 100%,
+    340px 210px, 260px 170px, 420px 150px,
+    100% 1.5px, 100% 17%, 100% 11%;
+  background-position: 0 0, 0 0, 0 0,
+    88% 16%, 6% 62%, 58% 84%,
+    0 83%, 0 100%, 0 100%;
+  background-repeat: no-repeat;
   box-shadow: none; -webkit-mask-image: none; mask-image: none;
 }
 html[data-theme="sleek"] #desktop::after {
@@ -1160,16 +1200,32 @@ html[data-theme="terminal"] {
 }
 html[data-theme="terminal"] body { background: #0c100d; }
 html[data-theme="terminal"] #desktop {
+  /* Dark code panels: scanlines + panel seams, no glow orb. */
   background:
-    repeating-linear-gradient(0deg, rgba(61,220,132,.055) 0 1px, transparent 1px 4px),
-    radial-gradient(55% 40% at 50% 30%, rgba(61,220,132,.14), transparent 72%),
-    radial-gradient(40% 32% at 85% 85%, rgba(255,176,0,.10), transparent 72%),
-    linear-gradient(180deg, #141a16 0%, #10150f 60%, #0c100d 100%);
+    repeating-linear-gradient(0deg, rgba(61,220,132,.05) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgba(61,220,132,.09) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(61,220,132,.07) 1px, transparent 1px),
+    linear-gradient(180deg, #131915 0%, #0f140f 60%, #0b0f0c 100%);
+  background-size: 100% 100%, 184px 100%, 100% 148px, 100% 100%;
 }
 html[data-theme="terminal"] #desktop::before {
-  width: min(52vmin, 420px); top: 38%; border-radius: 50%;
-  background: radial-gradient(circle, transparent 58%, rgba(61,220,132,.28) 60%, transparent 64%),
-    radial-gradient(circle, rgba(255,176,0,.16), transparent 62%);
+  /* Faint glyph columns (dashed code runs) + amber status ticks.
+     Full-bleed layer replacing the leftover sunset circle. */
+  left: 0; top: 0; width: auto; height: auto; aspect-ratio: auto;
+  inset: 0; border-radius: 0; transform: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(61,220,132,.34) 0 7px, transparent 7px 15px),
+    repeating-linear-gradient(0deg, rgba(61,220,132,.22) 0 5px, transparent 5px 13px),
+    repeating-linear-gradient(0deg, rgba(0,194,168,.26) 0 9px, transparent 9px 19px),
+    repeating-linear-gradient(0deg, rgba(255,176,0,.30) 0 4px, transparent 4px 16px),
+    repeating-linear-gradient(0deg, rgba(61,220,132,.16) 0 6px, transparent 6px 17px),
+    linear-gradient(90deg, rgba(61,220,132,.35), transparent 30%),
+    linear-gradient(270deg, rgba(255,176,0,.28), transparent 26%);
+  background-size: 11px 54%, 9px 38%, 13px 66%, 8px 30%, 10px 46%,
+    100% 1.5px, 100% 1.5px;
+  background-position: 91% 22%, 96% 12%, 85% 30%, 4% 68%, 76% 8%,
+    0 24%, 0 71%;
+  background-repeat: no-repeat;
   box-shadow: none; -webkit-mask-image: none; mask-image: none;
 }
 html[data-theme="terminal"] #desktop::after {
@@ -1439,17 +1495,39 @@ html[data-theme="arcade"] {
 }
 html[data-theme="arcade"] body { background: #05060f; }
 html[data-theme="arcade"] #desktop {
+  /* Black cabinet starfield, no center glow. */
   background:
     radial-gradient(2px 2px at 16% 20%, rgba(255,255,255,.9) 50%, transparent 51%),
     radial-gradient(2px 2px at 82% 14%, rgba(255,216,61,.9) 50%, transparent 51%),
     radial-gradient(2px 2px at 64% 34%, rgba(0,213,255,.9) 50%, transparent 51%),
     radial-gradient(2px 2px at 30% 44%, rgba(255,46,62,.85) 50%, transparent 51%),
-    radial-gradient(70% 50% at 50% 0%, #232a5e 0%, #0a0e24 55%, #05060f 100%);
+    radial-gradient(1.5px 1.5px at 46% 12%, rgba(255,255,255,.8) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 52%, rgba(0,230,118,.85) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 8% 64%, rgba(0,213,255,.8) 50%, transparent 51%),
+    radial-gradient(2px 2px at 56% 70%, rgba(255,255,255,.75) 50%, transparent 51%),
+    linear-gradient(180deg, #0d1230 0%, #070a1c 55%, #05060f 100%);
 }
 html[data-theme="arcade"] #desktop::before {
-  width: min(54vmin, 440px); top: 40%;
-  background: radial-gradient(circle, transparent 52%, rgba(255,216,61,.5) 55%,
-    rgba(255,46,62,.4) 60%, rgba(36,86,255,.35) 66%, transparent 70%);
+  /* Marquee stripes top/bottom + scattered confetti pixels.
+     Full-bleed layer replacing the leftover sunset circle. */
+  left: 0; top: 0; width: auto; height: auto; aspect-ratio: auto;
+  inset: 0; border-radius: 0; transform: none;
+  background:
+    repeating-linear-gradient(90deg, #ff2e3e 0 34px, #ffd83d 34px 68px, #00e676 68px 102px, #2456ff 102px 136px),
+    repeating-linear-gradient(90deg, #2456ff 0 34px, #00e676 34px 68px, #ffd83d 68px 102px, #ff2e3e 102px 136px),
+    linear-gradient(rgba(255,46,62,.85), rgba(255,46,62,.85)),
+    linear-gradient(rgba(255,216,61,.85), rgba(255,216,61,.85)),
+    linear-gradient(rgba(0,230,118,.8), rgba(0,230,118,.8)),
+    linear-gradient(rgba(0,213,255,.8), rgba(0,213,255,.8)),
+    linear-gradient(rgba(255,46,62,.7), rgba(255,46,62,.7)),
+    linear-gradient(rgba(255,216,61,.7), rgba(255,216,61,.7)),
+    linear-gradient(rgba(36,86,255,.85), rgba(36,86,255,.85)),
+    linear-gradient(rgba(0,230,118,.65), rgba(0,230,118,.65));
+  background-size: 100% 11px, 100% 11px,
+    9px 9px, 7px 7px, 8px 8px, 7px 7px, 6px 6px, 8px 8px, 7px 7px, 6px 6px;
+  background-position: 0 0, 0 100%,
+    12% 30%, 84% 26%, 70% 58%, 22% 74%, 92% 72%, 40% 20%, 58% 84%, 6% 52%;
+  background-repeat: no-repeat;
   box-shadow: none; -webkit-mask-image: none; mask-image: none;
 }
 html[data-theme="arcade"] #desktop::after {
@@ -1708,26 +1786,39 @@ html[data-theme="cyberdeck"] input:focus-visible {
 }
 html[data-theme="cyberdeck"] #desktop {
   background:
+    linear-gradient(90deg, rgba(0,229,255,.7), rgba(0,229,255,.7)),
+    linear-gradient(180deg, rgba(0,229,255,.7), rgba(0,229,255,.7)),
+    linear-gradient(270deg, rgba(0,229,176,.7), rgba(0,229,176,.7)),
+    linear-gradient(0deg, rgba(0,229,176,.7), rgba(0,229,176,.7)),
     radial-gradient(2.5px 2.5px at 22% 30%, rgba(0,229,255,.9) 50%, transparent 51%),
     radial-gradient(2.5px 2.5px at 68% 18%, rgba(0,229,176,.9) 50%, transparent 51%),
     radial-gradient(2.5px 2.5px at 84% 58%, rgba(0,229,255,.8) 50%, transparent 51%),
     radial-gradient(2.5px 2.5px at 38% 72%, rgba(0,229,176,.8) 50%, transparent 51%),
     linear-gradient(90deg, rgba(0,229,255,.07) 1px, transparent 1px),
     linear-gradient(0deg, rgba(0,229,255,.055) 1px, transparent 1px),
-    radial-gradient(65% 48% at 72% 16%, rgba(0,229,255,.14), transparent 72%),
-    radial-gradient(50% 42% at 12% 90%, rgba(0,229,176,.10), transparent 72%),
     linear-gradient(180deg, #071016 0%, #050b0f 58%, #04070a 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px, 100% 100%, 100% 100%, 100% 100%;
+  background-size: 64px 2px, 2px 64px, 64px 2px, 2px 64px,
+    100% 100%, 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px, 100% 100%;
+  background-position: 14px 14px, 14px 14px,
+    calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px),
+    0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat,
+    repeat, repeat, repeat, repeat, repeat, repeat, repeat;
 }
 html[data-theme="cyberdeck"] #desktop::before {
-  width: min(62vmin, 520px); top: 42%; border-radius: 0;
+  /* Faint portal ring with HUD ticks behind the title: concentric
+     rings + tick marks, masked to a ring band so the center stays
+     open and the title/tagline stay readable. */
+  width: min(76vmin, 600px); top: 40%; border-radius: 50%;
   background:
-    linear-gradient(90deg, rgba(0,229,255,.85), transparent 22%) top left / 64px 2px no-repeat,
-    linear-gradient(180deg, rgba(0,229,255,.85), transparent 22%) top left / 2px 64px no-repeat,
-    linear-gradient(270deg, rgba(0,229,176,.85), transparent 22%) bottom right / 64px 2px no-repeat,
-    linear-gradient(0deg, rgba(0,229,176,.85), transparent 22%) bottom right / 2px 64px no-repeat,
-    radial-gradient(circle, rgba(0,229,255,.10), transparent 68%);
-  box-shadow: none; -webkit-mask-image: none; mask-image: none;
+    repeating-conic-gradient(from 0deg, rgba(0,229,255,.34) 0deg 1.2deg, transparent 1.2deg 15deg),
+    radial-gradient(circle, transparent 0 61%, rgba(0,229,255,.34) 62% 63.5%, transparent 64.5% 74%,
+      rgba(0,229,176,.24) 75% 76%, transparent 77% 88%,
+      rgba(0,229,255,.16) 89% 90%, transparent 91%);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 57%, #000 59% 93%, transparent 95%);
+          mask-image: radial-gradient(circle, transparent 0 57%, #000 59% 93%, transparent 95%);
+  opacity: .6;
+  box-shadow: none;
 }
 html[data-theme="cyberdeck"] #desktop::after {
   background:

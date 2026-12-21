@@ -66,13 +66,29 @@ const checks = [
   ['five per-theme tracks with their tempos',
     ['vaporwave: {', 'sleek: {', 'terminal: {', 'arcade: {', 'cyberdeck: {']
       .every(k => js.includes(k)) &&
-    ['bpm: 96', 'bpm: 112', 'bpm: 100', 'bpm: 132', 'bpm: 104']
+    ['bpm: 96', 'bpm: 92', 'bpm: 84', 'bpm: 98', 'bpm: 88']
       .every(b => js.includes(b))],
+  ['non-vaporwave tempos stay in the ambient 84-100 range',
+    (() => {
+      const tracks = js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz'));
+      const bpms = [...tracks.matchAll(/bpm: (\d+)/g)].map(m => Number(m[1]));
+      return bpms.length === 5 && bpms.slice(1).every(b => b >= 84 && b <= 100);
+    })()],
+  ['no square-wave voices anywhere in the music tracks',
+    !js.slice(js.indexOf('const TRACKS'), js.indexOf('const midiHz')).includes('square')],
+  ['picker and readme describe ambient tracks, no chiptune/8-bit',
+    !js.includes('chiptune') && !js.includes('8-bit') &&
+    !readme.includes('chiptune') && !readme.includes('8-bit') &&
+    js.includes('Ambient industrial pad') && js.includes('Warm synth-funk groove')],
   ['vaporwave track keeps its original chords',
     ['Am9', 'Fmaj7', 'Cmaj7', 'G6'].every(name => js.includes(`name: '${name}'`))],
   ['each track has its own step-pattern style',
-    ["style: 'dreamy'", "style: 'drive'", "style: 'chip'", "style: 'arcade'", "style: 'pulse'"]
+    ["style: 'dreamy'", "style: 'glide'", "style: 'ambient'", "style: 'funk'", "style: 'pulse'"]
       .every(st => js.includes(st))],
+  ['arps are filtered and drums sit low in the mix',
+    js.includes("filter.type = 'lowpass'; filter.frequency.value = def.arp.filter;") &&
+    js.includes('function snare(t, peak = 0.07)') &&
+    js.includes('snare(t, 0.035)') && js.includes('kick(t, 0.12)')],
   ['theme switch restarts music live only when playing',
     js.includes('if (changed && !store.muted && music) { stopMusic(); startMusic(theme); }')],
   ['picker cards note the matching music',
@@ -129,6 +145,29 @@ const checks = [
     (css.match(/clip-path: polygon/g) || []).length >= 6],
   ['cyberdeck RUN uses the hot accent',
     /html\[data-theme="cyberdeck"\] \.debug-row button\[data-act="run"\] \{[^}]*#ff4d2e/s.test(css)],
+  // Distinct backgrounds: the sun/orb belongs to vaporwave only.
+  ['vaporwave keeps its slatted sun disc',
+    /#desktop::before \{[^}]*border-radius: 50%;[^}]*repeating-linear-gradient\(180deg, #000 0 78%/s.test(css)],
+  ['sleek/terminal/arcade desktops have no orb or center circle',
+    ['sleek', 'terminal', 'arcade'].every(id => {
+      const block = css.match(new RegExp(
+        `html\\[data-theme="${id}"\\] #desktop::before \\{([^}]*)\\}`))?.[1] || '';
+      return block.includes('border-radius: 0;') &&
+        !block.includes('radial-gradient(circle') &&
+        !block.includes('border-radius: 50%');
+    })],
+  ['sleek background is diagonal streaks, glass panels, skyline',
+    css.includes('linear-gradient(115deg, transparent 34%, rgba(0,213,255,.13)') &&
+    css.includes('repeating-linear-gradient(90deg, rgba(3,8,16,.92) 0 46px')],
+  ['terminal background is glyph columns on code panels',
+    css.includes('repeating-linear-gradient(0deg, rgba(61,220,132,.34) 0 7px, transparent 7px 15px)') &&
+    css.includes('background-size: 100% 100%, 184px 100%, 100% 148px, 100% 100%;')],
+  ['arcade background is marquee stripes and confetti pixels',
+    css.includes('repeating-linear-gradient(90deg, #ff2e3e 0 34px, #ffd83d 34px 68px') &&
+    css.includes('background-size: 100% 11px, 100% 11px,')],
+  ['cyberdeck has a faint portal ring with HUD ticks',
+    css.includes('repeating-conic-gradient(from 0deg, rgba(0,229,255,.34)') &&
+    css.includes('mask-image: radial-gradient(circle, transparent 0 57%, #000 59% 93%, transparent 95%);')],
   // Rename: Game Portal everywhere user-facing (repo/URL unchanged).
   ['portal renamed to Game Portal in title, header, start, readme window',
     html.includes('<title>Game Portal</title>') &&
