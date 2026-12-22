@@ -486,10 +486,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261221-link-preview') &&
-    html.includes('app.js?v=20261221-link-preview') &&
-    js.includes('rover.js?v=20261221-link-preview') &&
-    js.includes('lightsout.js?v=20261221-link-preview')],
+    html.includes('styles.css?v=20261221-consistency') &&
+    html.includes('app.js?v=20261221-consistency') &&
+    js.includes('rover.js?v=20261221-consistency') &&
+    js.includes('lightsout.js?v=20261221-consistency')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -650,7 +650,7 @@ const checks = [
     css.includes('.runner-canvas { max-height: 40dvh;') &&
     !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-link-preview')],
+    js.includes('runner.js?v=20261221-consistency')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1021,8 +1021,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261221-link-preview') &&
-    html.includes('app.js?v=20261221-link-preview')],
+    html.includes('styles.css?v=20261221-consistency') &&
+    html.includes('app.js?v=20261221-consistency')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1248,6 +1248,23 @@ const checks = [
     css.includes('gap: 7px;') &&
     css.includes('html[data-theme="space"] .coach b { color: #ffd9ae; }') &&
     css.includes('html[data-theme="ocean"] .coach b { color: #b8fff2; }')],
+  ['consistency system: tokens own shared geometry, themes own color',
+    // David Dec 21: professionally retro vs immature — one spacing
+    // scale, type scale, control heights, radius language, and
+    // button states in a final layer; Pixel/Terminal square the
+    // radius tokens, Retro 2px, colors stay per-theme above.
+    css.includes('--sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;') &&
+    css.includes('--fs-caption: 12px; --fs-small: 13px; --fs-body: 14px;') &&
+    css.includes('--control-h: 40px; --action-h: 48px; --hero-h: 52px;') &&
+    css.includes('html[data-theme="pixel"], html[data-theme="terminal"] {\n  --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-pill: 0;\n}') &&
+    css.includes('html[data-theme] button:disabled {') &&
+    css.includes('outline: var(--focus-ring); outline-offset: 2px;') &&
+    css.includes('html[data-theme] .game-toolbar .level-tab,') &&
+    css.includes('html[data-theme] .debug-row button {') &&
+    css.includes('html[data-theme] .hud-chip {') &&
+    // final layer must not touch board sizing math
+    !css.slice(css.indexOf('Consistency system')).includes('--hud-reserve:') &&
+    !css.slice(css.indexOf('Consistency system')).includes('--board-ratio:')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

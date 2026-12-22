@@ -6507,3 +6507,616 @@ html[data-theme="space"] .coach b { color: #ffd9ae; }
 html[data-theme="space"] .coach .bad { color: #ff9db0; }
 html[data-theme="ocean"] .coach b { color: #b8fff2; }
 html[data-theme="ocean"] .coach .bad { color: #ffb3c2; }
+
+/* ===== Consistency system (David Dec 21): professionally retro =====
+   One disciplined frame; themes pour color into it. This final
+   layer owns GEOMETRY and TYPE for shared components — spacing,
+   sizes, radii, alignment, button states — while every theme
+   above keeps owning color, borders, glow, and scenery. That is
+   the difference between nostalgic and immature: the costume is
+   retro, the tailoring is modern.
+
+   Spacing scale (4px base): 4 / 8 / 12 / 16 / 24.
+   Type scale: 12 caption · 13 small · 14 body/control ·
+     16 title · 20 heading. Weights: 600 body, 700 control,
+     800 emphasis, 900 display/hero only.
+   Control heights: 40 toolbar · 44 standard/phone ·
+     48 action · 52 hero.
+   Radius language: 6 small · 8 control/card · 12 window/modal ·
+     pill chips. Pixel/Terminal square it off, Retro 2px,
+     Cyberdeck/Ink tighten it — same language, theme accent.
+   Shadows: one light source (above), two elevations for neutral
+     surfaces; themed glow stays as color, not geometry. */
+:root {
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --fs-caption: 12px; --fs-small: 13px; --fs-body: 14px;
+  --fs-title: 16px; --fs-heading: 20px;
+  --lh-tight: 1.2; --lh-body: 1.45;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  --radius-pill: 999px;
+  --control-h: 40px; --action-h: 48px; --hero-h: 52px;
+  --shadow-1: 0 2px 0 rgba(0, 0, 0, .28);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, .42);
+  --focus-ring: 2px solid var(--yellow);
+}
+html[data-theme="pixel"], html[data-theme="terminal"] {
+  --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-pill: 0;
+}
+html[data-theme="retro"] {
+  --radius-sm: 2px; --radius-md: 2px; --radius-lg: 2px;
+  --radius-pill: 2px;
+}
+html[data-theme="cyberdeck"], html[data-theme="ink"] {
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+}
+
+/* One button language: same states everywhere, theme colors.
+   Hover lifts 1px (pointer devices only), press settles 1px,
+   disabled dims and desaturates, focus is one ring. */
+html[data-theme] button {
+  transition: filter .12s ease, transform .12s ease,
+    box-shadow .12s ease, background-color .12s ease;
+}
+@media (hover: hover) {
+  html[data-theme] button:not(:disabled):hover { filter: brightness(1.06); }
+  html[data-theme] .primary:not(:disabled):hover,
+  html[data-theme] .level-tab:not(:disabled):hover,
+  html[data-theme] .cmd:not(:disabled):hover,
+  html[data-theme] .debug-row button:not(:disabled):hover,
+  html[data-theme] .player-btn:not(:disabled):hover,
+  html[data-theme] .theme-card:not(:disabled):hover,
+  html[data-theme] #start-menu button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+html[data-theme] button:not(:disabled):active { transform: translateY(1px); }
+html[data-theme] button:disabled {
+  opacity: .55; filter: saturate(.6); cursor: default;
+  transform: none;
+}
+html[data-theme] button:focus-visible,
+html[data-theme] input:focus-visible,
+html[data-theme] summary:focus-visible,
+html[data-theme] [tabindex]:focus-visible {
+  outline: var(--focus-ring); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] button { transition: none; }
+  html[data-theme] button:not(:disabled):hover,
+  html[data-theme] button:not(:disabled):active { transform: none; }
+}
+
+/* Type + window frame. */
+html[data-theme] body { font-size: var(--fs-body); line-height: var(--lh-body); }
+html[data-theme] .window { border-radius: var(--radius-lg); }
+html[data-theme] .window-body {
+  padding: var(--sp-3);
+  font-size: var(--fs-body); line-height: var(--lh-body);
+}
+html[data-theme] .window-body:has(> .board-game) { padding: var(--sp-2); }
+html[data-theme] .window-body p { margin: 0 0 var(--sp-3); }
+html[data-theme] .window-body h3 {
+  margin: 0 0 var(--sp-2); font-size: var(--fs-title);
+  line-height: var(--lh-tight); font-weight: 800;
+}
+html[data-theme] .window-body h4 {
+  margin: 0 0 var(--sp-2); font-size: var(--fs-body);
+  line-height: var(--lh-tight); font-weight: 800;
+}
+html[data-theme] .titlebar {
+  min-height: 44px; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  gap: var(--sp-3); font-size: var(--fs-body); font-weight: 700;
+  line-height: var(--lh-tight);
+}
+html[data-theme] .win-btns { gap: var(--sp-1); align-items: center; }
+html[data-theme] .win-close, html[data-theme] .win-max,
+html[data-theme] .win-min {
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  padding: 0; border-radius: var(--radius-sm);
+  font-size: 14px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html[data-theme] .win-min { padding-bottom: 10px; }
+html[data-theme] .player-chip {
+  min-height: 32px; padding: 3px 10px 3px 4px; margin-right: var(--sp-2);
+  gap: 6px; border-radius: var(--radius-pill);
+  font-size: var(--fs-caption); font-weight: 700; line-height: 1;
+}
+html[data-theme] .player-chip-dot {
+  width: 24px; height: 24px; font-size: 11px;
+}
+
+/* Desktop icons: one art box, one label size, every theme. */
+html[data-theme] #icons .icon {
+  gap: var(--sp-1); padding: var(--sp-1) 2px;
+  font-size: var(--fs-caption); font-weight: 700;
+  line-height: 1.25; border-radius: var(--radius-md);
+}
+html[data-theme] #icons .icon-art {
+  width: 48px; height: 48px; font-size: 36px; line-height: 1;
+}
+html[data-theme] #icons .icon-art-orb .orb { width: 36px; height: 36px; }
+
+/* Taskbar + Start: one bar height, one button height. */
+html[data-theme] #taskbar { gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); }
+html[data-theme] #start-btn {
+  min-height: 36px; padding: 0 var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 800; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+html[data-theme] .task-btn, html[data-theme] #music-btn {
+  min-height: 36px; padding: 0 10px; border-radius: var(--radius-md);
+  font-size: var(--fs-small); font-weight: 700; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+html[data-theme] #task-buttons { gap: var(--sp-1); }
+html[data-theme] #tray {
+  gap: var(--sp-2); padding: var(--sp-1) 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small); font-weight: 700; line-height: 1;
+}
+html[data-theme] #clock { font-size: var(--fs-caption); }
+html[data-theme] #start-menu {
+  padding: var(--sp-2); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+html[data-theme] .start-head {
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) var(--sp-2);
+  padding: 10px var(--sp-3);
+  font-size: var(--fs-body); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] #start-menu button {
+  min-height: 44px; margin: 0 0 var(--sp-1); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 700; line-height: var(--lh-tight);
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+html[data-theme] .start-submenu {
+  margin: 0 0 var(--sp-1) var(--sp-3); padding-left: var(--sp-2);
+}
+html[data-theme] .start-hint {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-caption); font-weight: 600; line-height: 1.4;
+}
+
+/* Shared controls + cards. */
+html[data-theme] .primary {
+  min-height: 44px; padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 800; line-height: var(--lh-tight);
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: var(--sp-2);
+}
+html[data-theme] input[type="text"], html[data-theme] .add-player input,
+html[data-theme] .backup-code {
+  min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); line-height: var(--lh-tight);
+}
+html[data-theme] .coach {
+  padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 600; line-height: var(--lh-body);
+}
+html[data-theme] .rule-cards, html[data-theme] .rule-notes {
+  gap: var(--sp-2); margin-bottom: var(--sp-2);
+}
+html[data-theme] .rule-card, html[data-theme] .mini-note {
+  padding: var(--sp-3); margin-bottom: var(--sp-2);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+  font-size: var(--fs-small); font-weight: 600; line-height: var(--lh-body);
+}
+html[data-theme] .rule-cards .rule-card { margin-bottom: 0; }
+html[data-theme] .rule-card h4 {
+  gap: var(--sp-2); margin-bottom: var(--sp-2);
+  font-size: 15px; font-weight: 800;
+}
+html[data-theme] .rule-card-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  font-size: 16px;
+}
+html[data-theme] .info-section-title {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-title); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .star-row, html[data-theme] .info-row {
+  gap: var(--sp-2); padding: 6px 0;
+}
+html[data-theme] .tip-steps { gap: var(--sp-2); }
+html[data-theme] .tip-steps li { gap: var(--sp-2); }
+html[data-theme] .tip-num {
+  width: 24px; height: 24px; border-radius: var(--radius-pill);
+  font-size: var(--fs-caption);
+}
+html[data-theme] table.board-table { border-radius: var(--radius-md); }
+html[data-theme] table.board-table th,
+html[data-theme] table.board-table td {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-small); line-height: var(--lh-tight);
+}
+html[data-theme] table.board-table th {
+  font-size: var(--fs-caption); font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+html[data-theme] .board-folder { margin: var(--sp-2) 0; }
+html[data-theme] .board-folder-head {
+  min-height: 48px; padding: 0 var(--sp-3) 0 0; gap: var(--sp-2);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+  font-size: var(--fs-small); font-weight: 700;
+}
+html[data-theme] .board-folder.open .board-folder-head {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+html[data-theme] .board-folder-tab {
+  gap: 6px; padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .board-folder-sub { font-size: var(--fs-caption); }
+html[data-theme] .board-folder-body {
+  padding: var(--sp-3);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+html[data-theme] .theme-grid { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+html[data-theme] .theme-card {
+  gap: var(--sp-1); padding: var(--sp-3);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+}
+html[data-theme] .theme-swatch { height: 56px; border-radius: var(--radius-sm); }
+html[data-theme] .theme-name {
+  font-size: var(--fs-title); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .music-now, html[data-theme] .track-row {
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md);
+}
+html[data-theme] .music-now b {
+  font-size: var(--fs-title); line-height: var(--lh-tight);
+}
+html[data-theme] .music-controls { gap: var(--sp-2); margin-bottom: var(--sp-2); }
+html[data-theme] .music-controls button {
+  min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 700;
+}
+html[data-theme] .track-list { gap: var(--sp-1); }
+html[data-theme] .track-row {
+  min-height: 48px; font-size: var(--fs-body); line-height: var(--lh-tight);
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+
+/* Players, gate, backup, toast: same card language. */
+html[data-theme] #players-root { gap: var(--sp-4); }
+html[data-theme] .player-list { gap: var(--sp-2); }
+html[data-theme] .player-row { gap: var(--sp-2); }
+html[data-theme] .player-btn {
+  min-height: 48px; padding: 6px var(--sp-3); gap: var(--sp-2);
+  border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .avatar { width: 32px; height: 32px; font-size: var(--fs-small); }
+html[data-theme] .player-remove {
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  border-radius: var(--radius-md); font-size: 16px;
+}
+html[data-theme] .add-player { gap: var(--sp-2); }
+html[data-theme] .add-player button {
+  min-height: 44px; padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 800;
+}
+html[data-theme] .player-gate { padding: var(--sp-4); }
+html[data-theme] .player-gate-card {
+  padding: var(--sp-4); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+html[data-theme] .player-gate-head { gap: var(--sp-1); margin-bottom: var(--sp-3); }
+html[data-theme] .player-gate-head b {
+  font-size: var(--fs-heading); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .player-gate-head span {
+  font-size: var(--fs-small); font-weight: 600;
+}
+html[data-theme] .play-as-current {
+  min-height: var(--hero-h); margin-bottom: var(--sp-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-title); font-weight: 800;
+}
+html[data-theme] .player-gate-grid { gap: var(--sp-2); margin-bottom: var(--sp-2); }
+html[data-theme] .player-gate-chip { min-height: 52px; }
+html[data-theme] .player-prompt {
+  gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-small); font-weight: 600;
+}
+html[data-theme] .player-prompt-guest {
+  min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small); font-weight: 800;
+}
+html[data-theme] .backup-simple { gap: var(--sp-3); }
+html[data-theme] .backup-summary {
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .backup-section {
+  padding: var(--sp-4); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+}
+html[data-theme] .backup-section h4 { font-size: var(--fs-title); }
+html[data-theme] .backup-big-button {
+  min-height: var(--hero-h); padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 800;
+}
+html[data-theme] .backup-mode-choices { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+html[data-theme] .backup-mode-choice {
+  gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius-md);
+}
+html[data-theme] .backup-other-ways { border-radius: var(--radius-md); }
+html[data-theme] .backup-other-ways summary {
+  min-height: 48px; padding: var(--sp-3);
+  font-size: var(--fs-body); font-weight: 800;
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+html[data-theme] .backup-other-body {
+  gap: var(--sp-2); padding: 0 var(--sp-3) var(--sp-3);
+}
+html[data-theme] .backup-secondary-button {
+  min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md); font-weight: 800;
+}
+html[data-theme] .update-toast {
+  gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
+  font-size: var(--fs-small); font-weight: 600;
+}
+html[data-theme] .update-toast button {
+  min-height: var(--control-h); padding: 0 var(--sp-3);
+  border-radius: var(--radius-md); font-weight: 800;
+}
+
+/* Game toolbar: selectors, goal, info, toggle on one rhythm.
+   Tabs 40px desktop / 44px phone; sublabels never touch names. */
+html[data-theme] .game-toolbar { gap: var(--sp-2); margin-bottom: var(--sp-2); }
+html[data-theme] .game-toolbar .level-tab,
+html[data-theme] .game-toolbar .lane-tab {
+  min-height: var(--control-h); padding: 6px 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small); font-weight: 700; line-height: var(--lh-tight);
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+}
+html[data-theme] .game-toolbar .level-tab::before { margin-right: 0; }
+html[data-theme] .game-toolbar .level-tab:has(> .lane-sub) {
+  align-items: baseline; gap: var(--sp-2);
+}
+html[data-theme] .game-toolbar .lane-main {
+  font-size: var(--fs-small); font-weight: 800;
+}
+html[data-theme] .game-toolbar .lane-sub {
+  margin-left: 0; font-size: 11px; font-weight: 600; opacity: .78;
+}
+html[data-theme] .game-toolbar .coach {
+  order: 10; flex: 1 1 100%; min-width: 0;
+  max-height: none; overflow: visible;
+  padding: var(--sp-2) var(--sp-3); margin-bottom: 0;
+  font-size: var(--fs-body); line-height: var(--lh-body);
+}
+html[data-theme] .game-toolbar .side-toggle {
+  min-height: var(--control-h); padding: 0 var(--sp-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-small); font-weight: 700; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+html[data-theme] .game-toolbar .info-btn {
+  width: var(--control-h); height: var(--control-h);
+  min-height: var(--control-h); padding: 0;
+  border-radius: var(--radius-pill);
+  font-size: 18px; font-weight: 800; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html[data-theme] .game-toolbar .kingdom-head,
+html[data-theme] .game-toolbar .dungeon-floor-head {
+  gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+}
+html[data-theme] .game-toolbar .kingdom-kicker,
+html[data-theme] .game-toolbar .dungeon-floor-kicker {
+  font-size: 11px; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase;
+}
+html[data-theme] .game-toolbar .kingdom-goal,
+html[data-theme] .game-toolbar .dungeon-floor-name {
+  font-size: var(--fs-title); font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .kingdom-head-meta,
+html[data-theme] .dungeon-floor-meta {
+  font-size: var(--fs-caption); font-weight: 700;
+}
+
+/* Info modal: same card, same close button, every game. */
+html[data-theme] .info-modal { padding: var(--sp-4); }
+html[data-theme] .info-card {
+  padding: var(--sp-4); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+html[data-theme] .info-head { gap: var(--sp-3); margin-bottom: var(--sp-2); }
+html[data-theme] .info-head strong {
+  font-size: 18px; font-weight: 800; line-height: var(--lh-tight);
+}
+html[data-theme] .info-close {
+  width: var(--control-h); height: var(--control-h);
+  min-height: var(--control-h); padding: 0;
+  border-radius: var(--radius-pill);
+  font-size: 15px; font-weight: 800; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html[data-theme] .info-stats {
+  margin-bottom: var(--sp-2); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small); line-height: var(--lh-body);
+}
+html[data-theme] .info-autosave {
+  margin: var(--sp-1) 0 0; font-size: var(--fs-caption); font-weight: 600;
+}
+
+/* Board + HUD: radius language reaches the playfield; HUD chips
+   are one pill size with tabular numbers. Board sizing math is
+   untouched — always-fit reserves already cover this HUD. */
+html[data-theme] .board-main > .board-wrap { border-radius: var(--radius-lg); }
+html[data-theme] .board, html[data-theme] .runner-canvas,
+html[data-theme] .arcade-canvas, html[data-theme] .kingdom-board {
+  border-radius: var(--radius-md);
+}
+html[data-theme] .board-game .cell, html[data-theme] .board-game .lamp,
+html[data-theme] .board-game .dungeon-cell,
+html[data-theme] .board-game .kingdom-cell {
+  border-radius: var(--radius-sm);
+}
+html[data-theme] .hud {
+  gap: 6px; margin-top: var(--sp-2); padding: 6px var(--sp-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-caption); font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme] .hud-chip {
+  min-height: 24px; padding: 0 var(--sp-2);
+  border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  font-size: var(--fs-caption); line-height: 1;
+}
+
+/* Side panels: controls only, one panel padding, one label style,
+   one action-button size, one hero size — all seven games. */
+html[data-theme] .queue-label, html[data-theme] .kingdom-panel h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-caption); font-weight: 800;
+  letter-spacing: .07em; text-transform: uppercase;
+  line-height: var(--lh-tight);
+}
+html[data-theme] .queue, html[data-theme] .cmds,
+html[data-theme] .loop-row, html[data-theme] .kingdom-panel,
+html[data-theme] .kingdom-event {
+  padding: var(--sp-2); margin-bottom: var(--sp-2);
+  border-radius: var(--radius-md); gap: 6px;
+}
+html[data-theme] .chip {
+  gap: 6px; padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-small); font-weight: 700; line-height: var(--lh-tight);
+}
+html[data-theme] .chip .led { width: 8px; height: 8px; }
+html[data-theme] .chip-icon, html[data-theme] .inner-icon,
+html[data-theme] .btn-icon { font-size: 15px; line-height: 1; }
+html[data-theme] .inner {
+  gap: 6px; padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-caption); font-weight: 800;
+}
+html[data-theme] .cmd, html[data-theme] .count-btn {
+  min-height: 44px; min-width: 44px; padding: var(--sp-2) var(--sp-3);
+  gap: var(--sp-2); border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 700; line-height: var(--lh-tight);
+}
+html[data-theme] .debug-row {
+  gap: var(--sp-2); align-items: stretch;
+}
+html[data-theme] .debug-row button {
+  min-height: var(--action-h); padding: var(--sp-2) var(--sp-3);
+  gap: var(--sp-2); border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 800; line-height: var(--lh-tight);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html[data-theme] .debug-row button[data-act="run"],
+html[data-theme] .debug-row button[data-act="go"],
+html[data-theme] .debug-row button[data-act="end-turn"],
+html[data-theme] .debug-row button[data-act="next"],
+html[data-theme] .debug-row button[data-act="replay"],
+html[data-theme] .debug-row button[data-act="first"] {
+  min-height: var(--hero-h); padding: var(--sp-2) var(--sp-5);
+  font-size: var(--fs-title); font-weight: 900; letter-spacing: .02em;
+  text-transform: none;
+}
+html[data-theme] .arcade-again, html[data-theme] .arcade-next,
+html[data-theme] .runner-again {
+  min-height: var(--hero-h); padding: var(--sp-2) var(--sp-5);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-title); font-weight: 900;
+}
+html[data-theme] .kingdom-builds { gap: var(--sp-2); }
+html[data-theme] .kingdom-build-card {
+  gap: 2px var(--sp-2); padding: var(--sp-2) var(--sp-3);
+  min-height: 56px; border-radius: var(--radius-md);
+  font-size: var(--fs-body); line-height: var(--lh-tight);
+}
+html[data-theme] .kingdom-build-icon { font-size: 24px; }
+html[data-theme] .kingdom-build-cost { font-size: var(--fs-caption); }
+html[data-theme] .kingdom-build-blurb {
+  font-size: var(--fs-caption); line-height: 1.35;
+}
+html[data-theme] .kingdom-job-row {
+  gap: var(--sp-2); padding: var(--sp-1) 0;
+}
+html[data-theme] .kingdom-job-row button {
+  min-height: 44px; border-radius: var(--radius-md);
+  font-size: 18px; font-weight: 800;
+}
+html[data-theme] .kingdom-trades { gap: var(--sp-2); }
+html[data-theme] .kingdom-trades button {
+  min-height: 44px; border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 700;
+}
+html[data-theme] .kingdom-event-btns { gap: var(--sp-2); }
+html[data-theme] .kingdom-event-btns button {
+  min-height: var(--action-h); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-body); font-weight: 800; text-align: left;
+}
+html[data-theme] .game-help > summary,
+html[data-theme] .dungeon-help > summary,
+html[data-theme] .kingdom-help > summary {
+  min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-2); border-radius: var(--radius-md);
+  font-size: var(--fs-small); font-weight: 800;
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+
+/* Phone: same system, touch heights. Sticky board/action offsets
+   still key off the 8px window-body padding, unchanged. */
+@media (max-width: 759px) {
+  html[data-theme] .window-body { padding: var(--sp-3); }
+  html[data-theme] .window-body:has(> .board-game) { padding: var(--sp-2); }
+  html[data-theme] .win-close, html[data-theme] .win-max,
+  html[data-theme] .win-min {
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  }
+  html[data-theme] .game-toolbar { gap: 6px; }
+  html[data-theme] .game-toolbar .level-tab,
+  html[data-theme] .game-toolbar .lane-tab {
+    min-height: 44px; padding: 6px 10px;
+  }
+  html[data-theme] .game-toolbar .side-toggle {
+    min-height: 44px; margin-left: auto;
+  }
+  html[data-theme] .game-toolbar .info-btn {
+    width: 44px; height: 44px; min-height: 44px;
+  }
+  html[data-theme] .game-toolbar .coach {
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-body); line-height: var(--lh-body);
+  }
+  html[data-theme] .info-modal { padding: var(--sp-2); place-items: end center; }
+  html[data-theme] .info-card {
+    padding: var(--sp-4);
+    border-radius: var(--radius-lg) var(--radius-lg)
+      var(--radius-md) var(--radius-md);
+  }
+  html[data-theme] .player-gate { padding: var(--sp-2); }
+  html[data-theme] .player-gate-card { padding: var(--sp-3); }
+  html[data-theme] .debug-row button { min-height: var(--action-h); }
+  html[data-theme] .debug-row button[data-act="run"],
+  html[data-theme] .debug-row button[data-act="go"],
+  html[data-theme] .debug-row button[data-act="end-turn"] {
+    min-height: var(--hero-h); font-size: var(--fs-title);
+  }
+  html[data-theme] .backup-section { padding: var(--sp-3); }
+  html[data-theme] #players-root { gap: var(--sp-4); }
+}
