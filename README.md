@@ -67,9 +67,10 @@ and who's playing is asked only when you open a game.
    only and do not sync between devices.
 2. Open a game from its desktop icon or the Start menu (**Utilities** and
    **Games** folders there expand in place, in that order). By default the
-   desktop icons sit in two areas — utilities on the left (top on a
-   phone), games on the right (below on a phone) so the games area can
-   expand rightward/downward as games are added — split by open space,
+   desktop icons sit in two areas — utilities on the left, games on
+   the right so the games area can expand rightward as games are
+   added — split by open space. On a phone the same miniature desktop
+   uses tidy three-column icon groups (utilities, then games),
    and on a computer each area wraps into its next column
    when it fills instead of running off the bottom. Icons move:
    drag them on a computer, or **press and hold** (~half a second) to lift
@@ -90,11 +91,12 @@ and who's playing is asked only when you open a game.
    positions still persist). Every
    window opens at its full content height, and
    always stays above the taskbar; taller content scrolls inside, so every
-   control is reachable. On a phone windows open as windows — about 94%
-   wide and 80% of the desktop height, centered with desktop visible
-   around them (smaller windows shorter) — and maximize only when you
-   tap ▢; they drag by the title bar and resize from the corner there
-   too. In every game the board/course sticks to the top of the
+   control is reachable. On a phone the portal is a miniature
+   desktop rather than a squeezed computer desktop: the same
+   wallpaper, icons, themes, and taskbar, but windows open nearly
+   full-screen with their retro title bars, thumb-sized controls,
+   and no drag/resize/maximize chrome. In every game the
+   board/course sticks to the top of the
    window while the action bar (Run/Step/Reset/Hint/Undo, New/Hint/
    Reset, the Runner big button/Pause/Restart, or Dungeon Wait/Undo/Use potion/Restart) sticks to the bottom — commands scroll between them, so you never
    scroll away from the board to press Run. On a computer, each game is

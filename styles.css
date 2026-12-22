@@ -270,28 +270,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .window.small { width: min(420px, calc(100vw - 16px)); }
 .window[hidden] { display: none; }
 @media (max-width: 759px) {
-  /* Phone windows open as windows, not fullscreen (David Dec 21):
-     94% wide, ~80% of the desktop height, centered with visible
-     desktop margin and shadow. Maximize fills above the taskbar;
-     restore returns here. Height/width are !important via CSS vars
-     so stale inline geometry can never collapse a window to a
-     sliver, while drag (left/top) and resize (the vars) still work. */
-  .window {
-    left: 3vw; top: calc((100dvh - var(--taskbar-h)) * .08);
-    width: var(--phone-win-w, 94vw) !important;
-    height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .8)) !important;
-    max-width: calc(100vw - 12px);
-    max-height: calc(100dvh - var(--taskbar-h) - 12px) !important;
-    box-shadow: 0 0 0 1px rgba(42,10,82,.55), 0 18px 48px rgba(0,0,0,.65), 0 0 26px rgba(255,46,154,.3);
-  }
-  /* Smaller windows default shorter, sized to their content. */
-  #win-players { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .62)) !important; }
-  #win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
-  #win-leaderboard { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .7)) !important; }
-  #win-themes { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
-  #win-about { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .56)) !important; }
+  /* Phone window frame lives in the miniature-desktop layer at
+     the end of this file; the body simply flexes and scrolls. */
   .window-body { flex: 1 1 0; min-height: 0; }
-  .resize-handle { width: 32px; height: 32px; z-index: 30; }
 }
 .window.maximized {
   left: 8px !important; top: 8px !important;
@@ -4449,9 +4430,6 @@ html[data-theme="pixel"] .lamp:focus-visible {
 /* ---- Music picker: follow theme or pin any track ---- */
 .icon[data-open="music"] { --tile: linear-gradient(160deg, #00e5b0, #2456e0); }
 #win-music { --accent: #00b88f; --accent-2: #2456e0; }
-@media (max-width: 759px) {
-  #win-music { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }
-}
 .music-now {
   display: flex; flex-direction: column; gap: 2px;
   padding: 9px 10px; margin-bottom: 8px; border-radius: 8px;
@@ -4718,7 +4696,7 @@ html[data-theme="retro"] .runner-rules {
 
 /* Phone Runner: sticky stage + sticky action bar, same contract as
    Rover/Lights — course and big button always in view, no scroll
-   fight, windowed (not fullscreen) above the taskbar. */
+   fight above the taskbar. */
 @media (max-width: 759px) {
   #win-runner .window-body { padding: 8px; }
   .runner { --sticky-bg: #ffe9f8; }
@@ -7119,4 +7097,327 @@ html[data-theme] .kingdom-help > summary {
   }
   html[data-theme] .backup-section { padding: var(--sp-3); }
   html[data-theme] #players-root { gap: var(--sp-4); }
+}
+
+/* ===== Phone miniature desktop (David Dec 21) =====
+   Same app, games, progress, and themes; the phone gets its own
+   layout instead of a squeezed desktop. One clean breakpoint:
+   narrow screens, plus short coarse-pointer landscape phones.
+   Desktop rules above are untouched. The retro frame stays —
+   wallpaper, bare icons, title bars, Start/taskbar — but phone
+   windows use nearly the whole screen, controls are thumb-sized,
+   the board is dominant and sticky, and desktop-only window
+   chrome (drag/resize/maximize) disappears. */
+@media (max-width: 759px),
+  (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --taskbar-h: calc(52px + env(safe-area-inset-bottom, 0px));
+    --phone-gutter: 6px;
+  }
+  html[data-theme] #desktop {
+    inset: 0 0 var(--taskbar-h) 0;
+  }
+  html[data-theme] #portal-title {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    max-width: calc(100vw - 24px);
+  }
+  html[data-theme] #portal-title .chrome {
+    font-size: clamp(26px, 8vw, 34px);
+  }
+  html[data-theme] #portal-title .tagline {
+    margin-top: 4px; padding: 3px 10px 3px calc(10px + .22em);
+    font-size: 10px; letter-spacing: .22em;
+  }
+
+  /* Tidy miniature-desktop icon grid: utilities and games both
+     read as deliberate 3-column groups. Saved freeform positions
+     still win; this is the default/reset layout. */
+  html[data-theme] #icons:not(.freeform) {
+    top: calc(env(safe-area-inset-top, 0px) + 82px);
+    left: 50%; transform: translateX(-50%);
+    width: min(100%, 430px); max-width: calc(100% - 12px);
+    max-height: calc(100% - env(safe-area-inset-top, 0px) - 92px);
+    gap: 18px; padding: 2px 6px 10px;
+    overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  html[data-theme] #icons:not(.freeform) .icon-group-utilities,
+  html[data-theme] #icons:not(.freeform) .icon-group-games {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 6px; justify-content: stretch;
+  }
+  html[data-theme] #icons .icon {
+    min-height: 86px; padding: 6px 2px;
+    gap: 4px; font-size: 12px; line-height: 1.2;
+  }
+  html[data-theme] #icons .icon-art {
+    width: 52px; height: 52px; font-size: 40px;
+  }
+  html[data-theme] #icons .icon-art-orb .orb {
+    width: 40px; height: 40px;
+  }
+  html[data-theme] #icons.freeform .icon { width: 88px; }
+
+  /* Nearly full-screen phone windows with the retro title bar.
+     One frame for games and utilities: predictable, professional,
+     and no stale desktop geometry can shrink or strand a window. */
+  html[data-theme] .window,
+  html[data-theme] .window.small,
+  html[data-theme] #win-players, html[data-theme] #win-backup,
+  html[data-theme] #win-leaderboard, html[data-theme] #win-themes,
+  html[data-theme] #win-music, html[data-theme] #win-about {
+    left: var(--phone-gutter) !important;
+    top: calc(env(safe-area-inset-top, 0px) + var(--phone-gutter)) !important;
+    width: calc(100vw - (var(--phone-gutter) * 2)) !important;
+    height: calc(100dvh - var(--taskbar-h) -
+      env(safe-area-inset-top, 0px) - (var(--phone-gutter) * 2)) !important;
+    max-width: calc(100vw - (var(--phone-gutter) * 2));
+    max-height: calc(100dvh - var(--taskbar-h) -
+      env(safe-area-inset-top, 0px) - (var(--phone-gutter) * 2)) !important;
+  }
+  html[data-theme] .window.maximized {
+    left: var(--phone-gutter) !important;
+    top: calc(env(safe-area-inset-top, 0px) + var(--phone-gutter)) !important;
+    width: calc(100vw - (var(--phone-gutter) * 2)) !important;
+    height: calc(100dvh - var(--taskbar-h) -
+      env(safe-area-inset-top, 0px) - (var(--phone-gutter) * 2)) !important;
+  }
+  html[data-theme] .win-max, html[data-theme] .resize-handle {
+    display: none !important;
+  }
+  html[data-theme] .titlebar {
+    min-height: 52px; padding: 4px 6px 4px 12px;
+    gap: 8px; cursor: default; touch-action: manipulation;
+  }
+  html[data-theme] .titlebar > span:first-child {
+    min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  html[data-theme] .win-close, html[data-theme] .win-min {
+    width: 44px; height: 44px;
+    min-width: 44px; min-height: 44px;
+  }
+  html[data-theme] .player-chip {
+    min-height: 44px; max-width: 42%;
+    margin-right: 2px; padding: 4px 10px 4px 5px;
+    font-size: 12px;
+  }
+  html[data-theme] .player-chip-dot { width: 28px; height: 28px; }
+  html[data-theme] .window-body {
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+  html[data-theme] .window-body:has(> .board-game) { padding: 6px; }
+
+  /* Slim taskbar, thumb-sized targets, safe-area aware. Clock and
+     tray name yield so Start, open windows, and music never clip. */
+  html[data-theme] #taskbar {
+    height: var(--taskbar-h);
+    gap: 4px;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-theme] #start-btn {
+    min-width: 64px; min-height: 44px; padding: 0 10px;
+    font-size: 14px;
+  }
+  html[data-theme] #task-buttons {
+    gap: 4px; padding: 0; overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  html[data-theme] .task-btn {
+    flex: none; min-width: 44px; min-height: 44px;
+    max-width: 112px; padding: 0 9px;
+    overflow: hidden; text-overflow: ellipsis;
+    font-size: 13px;
+  }
+  html[data-theme] #tray {
+    gap: 0; padding: 0; border: 0; background: transparent;
+    box-shadow: none;
+  }
+  html[data-theme] #tray-player, html[data-theme] #clock {
+    display: none;
+  }
+  html[data-theme] #music-btn {
+    min-width: 52px; min-height: 44px; padding: 0 8px;
+    font-size: 13px;
+  }
+  html[data-theme] #start-menu {
+    left: 6px; right: 6px;
+    bottom: calc(var(--taskbar-h) + 6px);
+    width: auto; max-height: calc(100dvh - var(--taskbar-h) -
+      env(safe-area-inset-top, 0px) - 18px);
+    padding: 8px;
+  }
+  html[data-theme] #start-menu button {
+    min-height: 48px; padding: 10px 12px; font-size: 15px;
+  }
+
+  /* Game chrome: one thumb row of selectors, info/toggle at 44px,
+     coach readable but compact. Less chrome, board gets the room. */
+  html[data-theme] .game-toolbar {
+    gap: 6px; margin-bottom: 6px;
+  }
+  html[data-theme] .game-toolbar .level-tab,
+  html[data-theme] .game-toolbar .lane-tab {
+    min-height: 44px; padding: 7px 11px;
+    font-size: 13px;
+  }
+  html[data-theme] .game-toolbar .side-toggle {
+    min-height: 44px; padding: 0 12px;
+    margin-left: auto; font-size: 13px;
+  }
+  html[data-theme] .game-toolbar .info-btn {
+    width: 44px; height: 44px; min-height: 44px;
+  }
+  html[data-theme] .game-toolbar .coach {
+    padding: 8px 10px; font-size: 14px; line-height: 1.4;
+  }
+  html[data-theme] .split-divider {
+    height: 28px; margin: 0 0 4px;
+  }
+  html[data-theme] .hud {
+    gap: 5px; margin-top: 6px; padding: 5px 6px;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  html[data-theme] .hud::-webkit-scrollbar { display: none; }
+  html[data-theme] .hud-chip {
+    flex: none; min-height: 28px; padding: 0 9px;
+  }
+
+  /* Board dominant: larger height budgets, full available width,
+     ratio math unchanged so the whole board always fits. Sticky
+     offsets match the 6px game-body padding. */
+  html[data-theme] .rover { --phone-board-cap: 44; }
+  html[data-theme] .lights { --phone-board-cap: 46; }
+  html[data-theme] .runner { --phone-board-cap: 46; }
+  html[data-theme] .dungeon { --phone-board-cap: 52; }
+  html[data-theme] .kingdom { --phone-board-cap: 54; }
+  html[data-theme] .breaker, html[data-theme] .missile {
+    --phone-board-cap: 56;
+  }
+  html[data-theme] .board-game .board-main { display: block; }
+  html[data-theme] .board-game .board-side {
+    display: flex; flex-direction: column;
+  }
+  html[data-theme] .board-game .board-wrap {
+    position: sticky; top: -6px; z-index: 20;
+    margin: 0 -6px 6px; padding: 5px 6px 6px;
+  }
+  html[data-theme] .board-game .board {
+    width: min(100%, calc(var(--phone-board-cap, 46) * 1dvh *
+      var(--board-ratio, 1)));
+    margin-inline: auto;
+  }
+  html[data-theme] .runner .runner-canvas {
+    width: min(100%, calc(var(--phone-board-cap, 46) * 2dvh));
+    max-height: calc(var(--phone-board-cap, 46) * 1dvh);
+    margin-inline: auto;
+  }
+  html[data-theme] .arcade-canvas {
+    width: min(100%, calc(var(--phone-board-cap, 56) * 1.3333dvh));
+    max-height: calc(var(--phone-board-cap, 56) * 1dvh);
+    margin-inline: auto;
+  }
+  html[data-theme] .board-game.side-hidden .board {
+    width: min(100%, calc(68dvh * var(--board-ratio, 1)));
+  }
+  html[data-theme] .runner.side-hidden .runner-canvas {
+    width: min(100%, 136dvh); max-height: 68dvh;
+  }
+  html[data-theme] .breaker.side-hidden .arcade-canvas,
+  html[data-theme] .missile.side-hidden .arcade-canvas {
+    width: min(100%, 90.67dvh); max-height: 68dvh;
+  }
+
+  /* Thumb-reachable sticky action bars above the taskbar. */
+  html[data-theme] .rover .debug-row,
+  html[data-theme] .lights .lights-actions,
+  html[data-theme] .runner .runner-actions,
+  html[data-theme] .dungeon .dungeon-actions,
+  html[data-theme] .kingdom .kingdom-actions,
+  html[data-theme] .breaker .arcade-actions,
+  html[data-theme] .missile .arcade-actions {
+    bottom: -6px;
+    margin: 0 -6px -6px; padding: 6px 6px 8px;
+    gap: 6px;
+  }
+  html[data-theme] .debug-row button,
+  html[data-theme] .lights-actions button,
+  html[data-theme] .runner-actions button,
+  html[data-theme] .dungeon-actions button,
+  html[data-theme] .kingdom-actions button,
+  html[data-theme] .arcade-actions button {
+    min-height: 52px; font-size: 14px;
+  }
+  html[data-theme] .debug-row button[data-act="run"],
+  html[data-theme] .debug-row button[data-act="go"],
+  html[data-theme] .debug-row button[data-act="end-turn"],
+  html[data-theme] .lights-actions button[data-act="new"],
+  html[data-theme] .runner-actions button[data-act="go"],
+  html[data-theme] .arcade-actions button[data-act="go"] {
+    min-height: 56px; font-size: 16px;
+  }
+  html[data-theme] .cmd, html[data-theme] .count-btn {
+    min-height: 48px; min-width: 48px;
+  }
+  html[data-theme] .kingdom-build-card { min-height: 60px; }
+  html[data-theme] .kingdom-job-row button {
+    min-width: 48px; min-height: 48px;
+  }
+  html[data-theme] .kingdom-trades button,
+  html[data-theme] .kingdom-event-btns button { min-height: 48px; }
+
+  /* Sheets and pickers: full-width, bottom-anchored, 44px+ targets. */
+  html[data-theme] .info-modal { padding: 6px; place-items: end center; }
+  html[data-theme] .info-card {
+    width: 100%; max-height: 92%;
+    padding: 16px;
+  }
+  html[data-theme] .info-close {
+    width: 44px; height: 44px; min-height: 44px;
+  }
+  html[data-theme] .player-gate { padding: 8px; }
+  html[data-theme] .player-gate-card { padding: 16px; }
+  html[data-theme] .play-as-current { min-height: 56px; }
+  html[data-theme] .player-gate-chip { min-height: 56px; }
+  html[data-theme] .player-btn { min-height: 52px; }
+  html[data-theme] .theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-theme] .theme-card { min-height: 96px; }
+  html[data-theme] .music-controls button { min-height: 48px; }
+  html[data-theme] .track-row { min-height: 52px; }
+  html[data-theme] .update-toast {
+    left: 6px; right: 6px; transform: none;
+    bottom: calc(var(--taskbar-h) + 6px);
+    max-width: none;
+  }
+  html[data-theme] .update-toast button { min-height: 44px; }
+}
+
+/* Short landscape phones: keep the miniature desktop, but spend
+   height on the board. Title/tagline compress; icon groups flow
+   in wider rows; game toolbars stay one scrollable selector row. */
+@media (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  html[data-theme] #portal-title { top: 6px; }
+  html[data-theme] #portal-title .chrome { font-size: 24px; }
+  html[data-theme] #portal-title .tagline { display: none; }
+  html[data-theme] #icons:not(.freeform) {
+    top: 44px; width: min(100%, 760px);
+    max-height: calc(100% - 50px); gap: 10px;
+  }
+  html[data-theme] #icons:not(.freeform) .icon-group-utilities {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  html[data-theme] #icons:not(.freeform) .icon-group-games {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  html[data-theme] #icons .icon { min-height: 72px; }
+  html[data-theme] #icons .icon-art {
+    width: 42px; height: 42px; font-size: 32px;
+  }
+  html[data-theme] .game-toolbar .coach {
+    padding: 6px 9px; font-size: 13px; line-height: 1.35;
+  }
 }

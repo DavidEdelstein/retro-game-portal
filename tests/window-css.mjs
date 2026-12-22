@@ -65,7 +65,7 @@ const checks = [
     js.includes("if (id === 'backup' && wasHidden) renderBackup();") &&
     css.includes('.icon[data-open="backup"]') &&
     css.includes('#win-backup { --accent:') &&
-    css.includes('#win-backup { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
+    css.includes('html[data-theme] #win-players, html[data-theme] #win-backup,')],
   ['Backup is a utility: no player gate, themed in all twelve looks',
     js.includes("const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 'missile'];") &&
     !js.includes("'backup', 'rover'") &&
@@ -188,7 +188,7 @@ const checks = [
   ['music window renders before measuring and taskbar label is short',
     js.indexOf('renderMusic();') < placeAt &&
     js.includes("music: '♪ Music'") &&
-    css.includes('#win-music { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }')],
+    css.includes('html[data-theme] #win-music, html[data-theme] #win-about {')],
   ['track arrangements differ in meter, rhythm, and swing',
     js.includes("meter: '3/4', rhythm: 'waltz', stepsPerBar: 12") &&
     js.includes("meter: '6/8', rhythm: 'rolling-6-8', stepsPerBar: 12") &&
@@ -369,10 +369,11 @@ const checks = [
     css.includes('flex-direction: row; align-items: stretch; gap: 64px;') &&
     /\.icon-group \{[^}]*grid-auto-flow: column;[^}]*grid-template-rows: repeat\(auto-fill, 100px\);[^}]*gap: 16px;/s.test(css) &&
     css.includes('overflow-x: auto; overflow-y: hidden;')],
-  ['phone utilities 3-wide above games 2x2, clear gap, scrolls',
-    css.includes('flex-direction: column; align-items: center; gap: 48px;') &&
-    css.includes('.icon-group-games {\n  grid-template-columns: repeat(2, minmax(0, 84px));') &&
-    css.includes('.icon-group-utilities {\n  grid-template-columns: repeat(3, minmax(0, 84px));') &&
+  ['phone miniature desktop: tidy 3-column icon groups, scrolls',
+    css.includes('Phone miniature desktop (David Dec 21)') &&
+    css.includes('html[data-theme] #icons:not(.freeform) .icon-group-utilities,') &&
+    css.includes('grid-template-columns: repeat(3, minmax(0, 1fr));') &&
+    css.includes('min-height: 86px; padding: 6px 2px;') &&
     css.includes('.icon > span:last-child { max-width: 100%; text-align: center; overflow-wrap: break-word; }')],
   ['saved dragged layout untouched by grouping; reset returns to groups',
     css.includes('#icons.freeform .icon-group { display: block; width: auto; height: auto; }') &&
@@ -428,28 +429,34 @@ const checks = [
   // Phone sliver regression (David screenshot Dec 21): every window
   // near-fullscreen with !important height, inline geometry cleared,
   // games mount-checked on open, assets versioned against mixed cache.
-  ['phone windows open windowed 94vw by 80 percent, not fullscreen',
-    css.includes('width: var(--phone-win-w, 94vw) !important;') &&
-    css.includes('height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .8)) !important;') &&
-    css.includes('left: 3vw; top: calc((100dvh - var(--taskbar-h)) * .08);')],
-  ['phone small windows default shorter than games',
-    css.includes("#win-players { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .62)) !important; }") &&
-    css.includes("#win-themes { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .76)) !important; }") &&
-    css.includes("#win-about { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .56)) !important; }")],
-  ['phone maximize fills above taskbar, restore returns windowed',
-    /\.window\.maximized \{[^}]*height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;/s.test(css) &&
-    js.includes('phone restore = back to windowed size/spot')],
-  ['phone drag and resize enabled, clamped above taskbar',
-    !js.includes('if (isPhone() || win.classList.contains') &&
-    js.includes("win.style.setProperty('--phone-win-w', w + 'px');") &&
+  ['phone windows nearly full-screen in one miniature-desktop frame',
+    css.includes('@media (max-width: 759px),') &&
+    css.includes('(max-width: 950px) and (max-height: 500px) and (pointer: coarse)') &&
+    css.includes('width: calc(100vw - (var(--phone-gutter) * 2)) !important;') &&
+    css.includes('height: calc(100dvh - var(--taskbar-h) -') &&
+    css.includes('env(safe-area-inset-top, 0px) - (var(--phone-gutter) * 2)) !important;')],
+  ['phone utilities share the same predictable full frame',
+    css.includes('html[data-theme] #win-players, html[data-theme] #win-backup,') &&
+    css.includes('html[data-theme] #win-music, html[data-theme] #win-about {')],
+  ['phone maximize chrome hidden, desktop maximize untouched',
+    css.includes('html[data-theme] .win-max, html[data-theme] .resize-handle {') &&
+    css.includes('display: none !important;') &&
+    js.includes('Phone windows are already nearly full-screen; maximize chrome') &&
+    /\.window\.maximized \{[^}]*height: calc\(100dvh - var\(--taskbar-h\) - 16px\) !important;/s.test(css)],
+  ['phone drag and resize disabled, desktop drag/resize retained',
+    js.includes('if (isPhone() || win.classList.contains(\'maximized\')) return;') &&
+    !js.includes("win.style.setProperty('--phone-win-w', w + 'px');") &&
     js.includes('desktopHeight() - 40, ev.clientY - offY')],
   ['phone window body flexes and scrolls',
     /@media \(max-width: 759px\) \{[\s\S]*?\.window-body \{ flex: 1 1 0; min-height: 0; \}/s.test(css)],
-  ['phone open from closed clears stale geometry to CSS default',
+  ['phone open clears stale geometry to the CSS frame',
     js.includes('function clearInlineGeometry(win)') &&
-    /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?if \(!state\.phonePlaced\) \{[\s\S]*?clearInlineGeometry\(win\);[\s\S]*?else clampWindow\(win\);/.test(js)],
-  ['phone maximize restore keeps windowed geometry',
-    js.includes('phone restore = back to windowed size/spot')],
+    js.includes('nearly full-screen CSS frame with its retro title bar') &&
+    /function placeWindow\(win\) \{[\s\S]*?if \(isPhone\(\)\) \{[\s\S]*?clearInlineGeometry\(win\);[\s\S]*?return;/.test(js)],
+  ['breakpoint crossing re-places windows for the new form factor',
+    js.includes('let windowsWerePhone = isPhone();') &&
+    js.includes('crossedBreakpoint') &&
+    js.includes('applySavedSplits();')],
   ['lights and rover mount-checked before measuring on open',
     js.indexOf("if (id === 'lights') ensureLightsMounted();") < placeAt &&
     js.indexOf("if (id === 'rover') ensureRoverMounted();") < placeAt &&
@@ -486,10 +493,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261221-consistency') &&
-    html.includes('app.js?v=20261221-consistency') &&
-    js.includes('rover.js?v=20261221-consistency') &&
-    js.includes('lightsout.js?v=20261221-consistency')],
+    html.includes('styles.css?v=20261221-phone-desktop') &&
+    html.includes('app.js?v=20261221-phone-desktop') &&
+    js.includes('rover.js?v=20261221-phone-desktop') &&
+    js.includes('lightsout.js?v=20261221-phone-desktop')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -526,10 +533,13 @@ const checks = [
     css.includes('.icon-art { width: 46px; height: 46px; font-size: 33px; }') &&
     css.includes('--taskbar-h: 44px;') &&
     css.includes('#start-btn { min-height: 38px; padding: 3px 8px; font-size: 13px; }')],
-  ['phone taskbar short labels, music short, clock small',
+  ['phone taskbar slim, safe-area aware, 44px thumb targets',
     js.includes("rover: '🤖 Rover'") && js.includes("leaderboard: '🏆 Board'") &&
-    js.includes("'♪ Off'") && css.includes('#clock { font-size: 12px; }') &&
-    css.includes('.task-btn { min-height: 38px;')],
+    js.includes("'♪ Off'") &&
+    css.includes('--taskbar-h: calc(52px + env(safe-area-inset-bottom, 0px));') &&
+    css.includes('html[data-theme] .task-btn {') &&
+    css.includes('flex: none; min-width: 44px; min-height: 44px;') &&
+    css.includes('html[data-theme] #tray-player, html[data-theme] #clock {')],
   ['compact window chrome and body type',
     css.includes('.titlebar { font-size: 13.5px; }') &&
     css.includes('width: 40px; height: 40px; min-width: 40px; min-height: 40px;') &&
@@ -644,13 +654,14 @@ const checks = [
     css.includes('.runner {') && css.includes('--run-bot: #00e5b0;') &&
     ['sleek', 'terminal', 'arcade', 'cyberdeck', 'retro', 'space', 'dungeon', 'ocean', 'ink', 'pixel', 'synthwave'].every(id =>
       new RegExp(`html\\[data-theme="${id}"\\] \\.runner \\{[^}]*--run-bot:`).test(css))],
-  ['phone runner sticky stage and action bar, windowed not fullscreen',
-    /\.runner \.board-wrap \{\s*position: sticky; top: -8px; z-index: 20;/s.test(css) &&
-    /\.runner \.runner-actions \{\s*order: 3; position: sticky; bottom: -8px; z-index: 21;/s.test(css) &&
-    css.includes('.runner-canvas { max-height: 40dvh;') &&
-    !css.includes('#win-runner { height: var(--phone-win-h, calc((100dvh - var(--taskbar-h)) * .58))')],
+  ['phone runner sticky stage and thumb action bar',
+    css.includes('html[data-theme] .board-game .board-wrap {') &&
+    css.includes('position: sticky; top: -6px; z-index: 20;') &&
+    css.includes('html[data-theme] .runner .runner-actions,') &&
+    css.includes('bottom: -6px;') &&
+    css.includes('html[data-theme] .runner { --phone-board-cap: 46; }')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-consistency')],
+    js.includes('runner.js?v=20261221-phone-desktop')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -689,12 +700,14 @@ const checks = [
     js.includes("document.addEventListener('dblclick'") &&
     css.includes('.board-game.side-hidden .split-divider { display: none; }') &&
     css.includes('.board-game.side-hidden .board-main { grid-template-columns: minmax(0, 1fr); }')],
-  ['phone horizontal divider sets board height budget',
-    css.includes('.split-divider { height: 20px; margin: 0 0 8px; cursor: row-resize; }') &&
-    css.includes('width: min(100%, calc(var(--phone-board-cap, 42) * 1dvh *') &&
-    css.includes('.dungeon { --phone-board-cap: 44; }') &&
-    css.includes('.breaker, .missile { --phone-board-cap: 48; }') &&
-    js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;') &&
+  ['phone horizontal divider sets larger board height budget',
+    css.includes('html[data-theme] .split-divider {') &&
+    css.includes('height: 28px; margin: 0 0 4px;') &&
+    css.includes('width: min(100%, calc(var(--phone-board-cap, 46) * 1dvh *') &&
+    css.includes('html[data-theme] .dungeon { --phone-board-cap: 52; }') &&
+    css.includes('html[data-theme] .breaker, html[data-theme] .missile {') &&
+    js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 68;') &&
+    js.includes('PHONE_BOARD_DEFAULTS = { rover: 44, lights: 46, runner: 46, dungeon: 52, kingdom: 54, breaker: 56, missile: 56 }') &&
     js.includes("(e.clientY - activeSplit.startY) / window.innerHeight * 100")],
   ['side panel toggle in all seven games, delegated, aria wired',
     [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
@@ -714,8 +727,8 @@ const checks = [
     css.includes('.runner { --board-ratio: 2; --board-max: 1440px; }') &&
     css.includes('.breaker, .missile { --board-ratio: 1.3333; --board-max: 1120px; }')],
   ['phone side-hidden board takes freed height',
-    css.includes('width: min(100%, calc(64dvh * var(--board-ratio, 1)));') &&
-    css.includes('.runner.side-hidden .runner-canvas {')],
+    css.includes('width: min(100%, calc(68dvh * var(--board-ratio, 1)));') &&
+    css.includes('html[data-theme] .runner.side-hidden .runner-canvas {')],
   ['runner canvas backing store matches display x DPR, crisp',
     runner.includes('export function canvasBackingSize(displayW, displayH, dpr = 1)') &&
     runner.includes('new ResizeObserver(syncCanvasResolution).observe(canvas);') &&
@@ -840,11 +853,11 @@ const checks = [
     js.includes('showPlayerGate(gameId, { focusAdd: true });') &&
     js.includes("input.value = ''; input.focus({ preventScroll: true });") &&
     js.includes('renderPlayers({ focusAdd: true }); beep')],
-  ['picker and players windows auto-grow, clamped above taskbar',
+  ['desktop picker auto-grows; phone uses full frame',
     js.includes('function growWindowToHeight(win, neededH)') &&
     js.includes('function growWindowForPicker(id)') &&
     js.includes('function growWindowForPlayers()') &&
-    js.includes("win.style.setProperty('--phone-win-h', height + 'px')") &&
+    js.includes('Phone windows already use the full miniature-desktop frame;') &&
     js.includes('areaH - height - WIN_MARGIN') &&
     js.includes("if (id === 'players') growWindowForPlayers();")],
   ['leaderboard summary totals above per-game folders',
@@ -910,7 +923,7 @@ const checks = [
     js.includes('resetWindowGeometry(win); // reopen at default size/spot, never maximized')],
   ['minimized window cannot be focused or maximized behind taskbar',
     js.includes('function focusWindow(id) {\n  if (isMinimized(id)) return;') &&
-    js.includes('if (!win || win.hidden || isMinimized(id)) return;')],
+    js.includes('if (!win || win.hidden || isPhone() || isMinimized(id)) return;')],
   ['minimize focus management: taskbar button, restore refocuses',
     js.includes('taskBtn.focus({ preventScroll: true });') &&
     js.includes("win.querySelector('.win-min')") &&
@@ -922,9 +935,10 @@ const checks = [
       css.includes(`html[data-theme="${id}"] .win-min`)) &&
     css.includes('html[data-theme="retro"] .win-min:active') &&
     css.includes('background: #c0c0c0; color: #111;')],
-  ['phone titlebar fits three 40px buttons plus player chip',
-    css.includes('.win-close, .win-max, .win-min { width: 40px; height: 40px;') &&
-    css.includes('.player-chip { max-width: 34%; }')],
+  ['phone titlebar: minimize/close and player chip are 44px',
+    css.includes('html[data-theme] .win-close, html[data-theme] .win-min {') &&
+    css.includes('width: 44px; height: 44px;') &&
+    css.includes('min-height: 44px; max-width: 42%;')],
   // Leaderboard readability (David Dec 21): no zero-star leader,
   // ties plain, star rules as infographic cards not a text wall.
   ['folder subtitle: no leader crowned at zero stars',
@@ -1021,8 +1035,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261221-consistency') &&
-    html.includes('app.js?v=20261221-consistency')],
+    html.includes('styles.css?v=20261221-phone-desktop') &&
+    html.includes('app.js?v=20261221-phone-desktop')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1265,6 +1279,38 @@ const checks = [
     // final layer must not touch board sizing math
     !css.slice(css.indexOf('Consistency system')).includes('--hud-reserve:') &&
     !css.slice(css.indexOf('Consistency system')).includes('--board-ratio:')],
+  // Phone miniature desktop (David Dec 21): same app/themes/progress,
+  // phone layout designed for thumbs and board dominance; desktop
+  // split-pane/window behavior remains the min-width system above.
+  ['phone miniature desktop: thumb controls and sticky actions',
+    css.includes('html[data-theme] .game-toolbar .level-tab,') &&
+    css.includes('html[data-theme] .cmd, html[data-theme] .count-btn {') &&
+    css.includes('min-height: 48px; min-width: 48px;') &&
+    css.includes('html[data-theme] .rover .debug-row,') &&
+    css.includes('html[data-theme] .missile .arcade-actions {') &&
+    css.includes('min-height: 52px; font-size: 14px;') &&
+    css.includes('min-height: 56px; font-size: 16px;') &&
+    css.includes('html[data-theme] #start-menu button {') &&
+    css.includes('min-height: 48px; padding: 10px 12px; font-size: 15px;')],
+  ['phone board dominant and always ratio-fit',
+    css.includes('html[data-theme] .board-game .board-main { display: block; }') &&
+    css.includes('html[data-theme] .board-game .board {') &&
+    css.includes('var(--board-ratio, 1)));') &&
+    css.includes('html[data-theme] .arcade-canvas {') &&
+    css.includes('calc(var(--phone-board-cap, 56) * 1.3333dvh)') &&
+    [320, 360, 390, 430, 759].every(vw =>
+      [568, 667, 740, 844, 932].every(vh =>
+        [1, 4 / 3, 2].every(ratio => {
+          const cap = ratio === 2 ? 46 : ratio > 1 ? 56 : 54;
+          const bw = Math.min(vw - 24, cap / 100 * vh * ratio);
+          return bw > 0 && bw <= vw - 24 && bw / ratio <= cap / 100 * vh + 0.001;
+        })))],
+  ['landscape phones keep miniature desktop, desktop breakpoint clean',
+    css.includes('@media (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {') &&
+    css.includes('grid-template-columns: repeat(7, minmax(0, 1fr));') &&
+    js.includes("const PHONE_QUERY =") &&
+    js.includes("window.matchMedia(PHONE_QUERY).matches") &&
+    css.includes('@media (min-width: 760px)')],
 ];
 let failed = 0;
 for (const [name, ok] of checks) {

@@ -1,14 +1,14 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-consistency';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-consistency';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-consistency';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-consistency';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-consistency';
-import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261221-consistency';
-import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261221-consistency';
+import { mountRover, LEVELS } from './games/rover.js?v=20261221-phone-desktop';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-phone-desktop';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-phone-desktop';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-phone-desktop';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-phone-desktop';
+import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261221-phone-desktop';
+import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261221-phone-desktop';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-consistency';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-phone-desktop';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -851,22 +851,27 @@ const GAME_IDS = ['rover', 'lights', 'runner', 'dungeon', 'kingdom', 'breaker', 
 const windows = new Map();
 const winState = new Map();
 let zTop = 10;
-const TASKBAR_H = 44;
 const WIN_MARGIN = 8;
-const isPhone = () => window.innerWidth < 760;
-const desktopHeight = () => Math.max(240, window.innerHeight - TASKBAR_H);
+// One phone breakpoint, shared with the miniature-desktop CSS:
+// narrow screens, plus short coarse-pointer landscape phones.
+const PHONE_QUERY =
+  '(max-width: 759px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)';
+const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
+const taskbarHeight = () => {
+  const value = parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue('--taskbar-h'));
+  return Number.isFinite(value) && value > 0 ? value : 44;
+};
+const desktopHeight = () =>
+  Math.max(240, window.innerHeight - taskbarHeight());
 
 function clampWindow(win) {
   if (win.classList.contains('maximized') || win.hidden) return;
   if (isPhone()) {
-    // Phone windowed mode: CSS vars own width/height; clamp only the
-    // dragged position so the title bar stays reachable above taskbar.
-    const rect = win.getBoundingClientRect();
-    const left = Math.max(-(rect.width - 120),
-      Math.min(window.innerWidth - 120, rect.left));
-    const top = Math.max(0, Math.min(desktopHeight() - 40, rect.top));
-    win.style.left = left + 'px';
-    win.style.top = top + 'px';
+    // Phone miniature desktop: CSS owns the nearly full-screen
+    // frame. Clear any stale desktop/drag geometry so it can never
+    // shrink, offset, or strand the window.
+    clearInlineGeometry(win);
     return;
   }
   const maxW = Math.max(280, window.innerWidth - WIN_MARGIN * 2);
@@ -933,14 +938,16 @@ function fitWindowToContent(win) {
 // above the taskbar; only at the clamp does content scroll inside.
 // Grow-only: a window the user sized bigger is never shrunk here.
 function growWindowToHeight(win, neededH) {
-  if (!win || win.hidden || win.classList.contains('maximized')) return;
+  // Phone windows already use the full miniature-desktop frame;
+  // picker/player content scrolls inside it when needed.
+  if (!win || win.hidden || isPhone() ||
+      win.classList.contains('maximized')) return;
   const areaH = desktopHeight();
   const maxH = Math.max(220, areaH - WIN_MARGIN * 2);
   const rect = win.getBoundingClientRect();
   const height = Math.min(maxH, Math.max(rect.height, Math.ceil(neededH)));
   if (height <= rect.height + 1) return;
-  if (isPhone()) win.style.setProperty('--phone-win-h', height + 'px');
-  else win.style.height = height + 'px';
+  win.style.height = height + 'px';
   const top = Math.max(WIN_MARGIN,
     Math.min(rect.top, areaH - height - WIN_MARGIN));
   win.style.top = top + 'px';
@@ -971,15 +978,11 @@ function clearInlineGeometry(win) {
 function placeWindow(win) {
   const state = winState.get(win.id);
   if (isPhone()) {
-    // Phone windows open windowed (94% x ~80%, CSS-sized). Opening from
-    // closed drops any stale geometry so the CSS default size/spot
-    // applies; refocusing an already-open window keeps the user's
-    // dragged position and resized vars, clamped above the taskbar.
-    if (!state.phonePlaced) {
-      state.phonePlaced = true;
-      clearInlineGeometry(win);
-      state.prevRect = null;
-    } else clampWindow(win);
+    // Phone miniature desktop: every window opens in the same
+    // nearly full-screen CSS frame with its retro title bar.
+    state.phonePlaced = true;
+    clearInlineGeometry(win);
+    state.prevRect = null;
     return;
   }
   if (!state.placed) {
@@ -1098,15 +1101,13 @@ function restoreWindow(id) {
 
 function toggleMaximize(id) {
   const win = windows.get(id);
-  if (!win || win.hidden || isMinimized(id)) return;
+  // Phone windows are already nearly full-screen; maximize chrome
+  // is desktop-only in the miniature-desktop layout.
+  if (!win || win.hidden || isPhone() || isMinimized(id)) return;
   const state = winState.get(win.id);
   if (win.classList.contains('maximized')) {
     win.classList.remove('maximized');
-    if (isPhone()) {
-      clampWindow(win); // phone restore = back to windowed size/spot
-    } else if (state.prevRect) {
-      Object.assign(win.style, state.prevRect);
-    }
+    if (state.prevRect) Object.assign(win.style, state.prevRect);
     clampWindow(win);
   } else {
     state.prevRect = {
@@ -1254,22 +1255,21 @@ function makeDraggable(win) {
     if (!e.target.closest('button')) toggleMaximize(win.id.replace('win-', ''));
   });
   bar.addEventListener('pointerdown', e => {
-    if (win.classList.contains('maximized')) return;
+    // Phone windows use the fixed miniature-desktop frame.
+    if (isPhone() || win.classList.contains('maximized')) return;
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest('button, input, select, textarea, a')) return;
     const rect = win.getBoundingClientRect();
     const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-    if (!isPhone()) {
-      win.style.width = rect.width + 'px';
-      win.style.height = rect.height + 'px';
-    }
+    win.style.width = rect.width + 'px';
+    win.style.height = rect.height + 'px';
     win.style.left = rect.left + 'px';
     win.style.top = rect.top + 'px';
     bar.setPointerCapture(e.pointerId);
     bar.style.cursor = 'grabbing';
     const move = ev => {
       const width = win.getBoundingClientRect().width;
-      const reach = isPhone() ? 120 : 140;
+      const reach = 140;
       const left = Math.max(-(width - reach),
         Math.min(window.innerWidth - reach, ev.clientX - offX));
       const top = Math.max(0,
@@ -1291,7 +1291,7 @@ function makeDraggable(win) {
 }
 function makeResizable(win, handle) {
   handle.addEventListener('pointerdown', e => {
-    if (win.classList.contains('maximized')) return;
+    if (isPhone() || win.classList.contains('maximized')) return;
     if (e.button !== undefined && e.button !== 0) return;
     const rect = win.getBoundingClientRect();
     const startX = e.clientX, startY = e.clientY;
@@ -1304,13 +1304,8 @@ function makeResizable(win, handle) {
         Math.min(maxW, startW + ev.clientX - startX));
       const h = Math.max(Math.min(240, maxH),
         Math.min(maxH, startH + ev.clientY - startY));
-      if (isPhone()) {
-        win.style.setProperty('--phone-win-w', w + 'px');
-        win.style.setProperty('--phone-win-h', h + 'px');
-      } else {
-        win.style.width = w + 'px';
-        win.style.height = h + 'px';
-      }
+      win.style.width = w + 'px';
+      win.style.height = h + 'px';
     };
     const up = () => {
       handle.removeEventListener('pointermove', move);
@@ -1324,11 +1319,24 @@ function makeResizable(win, handle) {
     e.stopPropagation();
   });
 }
+let windowsWerePhone = isPhone();
 window.addEventListener('resize', () => {
+  const phone = isPhone();
+  const crossedBreakpoint = phone !== windowsWerePhone;
+  windowsWerePhone = phone;
   windows.forEach(win => {
     if (win.hidden) return;
-    clampWindow(win);
+    if (crossedBreakpoint && !win.classList.contains('maximized')) {
+      // Rotation / form-factor change: phone gets the fixed frame;
+      // desktop refits instead of inheriting phone geometry.
+      const state = winState.get(win.id);
+      if (state) { state.placed = false; state.phonePlaced = false; }
+      clearInlineGeometry(win);
+      placeWindow(win);
+    } else clampWindow(win);
   });
+  if (crossedBreakpoint && typeof applySavedSplits === 'function')
+    applySavedSplits();
 });
 document.querySelectorAll('[data-open]').forEach(el => {
   el.addEventListener('click', () => openWindow(el.dataset.open));
@@ -1417,9 +1425,9 @@ document.addEventListener('keydown', e => {
 // Drag, arrow keys, or double-click/Home to reset. The chosen split
 // persists per game, desktop and phone separately.
 const SPLIT_MIN = 32, SPLIT_MAX = 78;
-const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 58;
+const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 68;
 const SPLIT_DEFAULTS = { rover: 58, lights: 58, runner: 68, dungeon: 60, kingdom: 60, breaker: 64, missile: 64 };
-const PHONE_BOARD_DEFAULTS = { rover: 36, lights: 38, runner: 40, dungeon: 44, kingdom: 46, breaker: 48, missile: 48 };
+const PHONE_BOARD_DEFAULTS = { rover: 44, lights: 46, runner: 46, dungeon: 52, kingdom: 54, breaker: 56, missile: 56 };
 const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function splitGameId(el) {
   const win = el.closest('.window');
