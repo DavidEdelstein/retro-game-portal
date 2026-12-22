@@ -494,10 +494,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261222-board-size') &&
-    html.includes('app.js?v=20261222-board-size') &&
-    js.includes('rover.js?v=20261222-board-size') &&
-    js.includes('lightsout.js?v=20261222-board-size')],
+    html.includes('styles.css?v=20261222-dungeon-distinct') &&
+    html.includes('app.js?v=20261222-dungeon-distinct') &&
+    js.includes('rover.js?v=20261222-dungeon-distinct') &&
+    js.includes('lightsout.js?v=20261222-dungeon-distinct')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -662,7 +662,7 @@ const checks = [
     css.includes('bottom: -6px;') &&
     css.includes('html[data-theme] .runner { --phone-board-cap: 50; }')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261222-board-size')],
+    js.includes('runner.js?v=20261222-dungeon-distinct')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1036,8 +1036,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261222-board-size') &&
-    html.includes('app.js?v=20261222-board-size')],
+    html.includes('styles.css?v=20261222-dungeon-distinct') &&
+    html.includes('app.js?v=20261222-dungeon-distinct')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1292,8 +1292,8 @@ const checks = [
     css.includes('flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;') &&
     css.includes('.board-main { --split: 68%; }') &&
     css.includes('.runner-main { --split: 76%; }') &&
-    css.includes('--dungeon-stone-a: #4a4066; --dungeon-stone-b: #3d3457;') &&
-    dungeon.includes('fill="#5b637f"') &&
+    css.includes('--dungeon-stone-a: #675b8c; --dungeon-stone-b: #564b78;') &&
+    dungeon.includes('fill="#7c87a6"') &&
     // numeric: laptop pane 720x560 square board old vs new
     Math.min(720 - 2, 560 - 46, 5 * 220) > Math.min(460 - 6, 500 - 132, 5 * 120) * 1.35 &&
     // sweep: board+hud fits pane, grows with pane (no cap stall)
@@ -1303,6 +1303,31 @@ const checks = [
           const bw = Math.min(pw - 2, (ph - 46) * ratio, 2000);
           return bw > 0 && bw / ratio + 46 <= ph + 0.001 && bw <= pw - 2;
         })))],
+  // Dungeon distinctness lift (David Dec 22): muted/dark on every
+  // screen, not just Mac. Stone lifted in all 12 themes (hue kept,
+  // not bubblegum), tile gradient highlights instead of darkening,
+  // sprites brighter with stronger outlines/rim glow per role.
+  ['dungeon distinct: lifted stone all themes, sprite outlines/glow',
+    (() => {
+      const pairs = [...css.matchAll(/--dungeon-stone-a: (#[0-9a-f]{6}); --dungeon-stone-b: (#[0-9a-f]{6})/g)];
+      const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+      return pairs.length === 12 &&
+        pairs.every(([, a, b]) => lum(a) >= 0.07 && lum(b) >= 0.05 && lum(a) > lum(b));
+    })() &&
+    css.includes('rgba(255,255,255,.17), transparent 44%') &&
+    css.includes('.dungeon-cell.hero-here {') &&
+    css.includes('.dungeon-skeleton { filter: brightness(1.08)') &&
+    css.includes('.dungeon-slime { filter: brightness(1.1)') &&
+    css.includes('.dungeon-cell.spikes.legal {') &&
+    dungeon.includes('fill="#4a76b3" stroke="#d6e7ff" stroke-width="3"') &&
+    dungeon.includes('fill="#f2f4f8" stroke="#aeb8c8" stroke-width="3"') &&
+    dungeon.includes('fill="#ff465e"') &&
+    dungeon.includes('fill="#25c873" stroke="#c9ffe0" stroke-width="3"') &&
+    dungeon.includes('fill="#ffe14d" stroke="#a86f00"') &&
+    dungeon.includes('fill="#8a5a2e" stroke="#3a2110"') &&
+    dungeon.includes('fill="#e6ecf7" stroke="#707b8f"')],
   // Phone miniature desktop (David Dec 21): same app/themes/progress,
   // phone layout designed for thumbs and board dominance; desktop
   // split-pane/window behavior remains the min-width system above.

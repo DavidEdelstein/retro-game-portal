@@ -4801,8 +4801,8 @@ html[data-theme="ink"] .backup-recommended {
 
 /* ===== Dungeon Crawler: torch-lit tactics ===== */
 #win-dungeon { --accent: #ff9a3d; --accent-2: #7c4dff;
-  --dungeon-stone-a: #4a4066; --dungeon-stone-b: #3d3457;
-  --dungeon-line: rgba(255,196,96,.65); --dungeon-glow: rgba(255,154,61,.55); }
+  --dungeon-stone-a: #675b8c; --dungeon-stone-b: #564b78;
+  --dungeon-line: rgba(255,214,140,.82); --dungeon-glow: rgba(255,154,61,.55); }
 .dungeon-floors { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
 /* Current-floor header (David Dec 21): floor name prominent, par and
    perfect as separate pill chips — never run together in one line.
@@ -4843,25 +4843,25 @@ html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
 .dungeon-board {
   gap: 3px;
   background:
-    radial-gradient(90% 70% at 50% 38%, rgba(255,176,88,.5), transparent 62%),
-    linear-gradient(180deg, #332a4d, #211a38);
+    radial-gradient(90% 70% at 50% 38%, rgba(255,196,110,.58), transparent 62%),
+    linear-gradient(180deg, #4a3f6e, #332a52);
   border-color: var(--accent);
   box-shadow: 0 0 22px var(--dungeon-glow), 0 6px 0 rgba(20,0,60,.45),
-    inset 0 0 22px rgba(0,0,0,.32);
+    inset 0 0 22px rgba(0,0,0,.18);
 }
 .dungeon-cell {
-  position: relative; aspect-ratio: 1; min-height: 34px; padding: 4%;
+  position: relative; aspect-ratio: 1; min-height: 34px; padding: 3%;
   display: grid; place-items: center; border-radius: 6px;
   border: 1px solid var(--dungeon-line); color: #fff;
   -webkit-tap-highlight-color: transparent;
 }
-.dungeon-cell.tile-a { background: linear-gradient(160deg, var(--dungeon-stone-a), rgba(0,0,0,.08)); }
-.dungeon-cell.tile-b { background: linear-gradient(160deg, var(--dungeon-stone-b), rgba(0,0,0,.16)); }
-.dungeon-cell.wall { border-color: rgba(255,255,255,.16); padding: 0; }
+.dungeon-cell.tile-a { background: linear-gradient(160deg, rgba(255,255,255,.17), transparent 44%, rgba(0,0,0,.05)), var(--dungeon-stone-a); }
+.dungeon-cell.tile-b { background: linear-gradient(160deg, rgba(255,255,255,.11), transparent 44%, rgba(0,0,0,.09)), var(--dungeon-stone-b); }
+.dungeon-cell.wall { border-color: rgba(255,255,255,.34); padding: 0; }
 .dungeon-cell.danger {
   background:
-    radial-gradient(circle at 50% 50%, rgba(255,32,56,.5), rgba(120,0,24,.34) 72%),
-    linear-gradient(160deg, #4a1220, #2a0a18);
+    radial-gradient(circle at 50% 50%, rgba(255,64,88,.58), rgba(150,10,36,.38) 72%),
+    linear-gradient(160deg, #72203a, #4a1428);
   border-color: rgba(255,64,88,.85);
   box-shadow: inset 0 0 14px rgba(255,32,56,.65);
 }
@@ -4882,7 +4882,8 @@ html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
 .dungeon-cell:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; z-index: 2; }
 .dungeon-sprite { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
 .dungeon-sprite svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.dungeon-hero { z-index: 3; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 7px rgba(255,216,61,.65)); animation: dungeon-step .28s ease-out; }
+.dungeon-hero { z-index: 3; filter: brightness(1.07) saturate(1.12) drop-shadow(0 3px 3px rgba(0,0,0,.55)) drop-shadow(0 0 9px rgba(255,225,120,.85)); animation: dungeon-step .28s ease-out; }
+.dungeon-cell.hero-here { box-shadow: inset 0 0 0 2px rgba(255,233,168,.9), inset 0 0 18px rgba(255,216,61,.42); }
 @keyframes dungeon-step { from { transform: translateY(-16%) scale(.92); } to { transform: none; } }
 .dungeon-hero.hurt { animation: dungeon-hurt .45s ease-in-out 2; }
 @keyframes dungeon-hurt {
@@ -4900,15 +4901,18 @@ html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
 }
 .dungeon-hero-shield { left: -2%; bottom: -2%; }
 .dungeon-hero-sword { right: -2%; bottom: -2%; }
-.dungeon-enemy { z-index: 2; filter: drop-shadow(0 3px 3px rgba(0,0,0,.65)); }
-.dungeon-skeleton.cracked { opacity: .78; transform: rotate(-5deg); }
+.dungeon-enemy { z-index: 2; filter: brightness(1.08) saturate(1.12) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.dungeon-skeleton { filter: brightness(1.08) drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 7px rgba(220,232,255,.75)); }
+.dungeon-slime { filter: brightness(1.1) saturate(1.18) drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 8px rgba(74,255,150,.65)); }
+.dungeon-skeleton.cracked { opacity: .92; transform: rotate(-5deg); }
 .dungeon-enemy-hp {
   position: absolute; right: -4%; top: -8%; font-size: clamp(8px, 1.8vw, 12px);
-  color: #ff8a9a; text-shadow: 0 1px 3px #000;
+  color: #ffb3c0; text-shadow: 0 1px 3px #000, 0 0 6px rgba(255,32,56,.9);
 }
-.dungeon-pickup { animation: star-pulse 1.7s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,216,61,.75)); }
-.dungeon-door.open { opacity: .45; transform: translateX(-22%) rotate(-7deg); }
-.dungeon-exit.open { filter: drop-shadow(0 0 12px rgba(87,227,137,.95)); }
+.dungeon-pickup { animation: star-pulse 1.7s ease-in-out infinite; filter: brightness(1.1) saturate(1.15) drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 9px rgba(255,225,120,.9)); }
+.dungeon-door, .dungeon-exit { filter: brightness(1.1) saturate(1.12) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.dungeon-door.open { opacity: .66; transform: translateX(-22%) rotate(-7deg); }
+.dungeon-exit.open { filter: brightness(1.12) drop-shadow(0 0 14px rgba(110,255,170,1)); }
 .dungeon-board-wrap.is-hurt::after {
   content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
   border-radius: 9px;
@@ -4926,8 +4930,10 @@ html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
 .dungeon-choice-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .dungeon-choice-btns button { min-height: 48px; font-weight: 900; }
 .dungeon-actions { margin-bottom: 8px; }
-.dungeon-cell.spikes { border-color: rgba(255,176,58,.9); }
-.dungeon-spikes { z-index: 1; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); }
+.dungeon-cell.spikes { border-color: rgba(255,196,96,1); box-shadow: inset 0 0 0 2px rgba(255,176,58,.6), inset 0 -14px 20px rgba(255,92,32,.34); }
+.dungeon-cell.spikes.legal { box-shadow: inset 0 0 0 2px rgba(255,233,168,.95), inset 0 -14px 20px rgba(255,92,32,.34), 0 0 12px rgba(255,216,61,.55); }
+.dungeon-cell.spikes.danger { box-shadow: inset 0 0 0 2px rgba(255,120,140,.9), inset 0 0 16px rgba(255,32,56,.7), inset 0 -14px 20px rgba(255,92,32,.34); }
+.dungeon-spikes { z-index: 1; opacity: 1; filter: brightness(1.12) drop-shadow(0 2px 2px rgba(0,0,0,.65)) drop-shadow(0 0 6px rgba(255,196,96,.65)); }
 .dungeon-actions button[data-act="next"],
 .dungeon-actions button[data-act="replay"],
 .dungeon-actions button[data-act="first"] {
@@ -4997,16 +5003,16 @@ html[data-theme="retro"] .dungeon-floor-head { border-radius: 2px; }
   }
 }
 /* Dungeon per theme: stone, line, and glow follow the look. */
-html[data-theme="sleek"] #win-dungeon { --accent: #ffb03a; --accent-2: #7c4dff; --dungeon-stone-a: #2c4468; --dungeon-stone-b: #21344e; --dungeon-line: rgba(0,213,255,.4); --dungeon-glow: rgba(255,176,58,.5); }
-html[data-theme="terminal"] #win-dungeon { --accent: #ffb000; --accent-2: #3ddc84; --dungeon-stone-a: #33473a; --dungeon-stone-b: #27382d; --dungeon-line: rgba(61,220,132,.45); --dungeon-glow: rgba(255,176,0,.45); }
-html[data-theme="arcade"] #win-dungeon { --accent: #ffd83d; --accent-2: #ff2e7e; --dungeon-stone-a: #2f3c82; --dungeon-stone-b: #232f63; --dungeon-line: rgba(0,213,255,.5); --dungeon-glow: rgba(255,216,61,.6); }
-html[data-theme="cyberdeck"] #win-dungeon { --accent: #ff6a3d; --accent-2: #00e5ff; --dungeon-stone-a: #1c4256; --dungeon-stone-b: #14303f; --dungeon-line: rgba(0,229,255,.42); --dungeon-glow: rgba(255,106,61,.55); }
-html[data-theme="retro"] #win-dungeon { --accent: #b8860b; --accent-2: #000080; --dungeon-stone-a: #6a6a7d; --dungeon-stone-b: #565668; --dungeon-line: rgba(255,216,61,.55); --dungeon-glow: rgba(255,176,58,.4); }
-html[data-theme="space"] #win-dungeon { --accent: #ff8a2a; --accent-2: #00c2a8; --dungeon-stone-a: #3d587a; --dungeon-stone-b: #2c425e; --dungeon-line: rgba(255,138,42,.5); --dungeon-glow: rgba(255,138,42,.5); }
-html[data-theme="dungeon"] #win-dungeon { --accent: #ffb03a; --accent-2: #a8b84a; --dungeon-stone-a: #5f4f3a; --dungeon-stone-b: #4c3f2e; --dungeon-line: rgba(255,176,58,.55); --dungeon-glow: rgba(255,154,61,.65); }
-html[data-theme="ocean"] #win-dungeon { --accent: #ffb03a; --accent-2: #2ad6b8; --dungeon-stone-a: #1d5c85; --dungeon-stone-b: #154a6e; --dungeon-line: rgba(42,214,184,.45); --dungeon-glow: rgba(255,176,58,.45); }
-html[data-theme="ink"] #win-dungeon { --accent: #f2f2f2; --accent-2: #5a5a5a; --dungeon-stone-a: #454545; --dungeon-stone-b: #333333; --dungeon-line: rgba(255,255,255,.4); --dungeon-glow: rgba(255,255,255,.3); }
-html[data-theme="pixel"] #win-dungeon { --accent: #ffd23f; --accent-2: #ff3860; --dungeon-stone-a: #3a4d7d; --dungeon-stone-b: #2a3654; --dungeon-line: rgba(34,211,238,.5); --dungeon-glow: rgba(255,210,63,.5); }
+html[data-theme="sleek"] #win-dungeon { --accent: #ffb03a; --accent-2: #7c4dff; --dungeon-stone-a: #40618f; --dungeon-stone-b: #334f76; --dungeon-line: rgba(140,230,255,.68); --dungeon-glow: rgba(255,176,58,.5); }
+html[data-theme="terminal"] #win-dungeon { --accent: #ffb000; --accent-2: #3ddc84; --dungeon-stone-a: #4a6856; --dungeon-stone-b: #3b5646; --dungeon-line: rgba(130,255,190,.7); --dungeon-glow: rgba(255,176,0,.45); }
+html[data-theme="arcade"] #win-dungeon { --accent: #ffd83d; --accent-2: #ff2e7e; --dungeon-stone-a: #4658ab; --dungeon-stone-b: #39498f; --dungeon-line: rgba(140,230,255,.75); --dungeon-glow: rgba(255,216,61,.6); }
+html[data-theme="cyberdeck"] #win-dungeon { --accent: #ff6a3d; --accent-2: #00e5ff; --dungeon-stone-a: #2e617c; --dungeon-stone-b: #244e65; --dungeon-line: rgba(140,240,255,.7); --dungeon-glow: rgba(255,106,61,.55); }
+html[data-theme="retro"] #win-dungeon { --accent: #b8860b; --accent-2: #000080; --dungeon-stone-a: #87879c; --dungeon-stone-b: #717186; --dungeon-line: rgba(255,233,168,.8); --dungeon-glow: rgba(255,176,58,.4); }
+html[data-theme="space"] #win-dungeon { --accent: #ff8a2a; --accent-2: #00c2a8; --dungeon-stone-a: #5578a3; --dungeon-stone-b: #446386; --dungeon-line: rgba(255,196,130,.78); --dungeon-glow: rgba(255,138,42,.5); }
+html[data-theme="dungeon"] #win-dungeon { --accent: #ffb03a; --accent-2: #a8b84a; --dungeon-stone-a: #826c4f; --dungeon-stone-b: #6c5940; --dungeon-line: rgba(255,214,140,.82); --dungeon-glow: rgba(255,154,61,.65); }
+html[data-theme="ocean"] #win-dungeon { --accent: #ffb03a; --accent-2: #2ad6b8; --dungeon-stone-a: #2f7cae; --dungeon-stone-b: #26678f; --dungeon-line: rgba(140,255,235,.72); --dungeon-glow: rgba(255,176,58,.45); }
+html[data-theme="ink"] #win-dungeon { --accent: #f2f2f2; --accent-2: #5a5a5a; --dungeon-stone-a: #606060; --dungeon-stone-b: #4d4d4d; --dungeon-line: rgba(255,255,255,.68); --dungeon-glow: rgba(255,255,255,.3); }
+html[data-theme="pixel"] #win-dungeon { --accent: #ffd23f; --accent-2: #ff3860; --dungeon-stone-a: #546ea8; --dungeon-stone-b: #435a8c; --dungeon-line: rgba(140,240,255,.78); --dungeon-glow: rgba(255,210,63,.5); }
 html[data-theme="pixel"] .dungeon-cell, html[data-theme="terminal"] .dungeon-cell,
 html[data-theme="pixel"] .dungeon-choice, html[data-theme="terminal"] .dungeon-choice { border-radius: 0; }
 html[data-theme="retro"] .dungeon-cell, html[data-theme="retro"] .dungeon-choice { border-radius: 2px; }
@@ -5581,8 +5587,8 @@ html[data-theme="synthwave"] .runner-again {
 /* Dungeon: indigo stone, cyan lines, magenta torch-glow. */
 html[data-theme="synthwave"] #win-dungeon {
   --accent: #ff2e88; --accent-2: #00e5ff;
-  --dungeon-stone-a: #2c3060; --dungeon-stone-b: #22254d;
-  --dungeon-line: rgba(0,229,255,.45);
+  --dungeon-stone-a: #43498a; --dungeon-stone-b: #363c73;
+  --dungeon-line: rgba(140,240,255,.72);
   --dungeon-glow: rgba(255,46,136,.55);
 }
 html[data-theme="synthwave"] .dungeon-actions button[data-act="next"],
