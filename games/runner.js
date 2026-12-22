@@ -265,7 +265,7 @@ export function mountRunner(root, hooks) {
           <div class="hud runner-hud"></div>
           <div class="runner-overlay" hidden></div>
         </div>
-        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="82" aria-valuenow="76" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="runner-side board-side">
           <div class="debug-row runner-actions">
             <button type="button" data-act="go"></button>

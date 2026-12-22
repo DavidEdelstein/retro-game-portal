@@ -435,7 +435,7 @@ export function mountKingdom(root, hooks) {
           <div class="board kingdom-board"></div>
           <div class="hud kingdom-hud"></div>
         </div>
-        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="82" aria-valuenow="70" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="kingdom-side board-side">
           <div class="kingdom-event" hidden></div>
           <section class="kingdom-panel" aria-label="Workers">
@@ -675,7 +675,7 @@ export function mountKingdom(root, hooks) {
     }
     const wrap = $('.kingdom-board-wrap');
     wrap.style.setProperty('--board-ratio', '1');
-    wrap.style.setProperty('--board-max', `${WIDTH * 110}px`);
+    wrap.style.setProperty('--board-max', `${WIDTH * 220}px`);
     let overlay = wrap.querySelector('.win-overlay');
     if (state.status === 'won') {
       const stars = starCount(state);

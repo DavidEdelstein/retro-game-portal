@@ -192,7 +192,7 @@ export function mountLightsOut(root, hooks) {
       <div class="lights-main board-main">
         <div class="board-wrap lights-board-wrap"><div class="board lights-board"></div>
           <div class="hud lights-hud"></div></div>
-        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="82" aria-valuenow="68" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="lights-side board-side">
           <div class="debug-row lights-actions">
             <button type="button" data-act="new">✦ New puzzle</button>
@@ -345,7 +345,7 @@ export function mountLightsOut(root, hooks) {
     const wrap = $('.lights-board-wrap');
     // Board auto-size inputs (CSS): square ratio, ~150px max lamps.
     wrap.style.setProperty('--board-ratio', '1');
-    wrap.style.setProperty('--board-max', `${size * 150}px`);
+    wrap.style.setProperty('--board-max', `${size * 300}px`);
     let overlay = wrap.querySelector('.win-overlay');
     if (won) {
       const stars = starCount(moves, puzzle.par, hints);

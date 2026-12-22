@@ -1,14 +1,14 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261221-phone-desktop';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261221-phone-desktop';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261221-phone-desktop';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261221-phone-desktop';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261221-phone-desktop';
-import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261221-phone-desktop';
-import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261221-phone-desktop';
+import { mountRover, LEVELS } from './games/rover.js?v=20261222-board-size';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261222-board-size';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261222-board-size';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261222-board-size';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261222-board-size';
+import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261222-board-size';
+import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261222-board-size';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261221-phone-desktop';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261222-board-size';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -912,11 +912,12 @@ function fitWindowToContent(win) {
   win.style.height = 'auto';
   const naturalH = win.getBoundingClientRect().height;
   const prompt = win.querySelector('.player-prompt:not([hidden])');
-  const desiredH = (win.id === 'win-rover' || win.id === 'win-lights' ||
-    win.id === 'win-runner' || win.id === 'win-dungeon' ||
-    win.id === 'win-kingdom' || win.id === 'win-breaker' ||
-    win.id === 'win-missile')
-    ? 700 + (prompt ? prompt.offsetHeight : 0) : naturalH;
+  // Games open big (David Dec 22): near-full desktop height so the
+  // board is immediately playable; maximize/resize grows it further.
+  const isGameWin = GAME_IDS.includes(win.id.replace('win-', ''));
+  const desiredH = isGameWin
+    ? Math.max(700, Math.min(880, areaH - WIN_MARGIN * 2)) +
+      (prompt ? prompt.offsetHeight : 0) : naturalH;
   const minH = Math.min(260, areaH - WIN_MARGIN * 2);
   const maxH = Math.max(minH, areaH - WIN_MARGIN * 2);
   const height = Math.max(minH, Math.min(desiredH, maxH));
@@ -989,7 +990,10 @@ function placeWindow(win) {
     state.placed = true;
     if (!isPhone()) {
       const cascade = (state.cascade || 0) * 24;
-      const desiredW = win.classList.contains('small') ? 420 : 820;
+      const gameId = win.id.replace('win-', '');
+      const desiredW = win.classList.contains('small') ? 420
+        : ['runner', 'breaker', 'missile'].includes(gameId) ? 1180
+        : GAME_IDS.includes(gameId) ? 1080 : 820;
       const width = Math.min(desiredW, window.innerWidth - WIN_MARGIN * 2);
       win.style.width = width + 'px';
       win.style.left = Math.max(WIN_MARGIN,
@@ -1424,10 +1428,10 @@ document.addEventListener('keydown', e => {
 // (dvh), so the sticky board never covers coach or actions.
 // Drag, arrow keys, or double-click/Home to reset. The chosen split
 // persists per game, desktop and phone separately.
-const SPLIT_MIN = 32, SPLIT_MAX = 78;
-const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 68;
+const SPLIT_MIN = 32, SPLIT_MAX = 82;
+const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 72;
 const SPLIT_DEFAULTS = { rover: 58, lights: 58, runner: 68, dungeon: 60, kingdom: 60, breaker: 64, missile: 64 };
-const PHONE_BOARD_DEFAULTS = { rover: 44, lights: 46, runner: 46, dungeon: 52, kingdom: 54, breaker: 56, missile: 56 };
+const PHONE_BOARD_DEFAULTS = { rover: 48, lights: 50, runner: 50, dungeon: 56, kingdom: 58, breaker: 60, missile: 60 };
 const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function splitGameId(el) {
   const win = el.closest('.window');

@@ -47,8 +47,9 @@ const checks = [
     !js.includes('if (state.placed) { clampWindow(win); return; }')],
   ['fit-on-open height clamped between min and desktop area',
     js.includes('const height = Math.max(minH, Math.min(desiredH, maxH));')],
-  ['games keep larger desired height up to 700',
-    js.includes("700 + (prompt ? prompt.offsetHeight : 0) : naturalH;")],
+  ['games open near-full height, wide default windows',
+    js.includes('Math.max(700, Math.min(880, areaH - WIN_MARGIN * 2))') &&
+    js.includes("? 1180") && js.includes('? 1080 : 820')],
   ['fit-on-open skips phone and maximized windows',
     js.includes("if (win.hidden || isPhone() || win.classList.contains('maximized')) return;")],
   ['fit-on-open clamps top so window stays above taskbar',
@@ -425,7 +426,7 @@ const checks = [
     js.includes("kind === 'pop-on'") && js.includes("kind === 'pop-off'") &&
     !js.slice(js.indexOf('function beep'), js.indexOf('// Per-theme')).includes('square')],
   ['lights window fits like rover on open and phone',
-    js.includes("win.id === 'win-lights' ||")],
+    js.includes('GAME_IDS.includes(win.id.replace')],
   // Phone sliver regression (David screenshot Dec 21): every window
   // near-fullscreen with !important height, inline geometry cleared,
   // games mount-checked on open, assets versioned against mixed cache.
@@ -493,10 +494,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261221-phone-desktop') &&
-    html.includes('app.js?v=20261221-phone-desktop') &&
-    js.includes('rover.js?v=20261221-phone-desktop') &&
-    js.includes('lightsout.js?v=20261221-phone-desktop')],
+    html.includes('styles.css?v=20261222-board-size') &&
+    html.includes('app.js?v=20261222-board-size') &&
+    js.includes('rover.js?v=20261222-board-size') &&
+    js.includes('lightsout.js?v=20261222-board-size')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -659,19 +660,19 @@ const checks = [
     css.includes('position: sticky; top: -6px; z-index: 20;') &&
     css.includes('html[data-theme] .runner .runner-actions,') &&
     css.includes('bottom: -6px;') &&
-    css.includes('html[data-theme] .runner { --phone-board-cap: 46; }')],
+    css.includes('html[data-theme] .runner { --phone-board-cap: 50; }')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261221-phone-desktop')],
+    js.includes('runner.js?v=20261222-board-size')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
   ['split pane: percentage columns, divider track, both sides grow',
-    css.includes('minmax(230px, min(var(--split), calc(100% - 227px))) 12px minmax(215px, 1fr);') &&
-    css.includes('.board-main { --split: 58%; }') &&
-    css.includes('.runner-main { --split: 68%; }') &&
-    css.includes('.dungeon-main, .kingdom-main { --split: 60%; }') &&
-    css.includes('.breaker-main, .missile-main { --split: 64%; display: grid; gap: 10px; }') &&
-    css.indexOf('minmax(230px, min(var(--split)') >
+    css.includes('minmax(260px, min(var(--split), calc(100% - 250px))) 10px minmax(240px, 1fr);') &&
+    css.includes('.board-main { --split: 68%; }') &&
+    css.includes('.runner-main { --split: 76%; }') &&
+    css.includes('.dungeon-main, .kingdom-main { --split: 70%; }') &&
+    css.includes('.breaker-main, .missile-main { --split: 74%; display: grid; gap: 10px; }') &&
+    css.indexOf('minmax(260px, min(var(--split)') >
       css.indexOf('grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);')],
   ['board contained in pane: pane-sized, overflow hidden, no cover',
     css.includes('.board-main > .board-wrap {') &&
@@ -690,7 +691,7 @@ const checks = [
   ['divider drag: pointer capture, clamp, persist per game',
     js.includes("e.target.closest('.split-divider')") &&
     js.includes('divider.setPointerCapture(e.pointerId);') &&
-    js.includes('const SPLIT_MIN = 32, SPLIT_MAX = 78;') &&
+    js.includes('const SPLIT_MIN = 32, SPLIT_MAX = 82;') &&
     js.includes("(e.clientX - rect.left) / rect.width * 100") &&
     js.includes('store.splitPanes[id][phone ? \'p\' : \'d\']') &&
     js.includes('applySavedSplits(); // restore each game\'s divider position')],
@@ -704,10 +705,10 @@ const checks = [
     css.includes('html[data-theme] .split-divider {') &&
     css.includes('height: 28px; margin: 0 0 4px;') &&
     css.includes('width: min(100%, calc(var(--phone-board-cap, 46) * 1dvh *') &&
-    css.includes('html[data-theme] .dungeon { --phone-board-cap: 52; }') &&
+    css.includes('html[data-theme] .dungeon { --phone-board-cap: 56; }') &&
     css.includes('html[data-theme] .breaker, html[data-theme] .missile {') &&
-    js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 68;') &&
-    js.includes('PHONE_BOARD_DEFAULTS = { rover: 44, lights: 46, runner: 46, dungeon: 52, kingdom: 54, breaker: 56, missile: 56 }') &&
+    js.includes('const PHONE_BOARD_MIN = 26, PHONE_BOARD_MAX = 72;') &&
+    js.includes('PHONE_BOARD_DEFAULTS = { rover: 48, lights: 50, runner: 50, dungeon: 56, kingdom: 58, breaker: 60, missile: 60 }') &&
     js.includes("(e.clientY - activeSplit.startY) / window.innerHeight * 100")],
   ['side panel toggle in all seven games, delegated, aria wired',
     [rover, lights, runner, dungeon, kingdom, breaker, missile].every(src =>
@@ -720,14 +721,14 @@ const checks = [
     css.includes('.board-game.side-hidden .board-side { display: none; }') &&
     css.includes('.board-game.side-hidden .board-main {')],
   ['board aspect and max-tile caps set per level/floor/lane',
-    rover.includes("boardWrap.style.setProperty('--board-max', `${lv.size * 120}px`);") &&
-    lights.includes("wrap.style.setProperty('--board-max', `${size * 150}px`);") &&
+    rover.includes("boardWrap.style.setProperty('--board-max', `${lv.size * 220}px`);") &&
+    lights.includes("wrap.style.setProperty('--board-max', `${size * 300}px`);") &&
     dungeon.includes("wrap.style.setProperty('--board-ratio', String(p.width / p.height));") &&
-    dungeon.includes("wrap.style.setProperty('--board-max', `${p.width * 96}px`);") &&
-    css.includes('.runner { --board-ratio: 2; --board-max: 1440px; }') &&
-    css.includes('.breaker, .missile { --board-ratio: 1.3333; --board-max: 1120px; }')],
+    dungeon.includes("wrap.style.setProperty('--board-max', `${p.width * 180}px`);") &&
+    css.includes('.runner { --board-ratio: 2; --board-max: 2400px; }') &&
+    css.includes('.breaker, .missile { --board-ratio: 1.3333; --board-max: 2000px; }')],
   ['phone side-hidden board takes freed height',
-    css.includes('width: min(100%, calc(68dvh * var(--board-ratio, 1)));') &&
+    css.includes('width: min(100%, calc(72dvh * var(--board-ratio, 1)));') &&
     css.includes('html[data-theme] .runner.side-hidden .runner-canvas {')],
   ['runner canvas backing store matches display x DPR, crisp',
     runner.includes('export function canvasBackingSize(displayW, displayH, dpr = 1)') &&
@@ -1035,8 +1036,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261221-phone-desktop') &&
-    html.includes('app.js?v=20261221-phone-desktop')],
+    html.includes('styles.css?v=20261222-board-size') &&
+    html.includes('app.js?v=20261222-board-size')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1072,24 +1073,24 @@ const checks = [
   ['board pane stretches, fallback sizing cannot collapse',
     css.includes('.board-game .board-main { container-type: normal; }') &&
     /\.board-main > \.board-wrap \{[^}]*justify-self: stretch; align-self: stretch;[^}]*min-height: 260px;/s.test(css) &&
-    css.includes('width: min(calc(100% - 6px), var(--board-max, 980px));') &&
-    css.indexOf('width: min(calc(100% - 6px), var(--board-max, 980px));') <
+    css.includes('width: min(calc(100% - 2px), var(--board-max, 2000px));') &&
+    css.indexOf('width: min(calc(100% - 2px), var(--board-max, 2000px));') <
       css.indexOf('@supports (width: 1cqw)')],
   // Always-fit regression (David Dec 21): Kingdom/Dungeon borders
-  // clipped until window grew large. HUD reserve must cover 3
-  // wrapped chip lines, board height exact via aspect-ratio, and
+  // clipped until window grew large. HUD is one nowrap line now
+  // (David Dec 22 board-size overhaul), reserve 46px, exact aspect, and
   // the sizing formula must fit every pane size x board ratio.
   ['board always fits pane: HUD reserve, exact aspect, math sweep',
-    css.includes('.board-main { --hud-reserve: 132px; }') &&
+    css.includes('.board-main { --hud-reserve: 46px; }') &&
     css.includes('aspect-ratio: var(--board-ratio, 1) / 1;') &&
     css.includes('grid-auto-rows: minmax(0, 1fr);') &&
-    css.includes('width: min(calc(100cqw - 6px),') &&
-    css.includes('max-height: calc(var(--hud-reserve) - 27px);') &&
+    css.includes('width: min(calc(100cqw - 2px),') &&
+    css.includes('max-height: calc(var(--hud-reserve) - 8px);') &&
     [230,320,480,700,1100].every(pw =>
       [260,360,500,700,950].every(ph =>
         [1, 8/6, 14/10, 2].every(ratio => {
-          const bw = Math.min(pw - 6, (ph - 132) * ratio, 1440);
-          return bw > 0 && bw <= pw - 6 && bw / ratio + 132 <= ph + 0.001;
+          const bw = Math.min(pw - 2, (ph - 46) * ratio, 2400);
+          return bw > 0 && bw <= pw - 2 && bw / ratio + 46 <= ph + 0.001;
         }))) &&
     css.includes('calc(var(--phone-board-cap, 42) * 1dvh *')],
   ['kingdom phone sticky board and End turn, synthwave surface',
@@ -1238,22 +1239,22 @@ const checks = [
     // and a later width:100% overrode the contain formula, so the
     // canvas overflowed its pane and the paddle/cities zone was
     // cropped. Both must stay fixed; sweep pane sizes numerically.
-    css.includes('.breaker-main, .missile-main { --split: 64%; display: grid; gap: 10px; }') &&
+    css.includes('.breaker-main, .missile-main { --split: 74%; display: grid; gap: 10px; }') &&
     css.includes('.runner-main { display: grid; gap: 10px; }') &&
     !css.includes('.board-main .arcade-canvas { width: 100%;') &&
     css.includes('.board-main .arcade-canvas, .board-main .arcade-overlay {') &&
-    css.includes('calc((100cqh - var(--hud-reserve)) * 1.3333), 1120px);') &&
+    css.includes('calc((100cqh - var(--hud-reserve)) * 1.3333), 2000px);') &&
     [230, 400, 640, 900, 1200].every(paneW =>
       [260, 420, 600, 800, 1000].every(paneH => {
-        const w = Math.min(paneW - 6, (paneH - 84) * 1.3333, 1120);
-        return w > 0 && w <= paneW - 6 && w / 1.3333 + 84 <= paneH + 0.01;
+        const w = Math.min(paneW - 2, (paneH - 46) * 1.3333, 2000);
+        return w > 0 && w <= paneW - 2 && w / 1.3333 + 46 <= paneH + 0.01;
       }))],
   ['initial open: unscrolled, prompt refit, safe centering',
     js.includes('if (body) body.scrollTop = 0;') &&
-    js.includes('700 + (prompt ? prompt.offsetHeight : 0)') &&
+    js.includes('Math.max(700, Math.min(880, areaH - WIN_MARGIN * 2))') &&
     js.includes('if (prompt && !prompt.hidden) fitWindowToContent(win);') &&
     css.includes('justify-content: safe center;') &&
-    css.includes('.board-main { --hud-reserve: 132px; }')],
+    css.includes('.board-main { --hud-reserve: 46px; }')],
   ['tab sublabels spaced, coach bold contrast on dark themes',
     // David Dec 21: Missile "Cozygentle skies" touched (flex gap
     // without display:flex) and Space coach <b> was dark-on-dark.
@@ -1279,6 +1280,29 @@ const checks = [
     // final layer must not touch board sizing math
     !css.slice(css.indexOf('Consistency system')).includes('--hud-reserve:') &&
     !css.slice(css.indexOf('Consistency system')).includes('--board-ratio:')],
+  // Board-size overhaul (David Dec 22): board was ~1/4 of window,
+  // resize added margin not board. Causes: 132px HUD reserve for
+  // wrapped chips, 58-64% splits (fat side panel), per-tile board
+  // caps (Rover 5x120=600), 820x700 defaults. Now: one-line HUD
+  // reserve 46, splits 68-76%, caps raised, games open 1080/1180
+  // wide near-full height, compact toolbar/coach, brighter dungeon.
+  ['board fills pane: reserve, splits, caps, defaults, dungeon light',
+    css.includes('.board-main { --hud-reserve: 46px; }') &&
+    css.includes('.breaker-main, .missile-main { --hud-reserve: 46px; }') &&
+    css.includes('flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;') &&
+    css.includes('.board-main { --split: 68%; }') &&
+    css.includes('.runner-main { --split: 76%; }') &&
+    css.includes('--dungeon-stone-a: #4a4066; --dungeon-stone-b: #3d3457;') &&
+    dungeon.includes('fill="#5b637f"') &&
+    // numeric: laptop pane 720x560 square board old vs new
+    Math.min(720 - 2, 560 - 46, 5 * 220) > Math.min(460 - 6, 500 - 132, 5 * 120) * 1.35 &&
+    // sweep: board+hud fits pane, grows with pane (no cap stall)
+    [300, 500, 800, 1200, 1800].every(pw =>
+      [300, 500, 800, 1100].every(ph =>
+        [1, 4 / 3, 8 / 6, 2].every(ratio => {
+          const bw = Math.min(pw - 2, (ph - 46) * ratio, 2000);
+          return bw > 0 && bw / ratio + 46 <= ph + 0.001 && bw <= pw - 2;
+        })))],
   // Phone miniature desktop (David Dec 21): same app/themes/progress,
   // phone layout designed for thumbs and board dominance; desktop
   // split-pane/window behavior remains the min-width system above.
@@ -1297,11 +1321,11 @@ const checks = [
     css.includes('html[data-theme] .board-game .board {') &&
     css.includes('var(--board-ratio, 1)));') &&
     css.includes('html[data-theme] .arcade-canvas {') &&
-    css.includes('calc(var(--phone-board-cap, 56) * 1.3333dvh)') &&
+    css.includes('calc(var(--phone-board-cap, 56) * 1.3333dvh)') && css.includes('--phone-board-cap: 60;') &&
     [320, 360, 390, 430, 759].every(vw =>
       [568, 667, 740, 844, 932].every(vh =>
         [1, 4 / 3, 2].every(ratio => {
-          const cap = ratio === 2 ? 46 : ratio > 1 ? 56 : 54;
+          const cap = ratio === 2 ? 50 : ratio > 1 ? 60 : 58;
           const bw = Math.min(vw - 24, cap / 100 * vh * ratio);
           return bw > 0 && bw <= vw - 24 && bw / ratio <= cap / 100 * vh + 0.001;
         })))],

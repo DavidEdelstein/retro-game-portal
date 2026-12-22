@@ -178,7 +178,7 @@ export function mountBreaker(root, hooks) {
           <div class="hud arcade-hud breaker-hud"></div>
           <div class="arcade-overlay breaker-overlay" hidden></div>
         </div>
-        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="64" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="82" aria-valuenow="74" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="breaker-side board-side arcade-side">
           <div class="debug-row arcade-actions breaker-actions">
             <button type="button" data-act="go"></button>

@@ -551,7 +551,7 @@ const reducedMotion = () =>
 const SPRITES = {
   hero: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3c10 2 16 9 15 22l-3 10H20l-3-10C16 12 22 5 32 3Z" fill="#33507a" stroke="#a8c4e8" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="24" rx="10" ry="11.5" fill="#c98d5f"/><path d="M22 22c2-7 18-7 20 0l-2-7c-5-4-11-4-16 0Z" fill="#241a12"/><path d="M25 23l5 1.5M39 23l-5 1.5" stroke="#241a12" stroke-width="2" stroke-linecap="round"/><circle cx="27.5" cy="26" r="1.6" fill="#1c1410"/><circle cx="36.5" cy="26" r="1.6" fill="#1c1410"/><path d="M29 32.5h6" stroke="#6e4530" stroke-width="2" stroke-linecap="round"/><path d="M19 38h26l4 23H15Z" fill="#3d5f8f" stroke="#a8c4e8" stroke-width="2.5" stroke-linejoin="round"/><path d="M23 38v23M41 38v23" stroke="#c8d6ea" stroke-width="2.5"/><path d="M32 42l4 6-4 6-4-6Z" fill="#ffd23f" stroke="#9a7414" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
   skeleton: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24c0-11 6-18 14-18s14 7 14 18c0 6-3 10-7 12v6H25v-6c-4-2-7-6-7-12Z" fill="#d8dbe2" stroke="#7e8798" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="26" cy="24" rx="4.5" ry="5.5" fill="#10131c"/><ellipse cx="38" cy="24" rx="4.5" ry="5.5" fill="#10131c"/><path d="M32 28l-2.5 6h5Z" fill="#10131c"/><path d="M25 38h14M28 38v5M32 38v5M36 38v5" stroke="#596274" stroke-width="2" stroke-linecap="round"/><path d="M32 45v16M21 49c4 3 18 3 22 0M23 55c3.5 2.5 14.5 2.5 18 0" stroke="#d8dbe2" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
-  slime: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 53c-1-13 4-25 12-32 5-4 9-8 13-8 7 0 10 6 14 11 5 6 8 15 7 29Z" fill="#0f7a42" stroke="#8ff0b3" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="50" rx="20" ry="7" fill="#075c31" opacity=".55"/><ellipse cx="23" cy="29" rx="7" ry="4" fill="#eafff0" opacity=".8" transform="rotate(-24 23 29)"/><circle cx="43" cy="38" r="2.4" fill="#b9ffd2" opacity=".65"/><circle cx="18" cy="45" r="1.8" fill="#b9ffd2" opacity=".55"/><path d="M21 40l7 2.5M43 40l-7 2.5" stroke="#042b18" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="45" r="2.2" fill="#042b18"/><circle cx="38" cy="45" r="2.2" fill="#042b18"/><path d="M27 52l3-2 3 2 3-2 3 2" stroke="#042b18" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  slime: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 53c-1-13 4-25 12-32 5-4 9-8 13-8 7 0 10 6 14 11 5 6 8 15 7 29Z" fill="#17a85c" stroke="#8ff0b3" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="50" rx="20" ry="7" fill="#0b7a42" opacity=".55"/><ellipse cx="23" cy="29" rx="7" ry="4" fill="#eafff0" opacity=".8" transform="rotate(-24 23 29)"/><circle cx="43" cy="38" r="2.4" fill="#b9ffd2" opacity=".65"/><circle cx="18" cy="45" r="1.8" fill="#b9ffd2" opacity=".55"/><path d="M21 40l7 2.5M43 40l-7 2.5" stroke="#042b18" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="45" r="2.2" fill="#042b18"/><circle cx="38" cy="45" r="2.2" fill="#042b18"/><path d="M27 52l3-2 3 2 3-2 3 2" stroke="#042b18" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   key: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="12" fill="none" stroke="#ffd83d" stroke-width="6"/><path d="M33 33 52 52M44 44l8-2M50 50l7-2" stroke="#ffd83d" stroke-width="6" stroke-linecap="round"/></svg>`,
   gold: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="40" r="13" fill="#ffd83d" stroke="#b8860b" stroke-width="3"/><circle cx="41" cy="32" r="13" fill="#ffe873" stroke="#b8860b" stroke-width="3"/><path d="M41 24v16M36 29h10" stroke="#b8860b" stroke-width="3" stroke-linecap="round"/></svg>`,
   potion: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 8h10v12l9 12v20a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V32l9-12Z" fill="#3b1450" stroke="#e9d5ff" stroke-width="2.5"/><path d="M21 40h22v12a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4Z" fill="#ff3b6b"/><circle cx="28" cy="47" r="3" fill="#ffd3e0"/><circle cx="38" cy="51" r="2" fill="#ffd3e0"/></svg>`,
@@ -560,7 +560,7 @@ const SPRITES = {
   door: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="6" width="36" height="52" rx="4" fill="#6b4423" stroke="#2d1a0c" stroke-width="3"/><path d="M24 6v52M40 6v52" stroke="#4a2d15" stroke-width="3"/><circle cx="43" cy="34" r="4" fill="#ffd83d"/></svg>`,
   exit: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 58V26a20 20 0 0 1 40 0v32Z" fill="#123524" stroke="#57e389" stroke-width="3"/><path d="M20 58V28a12 12 0 0 1 24 0v30Z" fill="#b9ffd2"/><path d="M32 24v22M24 38l8 9 8-9" stroke="#0b5c33" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   spikes: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56 14 24l8 32 10-38 10 38 8-32 8 32Z" fill="#c7cede" stroke="#596274" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 57h56" stroke="#596274" stroke-width="4" stroke-linecap="round"/></svg>`,
-  wall: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="5" fill="#3a3f52"/><path d="M2 22h60M2 42h60M22 2v20M44 22v20M22 42v20" stroke="#232737" stroke-width="4"/><path d="M4 4h56" stroke="#69708c" stroke-width="3"/></svg>`,
+  wall: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="5" fill="#5b637f"/><path d="M2 22h60M2 42h60M22 2v20M44 22v20M22 42v20" stroke="#343a4f" stroke-width="4"/><path d="M4 4h56" stroke="#9aa3c0" stroke-width="3"/></svg>`,
 };
 
 export function mountDungeon(root, hooks) {
@@ -596,7 +596,7 @@ export function mountDungeon(root, hooks) {
           <div class="board dungeon-board"></div>
           <div class="hud dungeon-hud"></div>
         </div>
-        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="78" aria-valuenow="58" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
+        <div class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize game view and side panel" aria-valuemin="32" aria-valuemax="82" aria-valuenow="70" title="Drag to resize panels · double-click to reset"><span class="split-grip" aria-hidden="true"></span></div>
         <div class="dungeon-side board-side">
           <div class="dungeon-choice" hidden>
             <b>🧪 Potion found!</b>
@@ -893,7 +893,7 @@ export function mountDungeon(root, hooks) {
     const wrap = $('.dungeon-board-wrap');
     // Board auto-size inputs (CSS): floor aspect, ~96px max tiles.
     wrap.style.setProperty('--board-ratio', String(p.width / p.height));
-    wrap.style.setProperty('--board-max', `${p.width * 96}px`);
+    wrap.style.setProperty('--board-max', `${p.width * 180}px`);
     wrap.classList.toggle('is-hurt', state.lastEvents.includes('hurt'));
     let overlay = wrap.querySelector('.win-overlay');
     if (state.status === 'escaped') {
