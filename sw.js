@@ -12,7 +12,7 @@
    Bump ASSET_VERSION with every asset change (same string as the ?v=
    queries in index.html/app.js) so the precache list and cache name
    roll forward together; activate deletes the previous caches. */
-const ASSET_VERSION = '20261222-kingdom-tutorial';
+const ASSET_VERSION = '20261223-feedback-tags';
 const CACHE_NAME = `game-portal-${ASSET_VERSION}`;
 const APP_SHELL = [
   './',
@@ -21,6 +21,7 @@ const APP_SHELL = [
   `./styles.css?v=${ASSET_VERSION}`,
   `./app.js?v=${ASSET_VERSION}`,
   `./persistence.js?v=${ASSET_VERSION}`,
+  `./release.js?v=${ASSET_VERSION}`,
   `./games/rover.js?v=${ASSET_VERSION}`,
   `./games/lightsout.js?v=${ASSET_VERSION}`,
   `./games/runner.js?v=${ASSET_VERSION}`,

@@ -38,7 +38,7 @@ try {
     document.documentElement.dataset.theme = savedTheme;
 } catch (e) { /* storage unavailable: default theme */ }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261222-kingdom-tutorial">
+<link rel="stylesheet" href="styles.css?v=20261223-feedback-tags">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="shortcut icon" type="image/png" href="icons/icon-192.png">
@@ -62,6 +62,7 @@ try {
       <button type="button" class="icon" data-open="themes"><span class="icon-art">🎨</span><span>Themes</span></button>
       <button type="button" class="icon" data-open="music"><span class="icon-art">♪</span><span>Music</span></button>
       <button type="button" class="icon" data-open="about"><span class="icon-art">📄</span><span>README.txt</span></button>
+      <button type="button" class="icon" data-open="feedback"><span class="icon-art">📬</span><span>Send Feedback</span></button>
     </div>
     <div class="icon-group icon-group-games" role="group" aria-label="Games">
       <button type="button" class="icon" data-open="rover"><span class="icon-art">🤖</span><span>Rover Commands</span></button>
@@ -157,6 +158,7 @@ try {
         <div class="info-row"><span class="info-key">Switch player</span><span>Tap the name chip in the game's title bar.</span></div>
         <div class="info-row"><span class="info-key">Windows</span><span><b>_</b> minimizes to the taskbar and restores as left. Closing resets size and spot.</span></div>
         <div class="info-row"><span class="info-key">Icons</span><span>Drag to move them. On a phone, press and hold to lift; tap opens.</span></div>
+        <div class="info-row"><span class="info-key">Feedback</span><span>Found a bug or have an idea? <button type="button" class="feedback-btn" data-open="feedback">📬 Send feedback</button> opens your mail app with a short template. Games tagged <b>BETA</b> are new and still being polished; <b>NEW</b> marks a game in its first two weeks.</span></div>
       </section>
       <div class="rule-cards readme-games">
         <section class="rule-card" aria-label="Rover Commands">
@@ -252,6 +254,7 @@ try {
       <button type="button" data-open="themes">🎨 Themes</button>
       <button type="button" data-open="music">♪ Music</button>
       <button type="button" data-open="about">📄 README.txt</button>
+      <button type="button" data-open="feedback">📬 Send Feedback</button>
       <button type="button" id="reset-icons">🧲 Reset icon layout</button>
     </div>
   </div>
@@ -272,6 +275,6 @@ try {
   <div class="start-hint">Tip: drag icons to move them — on a phone, press and hold an icon to lift it. Tap opens.</div>
 </div>
 
-<script type="module" src="app.js?v=20261222-kingdom-tutorial"></script>
+<script type="module" src="app.js?v=20261223-feedback-tags"></script>
 </body>
 </html>

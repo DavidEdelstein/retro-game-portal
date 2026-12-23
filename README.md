@@ -54,6 +54,19 @@ Back up before clearing site data. Reloading — including the
 update-toast Reload — lands on a clean desktop; no game auto-opens
 and who's playing is asked only when you open a game.
 
+## Feedback, NEW and BETA tags
+
+The **Send Feedback** desktop icon (also in Start → Utilities, the
+README window, and every game's ⓘ help) opens your own mail app with
+a short prefilled template — game, what happened, device. No account,
+nothing sent until you press send in your mail app.
+
+New games carry a tag on their icon and Start entry: **BETA** while a
+game is new and still being polished (rough edges expected, feedback
+welcome — the ⓘ help says so too), then **NEW** for its first two
+weeks once it settles, then no tag. Tags are data-driven in
+`release.js` (release date + beta flag per game).
+
 ## How to play
 
 1. Open a game and it asks **Who's playing?** — tap your name (or

@@ -68,6 +68,7 @@ const checks = [
   ['SW precaches shell, manifest, styles, app, and all games',
     ['./', './index.html', './manifest.webmanifest',
      `./styles.css?v=${version}`, `./app.js?v=${version}`,
+     `./persistence.js?v=${version}`, `./release.js?v=${version}`,
      `./games/rover.js?v=${version}`, `./games/lightsout.js?v=${version}`,
      `./games/runner.js?v=${version}`, `./games/dungeon.js?v=${version}`,
      `./games/kingdom.js?v=${version}`, `./games/breaker.js?v=${version}`,

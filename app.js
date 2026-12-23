@@ -1,14 +1,16 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261222-kingdom-tutorial';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261222-kingdom-tutorial';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261222-kingdom-tutorial';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261222-kingdom-tutorial';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261222-kingdom-tutorial';
-import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261222-kingdom-tutorial';
-import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261222-kingdom-tutorial';
+import { mountRover, LEVELS } from './games/rover.js?v=20261223-feedback-tags';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261223-feedback-tags';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261223-feedback-tags';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261223-feedback-tags';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261223-feedback-tags';
+import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261223-feedback-tags';
+import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261223-feedback-tags';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261222-kingdom-tutorial';
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261223-feedback-tags';
+import { GAME_RELEASES, BETA_NOTE, releaseBadge, feedbackHref }
+  from './release.js?v=20261223-feedback-tags';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -1165,6 +1167,13 @@ function focusWindow(id) {
   renderTaskButtons();
 }
 function openWindow(id) {
+  // Send Feedback is a utility, not a window: it opens the player's
+  // own mail app with a prefilled template (David Dec 22).
+  if (id === 'feedback') {
+    document.getElementById('start-menu').hidden = true;
+    window.location.href = feedbackHref(null, isPhone() ? 'Phone' : 'Computer');
+    return;
+  }
   const win = windows.get(id);
   if (!win) return;
   // A minimized window is still open: restoring it (taskbar, icon, or
@@ -1389,6 +1398,47 @@ document.addEventListener('click', e => {
   btn.textContent = hidden ? 'Show side panel' : 'Hide side panel';
 });
 
+// Release tags (David Dec 22): BETA while a game is still being
+// polished, NEW for 14 days after release (release.js owns the
+// data/logic). Badge rides the desktop icon and the Start entry so
+// returning players spot what just landed.
+function applyReleaseBadges() {
+  document.querySelectorAll('#icons .icon[data-open], #start-menu [data-open]')
+    .forEach(el => {
+      const badge = releaseBadge(el.dataset.open);
+      if (!badge || el.querySelector('.release-badge')) return;
+      const tag = document.createElement('span');
+      tag.className = 'release-badge release-badge-' + badge.toLowerCase() +
+        (el.classList.contains('icon') ? '' : ' release-badge-start');
+      tag.textContent = badge;
+      tag.setAttribute('aria-label',
+        badge === 'BETA' ? 'beta, still being polished' : 'new game');
+      if (el.classList.contains('icon')) el.prepend(tag);
+      else el.appendChild(tag);
+    });
+}
+applyReleaseBadges();
+
+// Info-modal footer: beta disclaimer (when beta) + a feedback link
+// prefilled with this game's name, so a bug report takes one tap.
+function ensureInfoFooter(modal, gameId) {
+  const card = modal.querySelector('.info-card');
+  if (!card) return;
+  const rel = GAME_RELEASES[gameId];
+  const name = (rel && rel.name) || gameId;
+  let footer = card.querySelector('.info-footer');
+  if (!footer) {
+    footer = document.createElement('div');
+    footer.className = 'info-footer';
+    card.appendChild(footer);
+  }
+  const note = rel && rel.beta
+    ? `<p class="info-beta-note">${BETA_NOTE}</p>` : '';
+  footer.innerHTML = note +
+    `<a class="info-feedback-link" href="${feedbackHref(name, isPhone() ? 'Phone' : 'Computer')}">` +
+    `📬 Send feedback about ${name}</a>`;
+}
+
 // Info modal (David Dec 21 declutter): rules/stars/tips and
 // goal/par/best live behind one ⓘ button per game instead of
 // permanent help panels and chip rows. Retro shell, modern
@@ -1406,6 +1456,8 @@ document.addEventListener('click', e => {
     const modal = game && game.querySelector('.info-modal');
     if (!modal) return;
     lastInfoBtn = openBtn;
+    const win = openBtn.closest('.window');
+    if (win) ensureInfoFooter(modal, win.id.replace(/^win-/, ''));
     modal.hidden = false;
     const close = modal.querySelector('.info-close');
     if (close) close.focus({ preventScroll: true });

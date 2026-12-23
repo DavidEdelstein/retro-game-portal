@@ -7494,3 +7494,59 @@ html[data-theme="synthwave"] #win-dungeon { --dungeon-stone-a: #5246b5; --dungeo
     radial-gradient(circle at 50% 50%, rgba(255,40,70,.68), rgba(170,5,40,.45) 72%),
     linear-gradient(160deg, #8c1d3d, #5c1128);
 }
+
+/* ===== Feedback + NEW/BETA tags (David Dec 22) =====
+   Badge colors are their own (amber BETA, green NEW) with a shadow,
+   so they read on every theme's scenery; Pixel/Terminal square them
+   like the rest of their chrome. */
+#icons .icon { position: relative; }
+.release-badge {
+  position: absolute; top: 0; right: 2px; z-index: 2;
+  padding: 1px 6px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 900; letter-spacing: .08em; line-height: 1.5;
+  color: #1a0b2e; text-shadow: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.7);
+  pointer-events: none;
+}
+.release-badge-beta { background: linear-gradient(180deg, #ffd83d, #f5a623); }
+.release-badge-new { background: linear-gradient(180deg, #7dffb0, #1fce6e); }
+.release-badge-start {
+  position: static; float: right; margin: 2px 0 0 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.7);
+}
+html[data-theme="pixel"] .release-badge,
+html[data-theme="terminal"] .release-badge { border-radius: 0; }
+html[data-theme="retro"] .release-badge { border-radius: 2px; }
+.info-footer {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--accent, #888) 55%, transparent);
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.info-beta-note {
+  margin: 0; font-size: 13px; line-height: 1.45; font-weight: 700;
+  padding: 7px 10px; border-radius: 9px;
+  background: color-mix(in srgb, #f5a623 18%, var(--paper));
+  border: 1.5px solid #f5a623;
+}
+.info-feedback-link, .feedback-btn {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 6px 16px; border-radius: 999px;
+  font-weight: 900; font-size: 14px; text-decoration: none;
+  background: var(--accent); color: #fff; cursor: pointer;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 0 rgba(20,0,60,.3);
+}
+.info-feedback-link:hover, .feedback-btn:hover { filter: brightness(1.1); }
+.info-feedback-link:focus-visible, .feedback-btn:focus-visible {
+  outline: 3px solid var(--yellow, #ffd83d); outline-offset: 2px;
+}
+html[data-theme="pixel"] .info-feedback-link, html[data-theme="terminal"] .info-feedback-link,
+html[data-theme="pixel"] .feedback-btn, html[data-theme="terminal"] .feedback-btn,
+html[data-theme="pixel"] .info-beta-note, html[data-theme="terminal"] .info-beta-note {
+  border-radius: 0;
+}
+.feedback-btn { min-height: 36px; padding: 2px 12px; font-size: 13px; vertical-align: middle; }
+@media (max-width: 759px) {
+  .release-badge { font-size: 9px; right: 0; }
+  .info-feedback-link { width: 100%; justify-content: center; }
+}
