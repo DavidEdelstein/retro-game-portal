@@ -34,6 +34,13 @@ export const JOBS = {
   wood: { name: 'Woodcutters', icon: '🪓', yield: 2, terrain: 'F' },
   stone: { name: 'Miners', icon: '⛏️', yield: 2, terrain: 'H' },
 };
+// Resources always carry a word label next to the icon (David
+// Dec 22: the bare stone icon was unrecognizable).
+export const RESOURCES = {
+  food: { name: 'Food', icon: '🍞' },
+  wood: { name: 'Wood', icon: '🪵' },
+  stone: { name: 'Stone', icon: '🧱' },
+};
 export const BUILDINGS = {
   house: { name: 'House', icon: '🏠', cost: { wood: 8, stone: 3 },
     blurb: '+3 population capacity' },
@@ -394,6 +401,60 @@ export function isBetterKingdom(result, best) {
   return (result.surplus || 0) > (best.surplus || 0);
 }
 
+// ---------- Tutorial ----------
+// Stonemaier-style scripted first game (David Dec 22): one idea at
+// a time, do it yourself, see the result, next idea. Steps with an
+// `until` wait for the player's own action; the rest advance with
+// the Next button. Skippable any time, replayable from ⓘ.
+export const TUTORIAL_STEPS = [
+  { id: 'welcome', title: 'Welcome to Tiny Kingdom',
+    text: 'Your goal is at the top: grow this village. The clock is ' +
+      'turns — reach the goal before the last turn ends. This short ' +
+      'tutorial walks one idea at a time. Skip it any time.',
+    target: '.kingdom-head' },
+  { id: 'farmers', title: '1 · People gather food',
+    text: 'You have 4 people and 3 actions (⚡). Tap <b>+</b> next to ' +
+      '<b>Farmers</b> twice — or tap two 🌾 plains tiles. Each farmer ' +
+      'gathers 2 Food every turn.',
+    target: '[data-job-row="food"]', until: 'farmers' },
+  { id: 'woodcutter', title: '2 · Wood builds things',
+    text: 'Now tap <b>+</b> next to <b>Woodcutters</b> once. Forest 🌲 ' +
+      'gives Wood, hills ⛰️ give Stone. Notice the worker faces: ' +
+      'each face is one person, standing on one tile.',
+    target: '[data-job-row="wood"]', until: 'woodcutter' },
+  { id: 'end-turn', title: '3 · End the turn',
+    text: 'Actions spent. Tap <b>End turn</b> and watch: workers ' +
+      'gather, then the village eats. Food first, always — an empty ' +
+      'store means the village starves.',
+    target: '[data-act="end-turn"]', until: 'turn-2' },
+  { id: 'read-counters', title: '4 · Reading your stores',
+    text: 'The counters now read plainly: <b>Food</b> you have, and ' +
+      'what changes each turn. Farmers brought +4, the village ate ' +
+      '3, so Food rose by 1. Wood rose by 2. That is the whole ' +
+      'engine: workers → resources, every turn.',
+    target: '.kingdom-hud' },
+  { id: 'build-house', title: '5 · Houses hold people',
+    text: 'Your village holds 6 people. To grow past that you need ' +
+      'houses. Tap the <b>House</b> card (costs 8 Wood, 3 Stone), ' +
+      'then tap a glowing plains tile to build it.',
+    target: '[data-build="house"]', until: 'house' },
+  { id: 'more-food', title: '6 · Growth needs food',
+    text: 'Room for 9 now. A new family arrives when 12+ Food is ' +
+      'stored after eating. Add one more <b>Farmer</b> so the ' +
+      'stores climb faster.',
+    target: '[data-job-row="food"]', until: 'farmers-3' },
+  { id: 'grow', title: '7 · Watch it grow',
+    text: 'Tap <b>End turn</b>. Three farmers gather 6 Food, the ' +
+      'village eats 3, stores pass 12 — a new family should arrive.',
+    target: '[data-act="end-turn"]', until: 'grew' },
+  { id: 'finish', title: 'You know the loop',
+    text: 'Workers gather → village eats → surplus grows people → ' +
+      'buildings raise the ceiling. Beat the goal before the clock, ' +
+      'never let Food hit zero. Workshops, markets, granaries and ' +
+      'event cards layer on top. Ready for First Village?',
+    target: '.kingdom-head', finish: true },
+];
+
 // ---------- UI ----------
 const TERRAIN_ART = {
   '~': '🌊', F: '🌲', P: '🌾', H: '⛰️', M: '🏔️', V: '🏰',
@@ -407,6 +468,8 @@ export function mountKingdom(root, hooks) {
   let state = createState(SCENARIOS[0].id, difficultyId);
   let selectedBuilding = null;
   let winInfo = null;
+  let tutorial = false;
+  let tutorialStep = 0;
   let lastTabScenario = -1;
   const sessionRecords = {};
   const scenario = () => SCENARIOS[scenarioIndex];
@@ -466,7 +529,7 @@ export function mountKingdom(root, hooks) {
           <p class="info-stats" aria-live="polite"></p>
               <section class="rule-card" aria-label="Tiny Kingdom rules">
                 <h4><span class="rule-card-icon" aria-hidden="true">👑</span>How it works</h4>
-                <div class="info-row"><span class="info-key">Workers</span><span>Assign people to farms 🌾, forest 🌲, hills ⛰️. They gather every turn. Assigning costs 1 action; you get 3 per turn.</span></div>
+                <div class="info-row"><span class="info-key">Workers</span><span>Assign people to farms 🌾 (Food 🍞), forest 🌲 (Wood 🪵), hills ⛰️ (Stone 🧱). Each worker face stands on one tile and gathers every turn. Assigning costs 1 action; you get 3 per turn.</span></div>
                 <div class="info-row"><span class="info-key">Eat</span><span>The village eats food each turn. If the stores run empty, the village starves and you lose.</span></div>
                 <div class="info-row"><span class="info-key">Grow</span><span>With 12+ food stored and room in houses, a new family arrives (+1 person, −7 food).</span></div>
                 <div class="info-row"><span class="info-key">Build</span><span>Houses hold more people, workshops gather faster, markets trade, granaries store more food. Buildings rise on plains tiles.</span></div>
@@ -480,6 +543,7 @@ export function mountKingdom(root, hooks) {
                 <div class="star-row"><span class="star-mark">★★★</span><span>Well before par, with a rich surplus</span></div>
                 <div class="info-row"><span class="info-key">🎯 Best</span><span>Fewest turns to win, per scenario and difficulty.</span></div>
               </section>
+          <p><button type="button" class="kingdom-tutorial-replay">🎓 Play the tutorial</button></p>
           <p class="info-autosave">Progress saves automatically for named players. Guests chase a session best.</p>
         </div>
       </div>
@@ -488,13 +552,60 @@ export function mountKingdom(root, hooks) {
   const $ = sel => root.querySelector(sel);
 
   function startGame() {
+    tutorial = false;
     state = createState(scenario().id, difficultyId);
     selectedBuilding = null;
     winInfo = null;
     render();
   }
 
+  function startTutorial() {
+    tutorial = true;
+    tutorialStep = 0;
+    scenarioIndex = 0;
+    state = createState(SCENARIOS[0].id, 'normal');
+    // Scripted stores so every tutorial step is affordable in order.
+    state.resources = { food: 10, wood: 9, stone: 4 };
+    selectedBuilding = null;
+    winInfo = null;
+    render();
+  }
+
+  function tutorialDone(step) {
+    switch (step.until) {
+      case 'farmers': return state.assignments.food >= 2;
+      case 'woodcutter': return state.assignments.wood >= 1;
+      case 'turn-2': return state.turn >= 2;
+      case 'house': return buildingCount(state, 'house') >= 1;
+      case 'farmers-3': return state.assignments.food >= 3;
+      case 'grew': return state.population >= 5;
+      default: return false;
+    }
+  }
+
+  function advanceTutorial() {
+    if (!tutorial) return;
+    while (tutorialStep < TUTORIAL_STEPS.length - 1 &&
+           TUTORIAL_STEPS[tutorialStep].until &&
+           tutorialDone(TUTORIAL_STEPS[tutorialStep]))
+      tutorialStep += 1;
+  }
+
+  function tutorialCoach() {
+    const step = TUTORIAL_STEPS[tutorialStep];
+    const last = tutorialStep === TUTORIAL_STEPS.length - 1;
+    return `<span class="kingdom-tut-step">🎓 Tutorial ` +
+      `${tutorialStep + 1}/${TUTORIAL_STEPS.length}</span> ` +
+      `<b>${step.title}.</b> ${step.text} ` +
+      `<span class="kingdom-tut-btns">` +
+      (step.until
+        ? ''
+        : `<button type="button" data-tut="next">${last ? '▶ Start First Village' : 'Next ▸'}</button>`) +
+      `<button type="button" data-tut="skip">Skip tutorial</button></span>`;
+  }
+
   function coachText() {
+    if (tutorial) return tutorialCoach();
     const sc = scenario();
     const prog = goalProgress(state);
     if (state.status === 'won') {
@@ -543,7 +654,7 @@ export function mountKingdom(root, hooks) {
     if (state.turn === 1 && assignedWorkers(state) === 0) {
       const rec = record();
       return `${sc.blurb} Assign workers with <b>+</b> or tap a 🌾🌲⛰️ tile, ` +
-        `then <b>End turn</b>.`;
+        `then <b>End turn</b>. New here? Tap <b>🎓 Tutorial</b> above.`;
     }
     const gather = projectedGather(state);
     const eat = consumption(state);
@@ -557,7 +668,7 @@ export function mountKingdom(root, hooks) {
       ? ` Houses are full (${state.population}/${capacity(state)}) — build a house to grow.`
       : '';
     return `${state.ap} action${state.ap === 1 ? '' : 's'} left, ${idleWorkers(state)} idle. ` +
-      `End turn: 🌾+${gather.food} 🪵+${gather.wood} 🪨+${gather.stone}, eats ${eat}.` +
+      `End turn: Food +${gather.food} gathered, −${eat} eaten · Wood +${gather.wood} · Stone +${gather.stone}.` +
       `${foodWarn}${roomWarn}`;
   }
 
@@ -566,7 +677,7 @@ export function mountKingdom(root, hooks) {
     const bits = [`Row ${y + 1}, column ${x + 1}`, t.name];
     const b = state.buildings.find(bb => bb.x === x && bb.y === y);
     if (b) bits.push(BUILDINGS[b.type].name);
-    if (t.job) bits.push(`${state.assignments[t.job]} ${JOBS[t.job].name.toLowerCase()} assigned to ${t.name.toLowerCase()}`);
+    if (t.job) bits.push(`${state.assignments[t.job]} ${JOBS[t.job].name.toLowerCase()} gathering ${RESOURCES[t.job].name.toLowerCase()}`);
     if (selectedBuilding && terrainAt(x, y) === 'P' && !b)
       bits.push(`tap to build ${BUILDINGS[selectedBuilding].name} here`);
     else if (t.job && !b) bits.push('tap to assign a worker');
@@ -579,10 +690,18 @@ export function mountKingdom(root, hooks) {
     const sc = scenario();
     const tabs = $('.kingdom-scenarios');
     tabs.innerHTML = '';
+    const tutTab = document.createElement('button');
+    tutTab.type = 'button';
+    tutTab.className = 'level-tab' + (tutorial ? ' active' : '');
+    tutTab.innerHTML = '<span class="lane-main">🎓 Tutorial</span>';
+    tutTab.title = 'Learn the game one step at a time';
+    tutTab.setAttribute('aria-label', 'Tutorial. Learn the game one step at a time');
+    tutTab.onclick = () => { hooks.beep('tap'); startTutorial(); };
+    tabs.appendChild(tutTab);
     SCENARIOS.forEach((s, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'level-tab' + (i === scenarioIndex ? ' active' : '');
+      b.className = 'level-tab' + (!tutorial && i === scenarioIndex ? ' active' : '');
       const st = hooks.getStars(boardKey(s.id, difficultyId));
       b.innerHTML = `<span class="lane-main">${s.name}${st ? ' ' + '★'.repeat(st) : ''}</span>`;
       b.title = s.blurb;
@@ -613,20 +732,23 @@ export function mountKingdom(root, hooks) {
     const par = sc.parTurn + difficultyById(difficultyId).turnDelta;
     $('.kingdom-head').innerHTML =
       `<div class="kingdom-head-title">` +
-      `<span class="kingdom-kicker">${sc.name} · ${difficultyById(difficultyId).name}</span>` +
-      `<strong class="kingdom-goal">👑 ${sc.goalLabel}</strong></div>` +
+      `<span class="kingdom-kicker">${tutorial ? '🎓 Tutorial' : sc.name + ' · ' + difficultyById(difficultyId).name}</span>` +
+      `<strong class="kingdom-goal">👑 ${tutorial ? 'Learn the loop' : sc.goalLabel}</strong></div>` +
       `<span class="kingdom-head-meta" title="Goal progress · win by par turn for two stars · win before the last turn ends">` +
       `Goal ${prog.value}/${prog.goal} · Par turn ${par} · Last turn ${state.maxTurns}</span>`;
     $('.coach').innerHTML = coachText();
 
     const rec = record();
+    const hudGather = projectedGather(state);
+    const netFood = hudGather.food - consumption(state);
+    const signed = n => (n >= 0 ? '+' : '') + n;
     $('.kingdom-hud').innerHTML =
       `<span class="hud-chip">📅 Turn ${state.turn}/${state.maxTurns}</span>` +
       `<span class="hud-chip">⚡ ${state.ap} actions</span>` +
-      `<span class="hud-chip">👥 ${state.population}/${capacity(state)}</span>` +
-      `<span class="hud-chip">🌾 ${state.resources.food}/${foodCap(state)}</span>` +
-      `<span class="hud-chip">🪵 ${state.resources.wood}</span>` +
-      `<span class="hud-chip">🪨 ${state.resources.stone}</span>`;
+      `<span class="hud-chip" title="People / house room">👥 People ${state.population}/${capacity(state)}</span>` +
+      `<span class="hud-chip" title="Food stored / storage cap · change each turn after eating">🍞 Food ${state.resources.food}/${foodCap(state)} <em>${signed(netFood)}/turn</em></span>` +
+      `<span class="hud-chip" title="Wood stored · gathered each turn">🪵 Wood ${state.resources.wood} <em>+${hudGather.wood}/turn</em></span>` +
+      `<span class="hud-chip" title="Stone stored · gathered each turn">🧱 Stone ${state.resources.stone} <em>+${hudGather.stone}/turn</em></span>`;
     $('.info-stats').innerHTML =
       `<b>${sc.name} · ${difficultyById(difficultyId).name}</b> · ` +
       `${bestLabel()} ${rec?.best ? 'won in ' + rec.best.turns + ' turns' : '—'} · ` +
@@ -639,6 +761,21 @@ export function mountKingdom(root, hooks) {
     boardEl.setAttribute('aria-label',
       `Tiny Kingdom island, ${WIDTH} by ${HEIGHT}. Turn ${state.turn} of ` +
       `${state.maxTurns}, ${state.population} people, goal ${prog.value} of ${prog.goal}.`);
+    // Worker faces are distributed across tiles of their type —
+    // one face = one person on one tile (never every tile at once).
+    const pips = {};
+    for (const [job, def] of Object.entries(JOBS)) {
+      const tiles = [];
+      for (let ty = 0; ty < HEIGHT; ty++)
+        for (let tx = 0; tx < WIDTH; tx++)
+          if (terrainAt(tx, ty) === def.terrain &&
+              !state.buildings.some(b => b.x === tx && b.y === ty))
+            tiles.push(`${tx},${ty}`);
+      for (let i = 0; i < state.assignments[job] && tiles.length; i++) {
+        const k = tiles[i % tiles.length];
+        pips[k] = (pips[k] || 0) + 1;
+      }
+    }
     for (let y = 0; y < HEIGHT; y++) {
       for (let x = 0; x < WIDTH; x++) {
         const t = terrainAt(x, y);
@@ -651,15 +788,14 @@ export function mountKingdom(root, hooks) {
           ((x + y) % 2 ? ' tile-b' : ' tile-a') +
           (building ? ' has-building' : '') +
           (buildable ? ' buildable' : '');
-        const workersHere = TERRAIN[t].job && !building
-          ? state.assignments[TERRAIN[t].job] : 0;
+        const workersHere = pips[`${x},${y}`] || 0;
         b.innerHTML =
           `<span class="kingdom-terrain">${TERRAIN_ART[t]}</span>` +
           (building
             ? `<span class="kingdom-building">${BUILDINGS[building.type].icon}</span>`
             : '') +
           (workersHere
-            ? `<span class="kingdom-workers" title="${workersHere} workers">${'🧑'.repeat(Math.min(3, workersHere))}${workersHere > 3 ? '×' + workersHere : ''}</span>`
+            ? `<span class="kingdom-workers" title="${workersHere} worker${workersHere === 1 ? '' : 's'} on this tile">${'🧑'.repeat(Math.min(3, workersHere))}${workersHere > 3 ? '×' + workersHere : ''}</span>`
             : '');
         const canAssign = TERRAIN[t].job && !building &&
           state.status === 'playing' && !state.pendingEvent &&
@@ -736,10 +872,11 @@ export function mountKingdom(root, hooks) {
     for (const [job, def] of Object.entries(JOBS)) {
       const row = document.createElement('div');
       row.className = 'kingdom-job-row';
+      row.dataset.jobRow = job;
       const per = def.yield + yieldBonus(state);
       row.innerHTML =
-        `<span class="kingdom-job-name">${def.icon} ${def.name}</span>` +
-        `<span class="kingdom-job-yield">+${per} each</span>` +
+        `<span class="kingdom-job-name">${def.icon} ${def.name} → ${RESOURCES[job].icon} ${RESOURCES[job].name}</span>` +
+        `<span class="kingdom-job-yield">+${per} ${RESOURCES[job].name.toLowerCase()} each</span>` +
         `<button type="button" data-job="${job}" data-delta="-1" ` +
         `aria-label="Recall one ${def.name.slice(0, -1).toLowerCase()}">−</button>` +
         `<b class="kingdom-job-count">${state.assignments[job]}</b>` +
@@ -756,8 +893,9 @@ export function mountKingdom(root, hooks) {
     }
     const gather = projectedGather(state);
     $('.kingdom-projection').textContent =
-      `End turn: 🌾 +${gather.food} − ${consumption(state)} eaten · ` +
-      `🪵 +${gather.wood} · 🪨 +${gather.stone}` +
+      `When you end the turn: Food +${gather.food} gathered − ${consumption(state)} eaten ` +
+      `= ${gather.food - consumption(state) >= 0 ? '+' : ''}${gather.food - consumption(state)} · ` +
+      `Wood +${gather.wood} · Stone +${gather.stone}` +
       (yieldBonus(state) ? ` · workshop bonus +${yieldBonus(state)}` : '');
 
     // Build panel
@@ -768,9 +906,10 @@ export function mountKingdom(root, hooks) {
         .every(([res, cost]) => state.resources[res] >= cost);
       const costText = Object.entries(def.cost)
         .map(([res, cost]) =>
-          `${{ food: '🌾', wood: '🪵', stone: '🪨' }[res]}${cost}`).join(' ');
+          `${RESOURCES[res].icon} ${cost} ${RESOURCES[res].name.toLowerCase()}`).join(' · ');
       const b = document.createElement('button');
       b.type = 'button';
+      b.dataset.build = type;
       b.className = 'kingdom-build-card' +
         (selectedBuilding === type ? ' selected' : '') +
         (afford ? '' : ' cant-afford');
@@ -799,7 +938,7 @@ export function mountKingdom(root, hooks) {
     if (!tradePanel.hidden) {
       const tradesEl = $('.kingdom-trades');
       tradesEl.innerHTML = '';
-      const icons = { food: '🌾', wood: '🪵', stone: '🪨' };
+      const icons = { food: '🍞 Food', wood: '🪵 Wood', stone: '🧱 Stone' };
       for (const give of Object.keys(JOBS))
         for (const get of Object.keys(JOBS)) {
           if (give === get) continue;
@@ -824,6 +963,30 @@ export function mountKingdom(root, hooks) {
     btn('next').hidden = !(state.status === 'won' &&
       scenarioIndex < SCENARIOS.length - 1);
     btn('replay').hidden = !over;
+
+    // Tutorial: highlight the one thing to look at, wire coach buttons.
+    root.querySelectorAll('.tut-highlight')
+      .forEach(el => el.classList.remove('tut-highlight'));
+    if (tutorial) {
+      const step = TUTORIAL_STEPS[tutorialStep];
+      let target = step.target ? root.querySelector(step.target) : null;
+      if (step.id === 'build-house' && selectedBuilding === 'house')
+        target = root.querySelector('.kingdom-cell.buildable') || target;
+      if (target) target.classList.add('tut-highlight');
+      root.querySelectorAll('[data-tut]').forEach(b => {
+        b.onclick = () => {
+          hooks.beep('tap');
+          if (b.dataset.tut === 'skip') { startGame(); return; }
+          if (tutorialStep >= TUTORIAL_STEPS.length - 1) {
+            startGame();
+            return;
+          }
+          tutorialStep += 1;
+          advanceTutorial();
+          render();
+        };
+      });
+    }
   }
 
   function doAction(action) {
@@ -841,6 +1004,7 @@ export function mountKingdom(root, hooks) {
         !!next.pendingEvent === !!before.pendingEvent) return;
     state = next;
     if (action.type === 'build') selectedBuilding = null;
+    advanceTutorial();
     const ev = state.lastEvents;
     if (state.status === 'won') {
       const result = {
@@ -858,7 +1022,7 @@ export function mountKingdom(root, hooks) {
       session.last = result;
       if (isBetterKingdom(result, session.best)) session.best = result;
       sessionRecords[sessionKey()] = session;
-      if (hooks.saveResult) hooks.saveResult(key(), result, isBetterKingdom);
+      if (!tutorial && hooks.saveResult) hooks.saveResult(key(), result, isBetterKingdom);
       hooks.beep('win');
     } else if (state.status === 'lost') {
       const result = {
@@ -869,7 +1033,7 @@ export function mountKingdom(root, hooks) {
       const session = sessionRecords[sessionKey()] || {};
       session.last = result;
       sessionRecords[sessionKey()] = session;
-      if (hooks.saveResult) hooks.saveResult(key(), result, isBetterKingdom);
+      if (!tutorial && hooks.saveResult) hooks.saveResult(key(), result, isBetterKingdom);
       hooks.beep('bump');
     } else if (ev.includes('built') || ev.includes('grew')) hooks.beep('pop-on');
     else if (ev.includes('event-dealt')) hooks.beep('hint');
@@ -882,7 +1046,13 @@ export function mountKingdom(root, hooks) {
     doAction({ type: 'end-turn' });
   root.querySelector('[data-act="restart"]').onclick = () => {
     hooks.beep('tap');
-    startGame();
+    if (tutorial) startTutorial(); else startGame();
+  };
+  root.querySelector('.kingdom-tutorial-replay').onclick = e => {
+    hooks.beep('tap');
+    const modal = e.target.closest('.info-modal');
+    if (modal) modal.hidden = true;
+    startTutorial();
   };
   root.querySelector('[data-act="replay"]').onclick = () => {
     hooks.beep('tap');

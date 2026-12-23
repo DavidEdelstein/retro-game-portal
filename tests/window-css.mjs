@@ -494,10 +494,10 @@ const checks = [
     css.includes('grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));') &&
     css.includes('.cmd { min-height: 44px;')],
   ['asset version bumped for arcade pair',
-    html.includes('styles.css?v=20261222-dungeon-distinct') &&
-    html.includes('app.js?v=20261222-dungeon-distinct') &&
-    js.includes('rover.js?v=20261222-dungeon-distinct') &&
-    js.includes('lightsout.js?v=20261222-dungeon-distinct')],
+    html.includes('styles.css?v=20261222-kingdom-tutorial') &&
+    html.includes('app.js?v=20261222-kingdom-tutorial') &&
+    js.includes('rover.js?v=20261222-kingdom-tutorial') &&
+    js.includes('lightsout.js?v=20261222-kingdom-tutorial')],
   // Lights Out orbs (David Dec 21: bulbs too cartoonish). Sleek CSS
   // sphere with core/ring/glint; per-theme --orb-* colors; same orb
   // in desktop icon, title bar, and Start menu; no bulb SVG/emoji.
@@ -662,7 +662,7 @@ const checks = [
     css.includes('bottom: -6px;') &&
     css.includes('html[data-theme] .runner { --phone-board-cap: 50; }')],
   ['runner asset versioned in imports',
-    js.includes('runner.js?v=20261222-dungeon-distinct')],
+    js.includes('runner.js?v=20261222-kingdom-tutorial')],
   // Split pane (David Dec 21): IDE-style draggable divider, split is
   // a percentage so window resize grows both panes proportionally;
   // board contained in its pane, sized by pane width and height.
@@ -1036,8 +1036,8 @@ const checks = [
     css.includes('html[data-theme="synthwave"] .dungeon {') &&
     css.includes('--sticky-bg: #0d1026;')],
   ['arcade pair asset version bumped',
-    html.includes('styles.css?v=20261222-dungeon-distinct') &&
-    html.includes('app.js?v=20261222-dungeon-distinct')],
+    html.includes('styles.css?v=20261222-kingdom-tutorial') &&
+    html.includes('app.js?v=20261222-kingdom-tutorial')],
   // Toolbar chip overlap regression (David Dec 21): nowrap head +
   // hidden scroll squeezed Goal/Par/Last into each other. Head and
   // chip row must wrap; chips never shrink.
@@ -1121,8 +1121,8 @@ const checks = [
     !css.includes('max-height: 58px;')],
   ['kingdom scenario+difficulty+goal one compact row, coach full-width',
     kingdom.indexOf('kingdom-scenarios') < kingdom.indexOf('kingdom-lanes') &&
-    kingdom.indexOf('kingdom-lanes') < kingdom.indexOf('kingdom-head') &&
-    kingdom.indexOf('kingdom-head') < kingdom.indexOf('class="coach"') &&
+    kingdom.indexOf('kingdom-lanes') < kingdom.indexOf('class="kingdom-head"') &&
+    kingdom.indexOf('class="kingdom-head"') < kingdom.indexOf('class="coach"') &&
     css.includes('.game-toolbar .kingdom-head, .game-toolbar .dungeon-floor-head {') &&
     css.includes('flex-wrap: wrap; gap: 6px 12px;') &&
     css.includes('.game-toolbar .kingdom-goal,') &&
@@ -1292,8 +1292,8 @@ const checks = [
     css.includes('flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;') &&
     css.includes('.board-main { --split: 68%; }') &&
     css.includes('.runner-main { --split: 76%; }') &&
-    css.includes('--dungeon-stone-a: #675b8c; --dungeon-stone-b: #564b78;') &&
-    dungeon.includes('fill="#7c87a6"') &&
+    css.includes('--dungeon-stone-a: #6a54b8; --dungeon-stone-b: #553f9e;') &&
+    dungeon.includes('fill="#64748b"') &&
     // numeric: laptop pane 720x560 square board old vs new
     Math.min(720 - 2, 560 - 46, 5 * 220) > Math.min(460 - 6, 500 - 132, 5 * 120) * 1.35 &&
     // sweep: board+hud fits pane, grows with pane (no cap stall)
@@ -1313,7 +1313,7 @@ const checks = [
       const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
         .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
         .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-      return pairs.length === 12 &&
+      return pairs.length >= 12 &&
         pairs.every(([, a, b]) => lum(a) >= 0.07 && lum(b) >= 0.05 && lum(a) > lum(b));
     })() &&
     css.includes('rgba(255,255,255,.17), transparent 44%') &&
@@ -1321,12 +1321,12 @@ const checks = [
     css.includes('.dungeon-skeleton { filter: brightness(1.08)') &&
     css.includes('.dungeon-slime { filter: brightness(1.1)') &&
     css.includes('.dungeon-cell.spikes.legal {') &&
-    dungeon.includes('fill="#4a76b3" stroke="#d6e7ff" stroke-width="3"') &&
+    dungeon.includes('fill="#2563eb" stroke="#d6e7ff" stroke-width="3"') &&
     dungeon.includes('fill="#f2f4f8" stroke="#aeb8c8" stroke-width="3"') &&
     dungeon.includes('fill="#ff465e"') &&
-    dungeon.includes('fill="#25c873" stroke="#c9ffe0" stroke-width="3"') &&
-    dungeon.includes('fill="#ffe14d" stroke="#a86f00"') &&
-    dungeon.includes('fill="#8a5a2e" stroke="#3a2110"') &&
+    dungeon.includes('fill="#00c853" stroke="#c9ffe0" stroke-width="3"') &&
+    dungeon.includes('fill="#ffd600" stroke="#a86f00"') &&
+    dungeon.includes('fill="#b45309" stroke="#3a2110"') &&
     dungeon.includes('fill="#e6ecf7" stroke="#707b8f"')],
   // Phone miniature desktop (David Dec 21): same app/themes/progress,
   // phone layout designed for thumbs and board dominance; desktop
@@ -1354,6 +1354,14 @@ const checks = [
           const bw = Math.min(vw - 24, cap / 100 * vh * ratio);
           return bw > 0 && bw <= vw - 24 && bw / ratio <= cap / 100 * vh + 0.001;
         })))],
+  ['kingdom tutorial, labeled resources, distributed pips, dungeon saturation',
+    kingdom.includes('TUTORIAL_STEPS') && kingdom.includes('🎓 Tutorial') &&
+    kingdom.includes('kingdom-tutorial-replay') && kingdom.includes('Skip tutorial') &&
+    kingdom.includes('RESOURCES') && kingdom.includes('Food ${state.resources.food}') &&
+    kingdom.includes('Stone ${state.resources.stone}') &&
+    kingdom.includes('one face = one person on one tile') &&
+    css.includes('.tut-highlight {') && css.includes('saturate(1.5)') &&
+    css.includes('--dungeon-stone-a: #6a54b8')],
   ['landscape phones keep miniature desktop, desktop breakpoint clean',
     css.includes('@media (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {') &&
     css.includes('grid-template-columns: repeat(7, minmax(0, 1fr));') &&

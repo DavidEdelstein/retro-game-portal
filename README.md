@@ -174,7 +174,9 @@ and who's playing is asked only when you open a game.
    **Winter Stores** (stockpile 45 food in 16), **The Wonder** (build
    it in 20) — each in Cozy / Normal / Hard lanes, with deterministic
    one-tap event cards every few turns. Stars for winning by par turn
-   and early with a surplus; best is fewest turns to win.
+   and early with a surplus; best is fewest turns to win. A 🎓 Tutorial
+   tab (replayable from ⓘ) teaches the loop one scripted step at a time;
+   resources are word-labeled (Food/Wood/Stone) with per-turn change.
 8. **Brick Breaker** (playable): the classic paddle-and-ball wall.
    Mouse, finger drag, or arrow keys steer; tap/click/Space launches
    (and fires the laser while it lasts). Six levels from First Wall

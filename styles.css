@@ -7429,3 +7429,68 @@ html[data-theme] .kingdom-help > summary {
     padding: 6px 9px; font-size: 13px; line-height: 1.35;
   }
 }
+
+/* ===== Kingdom tutorial + clarity (David Dec 22) ===== */
+.kingdom-tut-step {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-weight: 900; font-size: 12px;
+}
+.kingdom-tut-btns { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.kingdom-tut-btns button {
+  min-height: 36px; padding: 4px 14px; font-weight: 900; border-radius: 999px;
+  border: 2px solid var(--accent); background: var(--paper); color: var(--ink);
+  cursor: pointer;
+}
+.kingdom-tut-btns button[data-tut="next"] { background: var(--accent); color: #fff; }
+.kingdom-tutorial-replay {
+  min-height: 44px; padding: 6px 16px; font-weight: 900; border-radius: 999px;
+  border: 2px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer;
+}
+.tut-highlight {
+  outline: 3px solid var(--gold, #ffd83d) !important; outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255,216,61,.35), 0 0 22px rgba(255,216,61,.8) !important;
+  animation: tut-pulse 1.1s ease-in-out infinite alternate;
+  position: relative; z-index: 3;
+}
+@keyframes tut-pulse {
+  from { box-shadow: 0 0 0 3px rgba(255,216,61,.3), 0 0 12px rgba(255,216,61,.55); }
+  to { box-shadow: 0 0 0 6px rgba(255,216,61,.45), 0 0 26px rgba(255,216,61,.95); }
+}
+@media (prefers-reduced-motion: reduce) { .tut-highlight { animation: none; } }
+html[data-theme="pixel"] .tut-highlight, html[data-theme="terminal"] .tut-highlight { outline-style: solid; }
+.kingdom-hud .hud-chip em { font-style: normal; font-weight: 900; opacity: .85; }
+.kingdom-job-name { white-space: nowrap; }
+@media (max-width: 759px) {
+  .kingdom-tut-btns { display: flex; margin: 6px 0 0; }
+  .kingdom-tut-btns button { min-height: 44px; flex: 1; }
+  .kingdom-job-name { white-space: normal; }
+}
+
+/* ===== Dungeon richer color (David Dec 22) =====
+   More saturated stone/sprites, mood kept, not bubblegum. */
+#win-dungeon { --dungeon-stone-a: #6a54b8; --dungeon-stone-b: #553f9e; }
+html[data-theme="sleek"] #win-dungeon { --dungeon-stone-a: #2f5fa8; --dungeon-stone-b: #254e8c; }
+html[data-theme="terminal"] #win-dungeon { --dungeon-stone-a: #2e7d52; --dungeon-stone-b: #226544; }
+html[data-theme="arcade"] #win-dungeon { --dungeon-stone-a: #3d4fd1; --dungeon-stone-b: #2f3fb0; }
+html[data-theme="cyberdeck"] #win-dungeon { --dungeon-stone-a: #14708f; --dungeon-stone-b: #0e5a75; }
+html[data-theme="retro"] #win-dungeon { --dungeon-stone-a: #7a7ab0; --dungeon-stone-b: #62629a; }
+html[data-theme="space"] #win-dungeon { --dungeon-stone-a: #3d6fb8; --dungeon-stone-b: #2f5a99; }
+html[data-theme="dungeon"] #win-dungeon { --dungeon-stone-a: #9a6a35; --dungeon-stone-b: #7f5627; }
+html[data-theme="ocean"] #win-dungeon { --dungeon-stone-a: #1283b8; --dungeon-stone-b: #0c6b99; }
+html[data-theme="pixel"] #win-dungeon { --dungeon-stone-a: #4668c9; --dungeon-stone-b: #3655ab; }
+html[data-theme="synthwave"] #win-dungeon { --dungeon-stone-a: #5246b5; --dungeon-stone-b: #42389c; }
+.dungeon-board {
+  background:
+    radial-gradient(90% 70% at 50% 38%, rgba(255,170,60,.65), transparent 62%),
+    linear-gradient(180deg, #4a3486, #33235f);
+}
+.dungeon-hero { filter: brightness(1.08) saturate(1.5) drop-shadow(0 3px 3px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,215,80,.9)); }
+.dungeon-enemy { filter: brightness(1.09) saturate(1.45) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.dungeon-slime { filter: brightness(1.1) saturate(1.6) drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 9px rgba(40,255,140,.75)); }
+.dungeon-pickup { filter: brightness(1.12) saturate(1.55) drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,210,60,.95)); }
+.dungeon-door, .dungeon-exit { filter: brightness(1.1) saturate(1.45) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.dungeon-cell.danger {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,40,70,.68), rgba(170,5,40,.45) 72%),
+    linear-gradient(160deg, #8c1d3d, #5c1128);
+}

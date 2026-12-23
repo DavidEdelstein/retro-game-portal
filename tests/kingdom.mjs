@@ -6,7 +6,7 @@ import {
   createState, applyAction, capacity, foodCap, buildingCount,
   idleWorkers, assignedWorkers, consumption, projectedGather,
   goalProgress, starCount, isBetterKingdom, terrainAt, tileCapacity,
-  boardKey,
+  boardKey, TUTORIAL_STEPS, RESOURCES,
 } from '../games/kingdom.js';
 
 let checks = 0;
@@ -299,4 +299,25 @@ for (const sc of SCENARIOS)
   ok(s.status === 'lost', 'idle village falls');
 }
 
+
+// Tutorial script is completable in order with scripted stores.
+{
+  ok(TUTORIAL_STEPS.length === 9, 'tutorial has 9 steps');
+  ok(RESOURCES.food.name === 'Food' && RESOURCES.stone.name === 'Stone',
+    'resources carry word labels');
+  let s = createState('first-village', 'normal');
+  s = { ...s, resources: { food: 10, wood: 9, stone: 4 } };
+  s = applyAction(s, { type: 'assign', job: 'food', delta: 1 });
+  s = applyAction(s, { type: 'assign', job: 'food', delta: 1 });
+  s = applyAction(s, { type: 'assign', job: 'wood', delta: 1 });
+  s = applyAction(s, { type: 'end-turn' });
+  ok(s.turn === 2 && s.resources.food === 11 && s.resources.wood === 11,
+    'tutorial turn 1 arithmetic teaches gather minus eat');
+  s = applyAction(s, { type: 'build', building: 'house', x: 3, y: 0 });
+  ok(buildingCount(s, 'house') === 1 && capacity(s) === 9,
+    'tutorial house affordable and raises capacity');
+  s = applyAction(s, { type: 'assign', job: 'food', delta: 1 });
+  s = applyAction(s, { type: 'end-turn' });
+  ok(s.population === 5, 'tutorial growth step actually grows');
+}
 console.log(`All Tiny Kingdom checks passed (${checks}).`);
