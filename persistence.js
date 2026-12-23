@@ -72,9 +72,35 @@ export function makeBackup(store, now = new Date()) {
     store: migrateStore(store),
   };
 }
-export function backupFilename(now = new Date()) {
+export function backupFilename(now = new Date(), ext = 'json') {
   const day = now.toISOString().slice(0, 10);
-  return `game-portal-backup-${day}.json`;
+  return `game-portal-backup-${day}.${ext}`;
+}
+// Android share-sheet labels, most share-friendly first (Hasmada
+// lesson Dec 23: .json commonly fails; .txt/text/plain goes through,
+// and canShare saying yes does not guarantee share() succeeds, so
+// the caller cascades at the share() level). Import accepts every
+// label here because it validates content, not the filename.
+export function backupShareCandidates(now = new Date()) {
+  return [
+    { name: backupFilename(now, 'txt'), type: 'text/plain' },
+    { name: backupFilename(now, 'json'), type: 'text/plain' },
+    { name: backupFilename(now, 'json'), type: 'application/json' },
+  ];
+}
+// Weekly reminder: due when players exist and the last backup is
+// missing or 7+ days old, unless snoozed (dismiss = 3 days).
+export const BACKUP_REMINDER_DAYS = 7;
+export const BACKUP_SNOOZE_DAYS = 3;
+export function backupReminderDue(store, now = new Date()) {
+  if (!isPlainObject(store) || !Array.isArray(store.profiles) ||
+      !store.profiles.length) return false;
+  const t = now.getTime();
+  const snoozed = Date.parse(store.backupSnoozedUntil || '');
+  if (Number.isFinite(snoozed) && snoozed > t) return false;
+  const last = Date.parse(store.lastBackupAt || '');
+  if (!Number.isFinite(last)) return true;
+  return t - last >= BACKUP_REMINDER_DAYS * 24 * 60 * 60 * 1000;
 }
 export function backupToCode(backup) {
   const bytes = new TextEncoder().encode(JSON.stringify(backup));

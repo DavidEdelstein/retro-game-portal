@@ -712,7 +712,27 @@ html[data-theme="ink"] .rule-card-icon, html[data-theme="ink"] .tip-num {
   background: var(--paper); color: var(--ink); resize: vertical;
 }
 .backup-other-note { margin: 0 !important; font-size: 12.5px; opacity: .85; }
-.backup-status { margin: 0 !important; font-weight: 800; min-height: 1.2em; }
+.backup-status { margin: 10px 0 0 !important; font-weight: 800; min-height: 1.2em; line-height: 1.4; }
+.backup-save-buttons { display: grid; gap: 8px; }
+.backup-last, .backup-build {
+  margin: 0 !important; padding: 0 2px;
+  font-size: 12.5px; line-height: 1.4; font-weight: 800; opacity: .92;
+}
+.backup-build { opacity: .72; }
+.backup-reminder {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--taskbar-h) + 10px); z-index: 1001;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  justify-content: center; max-width: min(94vw, 560px);
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(10,0,40,.45);
+  padding: 10px 12px; font-size: 13.5px; font-weight: 650;
+}
+.backup-reminder button { min-height: 44px; }
+html[data-theme="pixel"] .backup-reminder,
+html[data-theme="terminal"] .backup-reminder { border-radius: 0; }
+html[data-theme="retro"] .backup-reminder { border-radius: 2px; }
 .backup-pointer {
   position: relative; z-index: 0; align-items: center;
   margin: 0; clear: both;

@@ -43,7 +43,13 @@ What *does* erase progress: **clearing this site's data** in the
 browser, or switching browser/device (each keeps its own progress
 until cloud sync someday). Safety net: the **Backup** desktop icon
 (also in the Start menu) opens its own window with two plain jobs —
-**Save a copy** downloads a dated backup file to keep somewhere safe,
+**Save a copy** shares a dated backup file to a safe folder (e.g.
+Drive Backups; Android share cascade tries .txt first, then .json,
+falling back to download) or downloads it. A weekly reminder banner
+nudges when the last backup is missing or 7+ days old (dismiss
+snoozes 3 days); the Backup window shows the last-backup date and
+the build number (small fixes decimal, major changes full number).
+Restore accepts .json and .txt by validating the file's content,
 and **Restore** walks through choosing that file and confirming the
 player/star counts. Restore defaults to **Merge** (stars/bests keep
 whichever is higher, nobody loses progress); **Replace everything**

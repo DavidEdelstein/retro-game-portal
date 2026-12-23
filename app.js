@@ -1,16 +1,24 @@
 // Game Portal shell: windows, profiles, leaderboard, sound.
-import { mountRover, LEVELS } from './games/rover.js?v=20261223-beta-kingdom';
-import { mountLightsOut, LANES } from './games/lightsout.js?v=20261223-beta-kingdom';
-import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261223-beta-kingdom';
-import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261223-beta-kingdom';
-import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261223-beta-kingdom';
-import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261223-beta-kingdom';
-import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261223-beta-kingdom';
+import { mountRover, LEVELS } from './games/rover.js?v=20261223-backup-share';
+import { mountLightsOut, LANES } from './games/lightsout.js?v=20261223-backup-share';
+import { mountRunner, MECHANICS, LANES as RUNNER_LANES, boardKey } from './games/runner.js?v=20261223-backup-share';
+import { mountDungeon, FLOORS } from './games/dungeon.js?v=20261223-backup-share';
+import { mountKingdom, SCENARIOS, DIFFICULTIES, boardKey as kingdomKey } from './games/kingdom.js?v=20261223-backup-share';
+import { mountBreaker, LEVELS as BREAKER_LEVELS } from './games/breaker.js?v=20261223-backup-share';
+import { mountMissile, LANES as MISSILE_LANES } from './games/missile.js?v=20261223-backup-share';
 
 import { migrateStore, freshStore, makeBackup, backupFilename,
-  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261223-beta-kingdom';
+  backupShareCandidates, backupReminderDue, BACKUP_SNOOZE_DAYS,
+  backupToCode, parseBackup, mergeStores } from './persistence.js?v=20261223-backup-share';
+
+// Visible build number (Backup + README windows). Version scheme
+// (David, Dec 23): small fixes take a decimal (1.1, 1.2, ...), a
+// major feature/overhaul takes the next full number. Bump this in
+// the same edit as the asset/SW version so a screenshot identifies
+// the build a phone is actually running.
+const BUILD_NUMBER = 'v1.1';
 import { GAME_RELEASES, BETA_NOTE, releaseBadge, feedbackHref }
-  from './release.js?v=20261223-beta-kingdom';
+  from './release.js?v=20261223-backup-share';
 
 const STORE_KEY = 'retro-game-portal.v1';
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#b7950b', '#ca6f1e', '#117a65', '#922b21'];
@@ -2098,24 +2106,81 @@ function importBackupText(text, mode, statusEl) {
     `Restored (${mode}): ${store.profiles.length} players on this device now.`;
   beep('win');
 }
+function markBackedUp() {
+  store.lastBackupAt = new Date().toISOString();
+  delete store.backupSnoozedUntil;
+  save();
+  hideBackupReminder();
+  updateBackupSummary();
+}
+function lastBackupText() {
+  const t = Date.parse(store.lastBackupAt || '');
+  if (!Number.isFinite(t)) return 'No backup yet on this device.';
+  const day = new Date(t).toLocaleDateString(undefined,
+    { month: 'short', day: 'numeric', year: 'numeric' });
+  return `Last backup: ${day}.`;
+}
+function downloadBackup(status, prefix = '') {
+  const blob = new Blob([JSON.stringify(makeBackup(store), null, 2)],
+    { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = backupFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  markBackedUp();
+  status.textContent = prefix +
+    'Backup file downloaded. Keep it somewhere safe.';
+  beep('tap');
+}
+// Share is the route into a chosen folder (e.g. Drive Backups);
+// download always lands where the browser decides. Android cascade
+// (Hasmada, Dec 23): most share-friendly label first (.txt), next
+// candidate on rejection, stop only on AbortError (user cancelled —
+// not a backup), omit title, and fall back to download naming the
+// actual error so a screenshot identifies the failing path.
+async function shareBackup(status) {
+  const text = JSON.stringify(makeBackup(store), null, 2);
+  if (!navigator.share || typeof File === 'undefined') {
+    downloadBackup(status, 'Sharing is not available here, so ');
+    return;
+  }
+  let lastError = null;
+  for (const candidate of backupShareCandidates()) {
+    const file = new File([text], candidate.name, { type: candidate.type });
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+      lastError = lastError || { name: 'NotSupportedError' };
+      continue;
+    }
+    try {
+      await navigator.share({ files: [file] });
+      markBackedUp();
+      status.textContent =
+        'Backup shared. Save it somewhere safe, like a Drive Backups folder.';
+      beep('tap');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        status.textContent =
+          'Share cancelled — no backup was saved. Tap Share or Download when ready.';
+        return;
+      }
+      lastError = e;
+    }
+  }
+  downloadBackup(status,
+    `Sharing failed (${(lastError && lastError.name) || 'unknown error'}), so `);
+}
 function wireBackupCard(root) {
   const status = root.querySelector('.backup-status');
   const restoreMode = () =>
     root.querySelector('input[name="backup-mode"]:checked')?.value || 'merge';
-  root.querySelector('.backup-download').onclick = () => {
-    const blob = new Blob([JSON.stringify(makeBackup(store), null, 2)],
-      { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFilename();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    status.textContent = 'Backup file downloaded. Keep it somewhere safe.';
-    beep('tap');
-  };
+  root.querySelector('.backup-share').onclick = () => shareBackup(status);
+  root.querySelector('.backup-download').onclick = () =>
+    downloadBackup(status);
   root.querySelector('.backup-copy').onclick = async () => {
     const code = backupToCode(makeBackup(store));
     const box = root.querySelector('.backup-code');
@@ -2150,6 +2215,8 @@ function backupSummaryText() {
 function updateBackupSummary() {
   const el = document.querySelector('#backup-root .backup-summary');
   if (el) el.textContent = backupSummaryText();
+  const last = document.querySelector('#backup-root .backup-last');
+  if (last) last.textContent = lastBackupText();
 }
 function renderBackup() {
   const root = document.getElementById('backup-root');
@@ -2159,12 +2226,18 @@ function renderBackup() {
       <div class="backup-current">
         <p class="backup-summary">${backupSummaryText()}</p>
         <p class="backup-current-note">Saved in this browser on this device. Updates keep it; clearing site data can erase it.</p>
+        <p class="backup-last">${lastBackupText()}</p>
+        <p class="backup-build">Game Portal build ${BUILD_NUMBER}</p>
       </div>
 
       <section class="rule-card backup-section" aria-labelledby="backup-save-title">
         <h4 id="backup-save-title"><span class="rule-card-icon" aria-hidden="true">⬇</span>Save a copy</h4>
-        <p class="backup-section-copy">Keep the file somewhere safe. If this device loses progress, Restore below brings it back.</p>
-        <button type="button" class="primary backup-download backup-big-button">⬇ Download backup file</button>
+        <p class="backup-section-copy">Share it to a safe folder (like Drive Backups), or download it. If this device loses progress, Restore below brings it back. A weekly reminder nudges you; the backup itself is one tap.</p>
+        <div class="backup-save-buttons">
+          <button type="button" class="primary backup-share backup-big-button">📤 Share backup</button>
+          <button type="button" class="backup-download backup-big-button">⬇ Download backup file</button>
+        </div>
+        <p class="backup-status" role="status"></p>
       </section>
 
       <section class="rule-card backup-section" aria-labelledby="backup-restore-title">
@@ -2188,7 +2261,7 @@ function renderBackup() {
           </label>
         </fieldset>
         <button type="button" class="backup-import-file backup-big-button">Choose backup file…</button>
-        <input type="file" class="backup-file" accept=".json,application/json,text/plain" hidden>
+        <input type="file" class="backup-file" accept=".json,.txt,application/json,text/plain" hidden>
       </section>
 
       <details class="backup-other-ways">
@@ -2204,8 +2277,6 @@ function renderBackup() {
           <p class="backup-other-note">Restoring a code uses the Merge / Replace choice above.</p>
         </div>
       </details>
-
-      <p class="backup-status" role="status"></p>
     </div>`;
   wireBackupCard(root);
 }
@@ -2752,6 +2823,39 @@ ensureBreakerMounted();
 ensureMissileMounted();
 applySavedSplits(); // restore each game's divider position
 
+// Weekly backup reminder (Hasmada standard): the backup is manual,
+// the reminder is the automatic part. Dismiss snoozes 3 days.
+let backupReminderEl = null;
+function hideBackupReminder() {
+  if (backupReminderEl) { backupReminderEl.remove(); backupReminderEl = null; }
+}
+function maybeShowBackupReminder() {
+  if (backupReminderEl || !backupReminderDue(store)) return;
+  const banner = document.createElement('div');
+  banner.className = 'backup-reminder';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = '<span><b>💾 Back up your progress?</b> ' +
+    'It lives only on this device until you save a copy.</span>' +
+    '<button type="button" class="primary backup-reminder-now">Back up now</button>' +
+    '<button type="button" class="backup-reminder-later">Later</button>';
+  banner.querySelector('.backup-reminder-now').onclick = () => {
+    hideBackupReminder();
+    openWindow('backup');
+  };
+  banner.querySelector('.backup-reminder-later').onclick = () => {
+    store.backupSnoozedUntil = new Date(Date.now() +
+      BACKUP_SNOOZE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    save();
+    hideBackupReminder();
+  };
+  backupReminderEl = banner;
+  document.body.appendChild(banner);
+}
+// Storage protection against automatic eviction under pressure
+// (never against manual clear-data — the backup file covers that).
+if (navigator.storage && navigator.storage.persist)
+  navigator.storage.persist().catch(() => {});
+
 // ---------- Boot ----------
 applyTheme(currentTheme(), false); // saved theme, or Vaporwave default
 updateTray();
@@ -2762,4 +2866,4 @@ renderTaskButtons();
 // Land on a clean desktop after every load/reload (including the
 // update-toast Reload): no game or utility auto-opens, and who's
 // playing is asked only when the user opens a game.
-
+maybeShowBackupReminder();

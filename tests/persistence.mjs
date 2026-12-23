@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   SCHEMA_VERSION, migrateStore, freshStore, makeBackup, backupFilename,
   backupToCode, parseBackup, mergeStores, summarizeStore,
+  backupShareCandidates, backupReminderDue,
 } from '../persistence.js';
 
 const root = new URL('../', import.meta.url);
@@ -127,7 +128,7 @@ const checks = [
   ['backup UI: two plain sections, code demoted to Other ways',
     app.includes('>Save a copy</h4>') && app.includes('>Restore</h4>') &&
     app.includes('Download backup file') &&
-    app.includes('Keep the file somewhere safe. If this device loses progress, Restore below brings it back.') &&
+    app.includes('Share it to a safe folder') &&
     app.includes('Choose backup file…') &&
     app.includes('Check the player and star counts, then confirm.') &&
     app.includes('<details class="backup-other-ways">') &&
@@ -184,6 +185,41 @@ const checks = [
   ['plain-language progress note in README window',
     html.includes('clearing site data erases') ||
     html.includes("Clearing this site's data")],
+  ['share candidates: txt first, then json labels, dated names',
+    (() => { const c = backupShareCandidates(new Date('2026-12-23T12:00:00Z'));
+      return c.length === 3 &&
+        c[0].name === 'game-portal-backup-2026-12-23.txt' && c[0].type === 'text/plain' &&
+        c[1].name.endsWith('.json') && c[1].type === 'text/plain' &&
+        c[2].name.endsWith('.json') && c[2].type === 'application/json'; })()],
+  ['import accepts .txt-labelled backup by content validation',
+    parseBackup(JSON.stringify(backup)).summary.players === 1 &&
+    app.includes('accept=".json,.txt,application/json,text/plain"')],
+  ['weekly reminder due logic: players, 7 days, snooze',
+    backupReminderDue({ profiles: [] }, new Date('2026-12-23')) === false &&
+    backupReminderDue({ profiles: [{}] }, new Date('2026-12-23')) === true &&
+    backupReminderDue({ profiles: [{}], lastBackupAt: '2026-12-20T00:00:00Z' },
+      new Date('2026-12-23T00:00:00Z')) === false &&
+    backupReminderDue({ profiles: [{}], lastBackupAt: '2026-12-16T00:00:00Z' },
+      new Date('2026-12-23T00:00:00Z')) === true &&
+    backupReminderDue({ profiles: [{}], backupSnoozedUntil: '2026-12-26T00:00:00Z' },
+      new Date('2026-12-23T00:00:00Z')) === false],
+  ['share cascade wiring: abort stops, errors named, download fallback',
+    app.includes('backup-share') && app.includes('Share backup') &&
+    app.includes("e.name === 'AbortError'") &&
+    app.includes('Share cancelled — no backup was saved') &&
+    app.includes('Sharing failed (${(lastError && lastError.name)') &&
+    app.includes('Sharing is not available here, so ') &&
+    app.includes('navigator.share({ files: [file] })') &&
+    !app.includes("navigator.share({ title")],
+  ['last backup tracked only on success/download; reminder banner wired',
+    app.includes('store.lastBackupAt = new Date().toISOString()') &&
+    app.includes('backupSnoozedUntil') && app.includes('maybeShowBackupReminder') &&
+    app.includes('Back up now') && css.includes('.backup-reminder')],
+  ['visible build number in Backup + README, decimal scheme noted',
+    app.includes("const BUILD_NUMBER = 'v1.1'") &&
+    app.includes('Game Portal build ${BUILD_NUMBER}') &&
+    html.includes('build v1.1') &&
+    app.includes('small fixes take a decimal')],
   ['simple backup + toast styles exist',
     css.includes('.backup-simple') && css.includes('.backup-section') &&
     css.includes('.backup-steps') && css.includes('.backup-mode-choice') &&
