@@ -8,10 +8,10 @@ const at = iso => new Date(iso + 'T12:00:00');
 // Beta wins over NEW, and keeps showing past the NEW window.
 checks.push(['beta games badge BETA on release week',
   releaseBadge('kingdom', at('2026-12-23')) === 'BETA' &&
-  releaseBadge('breaker', at('2026-12-23')) === 'BETA' &&
-  releaseBadge('missile', at('2026-12-23')) === 'BETA']);
+  releaseBadge('breaker', at('2026-12-23')) === 'NEW' &&
+  releaseBadge('missile', at('2026-12-23')) === 'NEW']);
 checks.push(['beta badge persists past 14 days while beta is on',
-  releaseBadge('breaker', at('2027-02-01')) === 'BETA']);
+  releaseBadge('kingdom', at('2027-02-01')) === 'BETA']);
 // Established (pre-tag) games never badge.
 checks.push(['older games carry no badge',
   ['rover', 'lights', 'runner', 'dungeon']

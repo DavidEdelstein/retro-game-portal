@@ -17,8 +17,8 @@ export const GAME_RELEASES = {
   runner:  { name: 'Runner',          released: null,         beta: false },
   dungeon: { name: 'Dungeon Crawler', released: null,         beta: false },
   kingdom: { name: 'Tiny Kingdom',    released: '2026-12-21', beta: true },
-  breaker: { name: 'Brick Breaker',   released: '2026-12-21', beta: true },
-  missile: { name: 'Missile Defense', released: '2026-12-21', beta: true },
+  breaker: { name: 'Brick Breaker',   released: '2026-12-21', beta: false },
+  missile: { name: 'Missile Defense', released: '2026-12-21', beta: false },
 };
 
 export const BETA_NOTE =
